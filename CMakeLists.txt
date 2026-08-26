@@ -85,32 +85,11 @@ endif()
 add_subdirectory(src)
 
 if(CMAKE_BINARY_DIR MATCHES "test")
-    option(BUILD_ENGINE "Build the main Volatile executable" OFF)
-    option(BUILD_TESTS "Build test executables" ON)
-    message(STATUS "Test directory detected - Defaulting to BUILD_TESTS=ON, BUILD_ENGINE=OFF")
-else()
-    option(BUILD_ENGINE "Build the main Volatile executable" ON)
-    option(BUILD_TESTS "Build test executables" OFF)
-    message(STATUS "Standard directory detected - Defaulting to BUILD_ENGINE=ON, BUILD_TESTS=OFF")
+    message(STATUS "Test directory detected - Redirecting to tests/")
+    add_subdirectory(tests)
+    return()
 endif()
 
 # 2. Main Executable (CLI/UCI Interface)
-if(BUILD_ENGINE)
-    add_executable(Volatile src/main.cpp)
-    target_link_libraries(Volatile PRIVATE EngineLib)
-endif()
-
-# ==============================================================================
-# Testing Suite
-# ==============================================================================
-enable_testing()
-
-macro(add_volatile_test TEST_NAME SOURCE_FILE)
-    add_executable(${TEST_NAME} ${SOURCE_FILE})
-    target_link_libraries(${TEST_NAME} PRIVATE EngineLib)
-    add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
-endmacro()
-
-if(BUILD_TESTS)
-    add_subdirectory(tests)
-endif()
+add_executable(Volatile src/main.cpp)
+target_link_libraries(Volatile PRIVATE EngineLib)
