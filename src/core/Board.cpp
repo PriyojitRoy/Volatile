@@ -181,6 +181,23 @@ void Board::parseFen(const std::string& fen) {
         if (ep != "-") {
             int file = ep[0] - 'a', rank = ep[1] - '1';
             enPassantSq = rank * 8 + file;
+            
+            // Check if en-passant capture is actually possible
+            bool valid = false;
+            uint64_t epBit = 1ULL << enPassantSq;
+            uint64_t pawns = pieces[Pawn] & occupancy[sideToMove];
+            const uint64_t notAFile = 0xFEFEFEFEFEFEFEFEULL;
+            const uint64_t notHFile = 0x7F7F7F7F7F7F7F7FULL;
+            
+            if (sideToMove == White) {
+                if ((epBit >> 7) & notAFile & pawns) valid = true;
+                if ((epBit >> 9) & notHFile & pawns) valid = true;
+            } else {
+                if ((epBit << 9) & notAFile & pawns) valid = true;
+                if ((epBit << 7) & notHFile & pawns) valid = true;
+            }
+            
+            if (!valid) enPassantSq = SqNone;
         }
         halfMoveClock = std::stoi(half);
         fullMoveNumber = std::stoi(full);
