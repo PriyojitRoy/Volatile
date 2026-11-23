@@ -13,19 +13,19 @@ namespace fs = std::filesystem;
 // ========================================================================
 struct SPRTConfig {
     // Engine Paths
-    std::string testEnginePath = "../build/Volatile";       // The engine with your new changes
-    std::string baseEnginePath = "../build_base/Volatile";  // The unmodified baseline engine
+    std::string testEnginePath;
+    std::string baseEnginePath;
     
     // Testing Framework Selection
-    bool useFastChess = true;                                                     // Set to true to use fastchess, false to use cutechess
-    std::string runnerPath = "fastchess";                                         // Set the path to the cutechess/fastchess executable
+    bool useFastChess = true;
+    std::string runnerPath;
     
     // Opening Book (Using the local UHO dataset)
-    std::string openingBook = "../uho/Lichess/UHO_Lichess_4852_v1.epd.part_aa";
+    std::string openingBook;
     
     // Match Parameters
     std::string timeControl = "10+0.1";
-    int concurrency = 4;
+    int concurrency = 10;
     int games = 5000;
     
     // SPRT Bounds (Testing for a strict Elo improvement)
@@ -33,6 +33,23 @@ struct SPRTConfig {
     double elo1 = 5.0;
     double alpha = 0.05;
     double beta = 0.05;
+
+    SPRTConfig() {
+        fs::path selfPath = fs::canonical("/proc/self/exe");
+        fs::path selfDir = selfPath.parent_path();                  // <projectRoot>/build_tests
+        fs::path projectRoot = selfDir.parent_path();               // <projectRoot>/
+        fs::path masterFolder = projectRoot.parent_path();          // Parent of Volatile
+
+        if (useFastChess) {
+            runnerPath = (masterFolder / "fastchess" / "fastchess").string();
+        } else {
+            runnerPath = (masterFolder / "cutechess" / "build" / "cutechess-cli").string();
+        }
+
+        testEnginePath = (projectRoot / "build" / "Volatile").string();
+        baseEnginePath = (projectRoot / "build_base" / "Volatile").string();
+        openingBook = (projectRoot / "uho" / "Lichess" / "UHO_Lichess_4852_v1.epd.part_aa").string();
+    }
 };
 
 // ========================================================================
@@ -79,7 +96,7 @@ int main(int argc, char* argv[]) {
     }
     if (!fileExists(config.baseEnginePath)) {
         std::cerr << "[ERROR] Base engine not found at: " << fs::absolute(config.baseEnginePath) << std::endl;
-        std::cerr << "        Make sure you compile the unmodified main branch into the 'build_base' folder." << std::endl;
+        std::cerr << "        Make sure you compile the unmodified main branch into the 'build_master' folder." << std::endl;
         return 1;
     }
 
