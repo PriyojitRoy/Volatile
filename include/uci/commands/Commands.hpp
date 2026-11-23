@@ -12,6 +12,9 @@ namespace VEngine {
         void executePlay(UCIHandler& handler, std::istringstream& ss);
         void executeSetOption(UCIHandler& handler, std::istringstream& ss);
         void executePerft(UCIHandler& handler, std::istringstream& ss);
+        void executeDivide(UCIHandler& handler, std::istringstream& ss);
+        void executeMPerft(UCIHandler& handler, std::istringstream& ss);
+        void executeMDivide(UCIHandler& handler, std::istringstream& ss);
         void executeSysinfo(UCIHandler& handler, std::istringstream& ss);
         void executeDisplay(UCIHandler& handler, std::istringstream& ss);
     }

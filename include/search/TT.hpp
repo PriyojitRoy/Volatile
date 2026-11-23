@@ -18,22 +18,27 @@ namespace VEngine {
 
     class TranspositionTable {
     public:
+        
         TranspositionTable(unsigned long mb);
+        TranspositionTable(const TranspositionTable&) = delete;
+        TranspositionTable& operator=(const TranspositionTable&) = delete;
         ~TranspositionTable();
         inline void prefetch(uint64_t key) const {
             __builtin_prefetch(&table[key % numEntries]);
         }
         void clear();
+        void newSearch();
         void resize(unsigned long mb);
         bool probe(uint64_t key, TTEntry& entry);
-        void store(uint64_t key, Move move, float value, int depth, TTNodeFlag flag, uint16_t age);
+        void store(uint64_t key, Move move, float value, int depth, TTNodeFlag flag);
 
     private:
+        uint8_t generation = 0;
         TTEntry* table;
         uint64_t numEntries;
     };
 
-    extern TranspositionTable g_tt;
+
 }
 
 #endif // VENGINE_SEARCH_TT_H

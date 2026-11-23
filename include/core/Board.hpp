@@ -5,18 +5,17 @@
 #include "core/Bitboard.hpp"
 #include "core/Move.hpp"
 #include "core/Constants.hpp"
+#ifdef USE_NNUE
 #include "eval/nnue/Accumulator.hpp"
+#endif
 
 namespace VEngine {
 
-
     class Board {
-    public:
-        
-        uint64_t pieces[6]; 
-        uint64_t occupancy[3]; 
-        int mailbox[64]; 
-        
+    private:
+        uint64_t pieces[6];
+        int mailbox[64];
+
         int sideToMove;
         int enPassantSq;
         int castlingRights;
@@ -26,25 +25,64 @@ namespace VEngine {
         uint64_t pawnKey;
         uint64_t minorKey;
         uint64_t majorKey;
+        uint64_t checkersBB;
+
+        uint64_t occupancy[3];
+
         EvalState evalState;
+#ifdef USE_NNUE
         Accumulator accumulator;
+#endif
+
+        uint64_t blockersForKing[2];
+    public:
+        const uint64_t (&getOccupancy() const)[3] { return occupancy; }
+        const uint64_t (&getKingBlockers() const)[2] { return blockersForKing; }
+        const EvalState& getEvalState() const { return evalState; }
+#ifdef USE_NNUE
+        const Accumulator& getAccumulator() const { return accumulator; }
+#endif
+
+        int getSideToMove() const { return sideToMove; }
+        int getEnPassantSq() const { return enPassantSq; }
+        int getCastlingRights() const { return castlingRights; }
+        int getHalfMoveClock() const { return halfMoveClock; }
+        int getFullMoveNumber() const { return fullMoveNumber; }
+        uint64_t getZorbitKey() const { return zorbitKey; }
+        uint64_t getPawnKey() const { return pawnKey; }
+        uint64_t getMinorKey() const { return minorKey; }
+        uint64_t getMajorKey() const { return majorKey; }
+        uint64_t getCheckersBB() const { return checkersBB; }
+
         void initZobrist();
         void initKeys();
         void reset();
-        
-        std::vector<GameState> history;
-        
+
+    private:
+        friend class GameHistory;
+
+        GameState* state;
+        GameState rootState;
+
+    public:
+
         Board();
-        
+
         void parseFen(const std::string& fen);
-        bool makeMove(Move move);
+        void makeMove(Move move, GameState& nextState);
+        void makeNullMove(GameState& nextState);
+
         void unmakeMove(Move move);
-        void makeNullMove();
         void unmakeNullMove();
-        int getKingSquare(int color) const; 
-        uint64_t getPieces(int pieceType, int color) const; 
+        int getKingSquare(int color) const;
+        uint64_t getPieces(int pieceType, int color) const;
         int getNonPawnMaterial(const Board& board, int color);
         bool isSquareAttacked(int sq, int attackerSide) const;
+        bool isSquareAttacked(int sq, int attackerSide, uint64_t occ, uint64_t enemyOcc) const;
+        bool isLegalFast(Move m, uint64_t pinned, uint64_t checkers) const;
+
+        uint64_t getBlockersForKing(int color) const;
+        uint64_t getCheckers(int color) const;
         bool verifyZobrist();
         bool verifyKeys();
         bool isCheck();
@@ -53,11 +91,11 @@ namespace VEngine {
         uint64_t getAllPieces() const {
             return occupancy[Both];
         }
-        
+
         inline int getPieceAt(int sq) const { return mailbox[sq]; }
         uint64_t getAttackers(int sq, uint64_t occ) const {
             uint64_t attackers = 0;
-            
+
             // We use Bitboard:: prefix to call the fast inline functions
             attackers |= Bitboard::getKnightAttacks(sq) & getPieces(Knight, Both);
             attackers |= Bitboard::getKingAttacks(sq) & getPieces(King, Both);
@@ -69,8 +107,7 @@ namespace VEngine {
 
             return attackers & occ;
         }
-        void print();
-        
+
         private:
         void hashBoard();
         void updateOccupancy();

@@ -5,6 +5,10 @@
 #include "core/Constants.hpp"
 #include "core/ConstantArrays.hpp"
 
+#ifdef __BMI2__
+#include <immintrin.h>
+#endif
+
 namespace VEngine {
 
 
@@ -17,19 +21,36 @@ namespace VEngine {
         static uint64_t bishopTable[64][512];
         static uint64_t knightTable[64];
         static uint64_t kingTable[64];
+        static uint64_t lineBB[64][64];
+        static uint64_t betweenBB[64][64];
 
         static void init();
 
+    private:
+        static void initLineAndBetweenBB();
+        static void initLeaperAttacks();
+        static void initRookAttacks();
+        static void initBishopAttacks();
+
+    public:
         static inline uint64_t getRookAttacks(int sq, uint64_t occupancy) {
+#ifdef __BMI2__
+            return rookTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::rookMasks[sq])];
+#else
             occupancy &= ConstantArrays::BitboardData::rookMasks[sq];
             unsigned idx = (occupancy * ConstantArrays::BitboardData::rookMagics[sq]) >> ConstantArrays::BitboardData::rookShifts[sq];
             return rookTable[sq][idx];
+#endif
         }
 
         static inline uint64_t getBishopAttacks(int sq, uint64_t occupancy) {
+#ifdef __BMI2__
+            return bishopTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::bishopMasks[sq])];
+#else
             occupancy &= ConstantArrays::BitboardData::bishopMasks[sq];
             unsigned idx = (occupancy * ConstantArrays::BitboardData::bishopMagics[sq]) >> ConstantArrays::BitboardData::bishopShifts[sq];
             return bishopTable[sq][idx];
+#endif
         }
 
         static inline uint64_t getQueenAttacks(int sq, uint64_t occupancy) {
@@ -38,14 +59,17 @@ namespace VEngine {
 
         static inline uint64_t getKnightAttacks(int sq) { return knightTable[sq]; }
         static inline uint64_t getKingAttacks(int sq) { return kingTable[sq]; }
-        static inline uint64_t getPawnAttacks(int sq, int color){
-            uint64_t bb = (1ULL << sq);
+        static inline uint64_t getPawnAttacksBB(uint64_t bb, int color){
             if (color == White) {
                 return (((bb << 7) & 0x7F7F7F7F7F7F7F7FULL) | ((bb << 9) & 0xFEFEFEFEFEFEFEFEULL));
             } else {
                 return (((bb >> 7) & 0xFEFEFEFEFEFEFEFEULL) | ((bb >> 9) & 0x7F7F7F7F7F7F7F7FULL));
             }
         };
+
+        static inline uint64_t getPawnAttacks(int sq, int color) {
+            return getPawnAttacksBB(1ULL << sq, color);
+        }
 
         // Bit manipulation helpers
         static inline void setBit(uint64_t& bb, int sq) { bb |= (1ULL << sq); }

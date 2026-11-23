@@ -28,7 +28,7 @@ namespace VEngine {
                 while (ss >> moveStr) {
                     Move m = handler.parseMove(moveStr);
                     if (m.getData() != 0) { 
-                        handler.board.makeMove(m); 
+                        handler.history.makeMove(handler.board, m); 
                     }
                     else std::cout << "info string FATAL ERROR: Desync! Could not parse move: " << moveStr << std::endl;
                 }

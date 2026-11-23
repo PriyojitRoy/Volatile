@@ -8,6 +8,7 @@
 #include <functional>
 #include <sstream>
 #include "core/Board.hpp"
+#include "core/GameHistory.hpp"
 #include "core/Move.hpp"
 
 // Include the appropriate search backend
@@ -27,8 +28,7 @@ namespace VEngine {
         void loop();
 
         Move parseMove(const std::string& moveStr);
-        uint64_t runPerft(Board& b, int depth);
-
+        GameHistory history;
         Board board;
         std::thread searchThread;
         bool isRunning;

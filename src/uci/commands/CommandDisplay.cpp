@@ -1,3 +1,4 @@
+#include "uci/BoardDisplay.hpp"
 #include "uci/commands/Commands.hpp"
 #include "uci/UCIHandler.hpp"
 #include "core/Constants.hpp"
@@ -22,7 +23,7 @@ namespace VEngine {
                             empty = 0;
                         }
                         char c = "pnbrqk"[p];
-                        if (board.occupancy[White] & (1ULL << sq)) fen += (char)toupper(c);
+                        if (board.getOccupancy()[White] & (1ULL << sq)) fen += (char)toupper(c);
                         else fen += c;
                     }
                 }
@@ -30,36 +31,36 @@ namespace VEngine {
                 if (r > 0) fen += "/";
             }
             
-            fen += (board.sideToMove == White) ? " w " : " b ";
+            fen += (board.getSideToMove() == White) ? " w " : " b ";
             
             std::string castling = "";
-            if (board.castlingRights & CastlingWhiteKingSide) castling += "K";
-            if (board.castlingRights & CastlingWhiteQueenSide) castling += "Q";
-            if (board.castlingRights & CastlingBlackKingSide) castling += "k";
-            if (board.castlingRights & CastlingBlackQueenSide) castling += "q";
+            if (board.getCastlingRights() & CastlingWhiteKingSide) castling += "K";
+            if (board.getCastlingRights() & CastlingWhiteQueenSide) castling += "Q";
+            if (board.getCastlingRights() & CastlingBlackKingSide) castling += "k";
+            if (board.getCastlingRights() & CastlingBlackQueenSide) castling += "q";
             if (castling.empty()) castling = "-";
             fen += castling + " ";
             
-            if (board.enPassantSq != SqNone) {
-                char file = 'a' + (board.enPassantSq % 8);
-                char rank = '1' + (board.enPassantSq / 8);
+            if (board.getEnPassantSq() != SqNone) {
+                char file = 'a' + (board.getEnPassantSq() % 8);
+                char rank = '1' + (board.getEnPassantSq() / 8);
                 fen += file;
                 fen += rank;
             } else {
                 fen += "-";
             }
             
-            fen += " " + std::to_string(board.halfMoveClock);
-            fen += " " + std::to_string(board.fullMoveNumber);
+            fen += " " + std::to_string(board.getHalfMoveClock());
+            fen += " " + std::to_string(board.getFullMoveNumber());
             
             return fen;
         }
 
         void executeDisplay(UCIHandler& handler, std::istringstream& /*ss*/) {
-            handler.board.print(); 
-            std::cout << "Side to move: " << (handler.board.sideToMove == White ? "White" : "Black") << "\n";
-            std::cout << "Zobrist Key:  " << std::hex << handler.board.zorbitKey << std::dec << "\n";
-            std::cout << "Game Phase:   " << handler.board.evalState.phase << "\n";
+            printBoard(handler.board); 
+            std::cout << "Side to move: " << (handler.board.getSideToMove() == White ? "White" : "Black") << "\n";
+            std::cout << "Zobrist Key:  " << std::hex << handler.board.getZorbitKey() << std::dec << "\n";
+            std::cout << "Game Phase:   " << handler.board.getEvalState().phase << "\n";
             std::cout << "FEN:          " << generateFen(handler.board) << "\n" << std::endl;
         }
     }

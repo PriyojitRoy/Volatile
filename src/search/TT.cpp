@@ -12,7 +12,12 @@ namespace VEngine {
         delete[] table;
     }
 
+    void TranspositionTable::newSearch() {
+        ++generation;
+    }
+
     void TranspositionTable::clear() {
+        generation = 0;
         if (table) {
            for (size_t i = 0; i < numEntries; i++) {
                table[i] = TTEntry();
@@ -31,22 +36,28 @@ namespace VEngine {
     bool TranspositionTable::probe(uint64_t key, TTEntry& entry) {
         TTEntry* slot = &table[key % numEntries];
         if (slot->key == key) {
+            slot->age = generation;
             entry = *slot;
             return true;
         }
         return false;
     }
 
-    void TranspositionTable::store(uint64_t key, Move move, float value, int depth, TTNodeFlag flag, uint16_t age) {
+    void TranspositionTable::store(uint64_t key, Move move, float value, int depth, TTNodeFlag flag) {
         TTEntry* slot = &table[key % numEntries];
         
-        if (slot->key != key || depth >= slot->depth || flag == TT_EXACT) {
-            slot->key = key;
-            if (move.getData() != 0) slot->move = move; 
-            slot->value = value;
-            slot->depth = depth;
-            slot->flag = flag;
-            slot->age = age;
-        }
+        if (slot->key != key && slot->age == generation && depth < slot->depth) return; 
+        
+        
+        if (slot->key == key && depth < slot->depth - 2 && flag != TT_EXACT && slot->age == generation) return; 
+        
+
+        if (slot->key != key || move.getData() != 0) slot->move = move;
+        slot->key = key;
+        slot->value = value;
+        slot->depth = depth;
+        slot->flag = flag;
+        slot->age = generation;
     }
 }
+

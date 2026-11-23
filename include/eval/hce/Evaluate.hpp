@@ -18,11 +18,8 @@ namespace VEngine {
 
     private:
         static void evaluatePawnStructure(const Board& board, int32_t& pawnMGDiff, int32_t& pawnEGDiff);
-        static void evaluatePieces(const Board& board, int32_t mg[2], int32_t eg[2]);
     };
 
-    extern const int32_t PieceValueMG[6];
-    extern const int32_t PieceValueEG[6];
     extern const int32_t game_phase_increment[6];
 
     #define S(mg, eg) ((int32_t)(((uint32_t)(uint16_t)(eg) << 16) | (uint16_t)(mg)))

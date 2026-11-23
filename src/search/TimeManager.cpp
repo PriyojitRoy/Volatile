@@ -1,0 +1,100 @@
+#include "search/TimeManager.hpp"
+#include "search/TimeManagerConstants.hpp"
+#include "core/Constants.hpp"
+#include <algorithm>
+#include <cmath>
+
+namespace VEngine {
+
+    void TimeManager::init(const TimeLimits& limits, int sideToMove, int ply) {
+        if (limits.infinite || limits.depth > 0) {
+            optTime = maxTime = 2147483647;
+            baseOpt = optTime;
+            return;
+        }
+
+        if (limits.movetime > 0) {
+            optTime = maxTime = limits.movetime;
+            baseOpt = optTime;
+            return;
+        }
+
+        double timeLeft = (sideToMove == White) ? (double)limits.wtime : (double)limits.btime;
+        double increment = (sideToMove == White) ? (double)limits.winc : (double)limits.binc;
+
+        if (timeLeft <= 0) {
+            optTime = maxTime = 10;
+            baseOpt = 10;
+            return;
+        }
+
+        double pingOverhead = 50.0;
+        double engineFloor = 50.0; 
+        
+        if (timeLeft <= pingOverhead + 20.0) {
+            optTime = maxTime = std::max(1, (int)timeLeft - (int)pingOverhead);
+            baseOpt = optTime;
+            return;
+        }
+        
+        double safeTime = timeLeft - pingOverhead;
+        double logTimeInSec = std::log10(std::max(1.0, safeTime) / 1000.0);
+        
+        double optConstant = std::min(TM_OPT_CONST_A + TM_OPT_CONST_B * logTimeInSec, TM_OPT_MAX);
+        double maxConstant = std::max(TM_MAX_CONST_A + TM_MAX_CONST_B * logTimeInSec, TM_MAX_MIN);
+
+        double plyWeight = TM_PLY_WEIGHT_BASE + TM_PLY_WEIGHT_MULT * std::exp(-std::pow(ply - TM_PLY_WEIGHT_PEAK, 2) / 1100.0);
+
+        double optScale, maxScale;
+
+        if (limits.movesToGo == 0) {
+            optScale = std::min(0.012 + std::pow(ply + 2.5, 0.45) * optConstant, 0.18);
+            maxScale = std::min(6.8, maxConstant + ply / 11.5);
+        } else {
+            optScale = (0.9 + ply / 105.0) / (double)limits.movesToGo;
+            maxScale = 2.2 + (limits.movesToGo / 18.0);
+        }
+
+        double totalOpt = (safeTime * optScale * plyWeight) + (increment * 0.75);
+        double totalMax = totalOpt * maxScale;
+
+        double maxFraction = (increment > 0) ? 0.45 : 0.18;
+        
+        if (increment == 0 && safeTime < 12000) {
+            maxFraction = 0.10; 
+            totalOpt *= 0.8;    
+        }
+
+        int optCap = std::max(1, (int)(safeTime * 0.12));
+        int maxCap = std::max(1, (int)(safeTime * maxFraction));
+        optTime = std::clamp((int)totalOpt, std::min((int)engineFloor, optCap), optCap);
+        maxTime = std::clamp((int)totalMax, std::min((int)engineFloor, maxCap), maxCap);
+
+        if (maxTime < optTime) maxTime = optTime;
+        baseOpt = optTime;
+    }
+
+    void TimeManager::update(int currentDepth, uint64_t bestMoveNodes, uint64_t totalNodes, bool bestMoveChanged) {
+        optTime = std::clamp(baseOpt, 1, std::max(1, maxTime));
+        
+        if (currentDepth < 6 || totalNodes == 0) return;
+        
+        double multiplier = 1.0;
+        double nodeFraction = (double)std::min(bestMoveNodes, totalNodes) / totalNodes;
+        
+        if (bestMoveChanged) multiplier = TM_CRISIS_MULT;
+        else if (nodeFraction > TM_CLEAR_MOVE_THRESHOLD && currentDepth > 10) multiplier = TM_EARLY_EXIT_REDUCTION;
+        else if (nodeFraction < TM_STABLE_MOVE_THRESHOLD) multiplier = TM_STABLE_EXTENSION;
+        
+        optTime = (int)std::clamp(baseOpt * multiplier, 1.0, (double)std::max(1, maxTime));
+    }
+
+    bool TimeManager::softLimitReached(int elapsedMs) const {
+        return elapsedMs >= optTime;
+    }
+
+    bool TimeManager::hardLimitReached(int elapsedMs) const {
+        return elapsedMs >= maxTime;
+    }
+
+}

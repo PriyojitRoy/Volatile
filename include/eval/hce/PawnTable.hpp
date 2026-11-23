@@ -1,6 +1,8 @@
-#ifndef VENGINE_SEARCH_PAWNTABLE_H
-#define VENGINE_SEARCH_PAWNTABLE_H
+#ifndef VENGINE_EVAL_HCE_PAWNTABLE_H
+#define VENGINE_EVAL_HCE_PAWNTABLE_H
 #include <cstdint>
+#include <cstddef>
+#include <algorithm>
 #include <vector>
 
 namespace VEngine {
@@ -50,4 +52,4 @@ namespace VEngine {
     extern PawnTable g_pawnTable;
 }
 
-#endif // VENGINE_SEARCH_PAWNTABLE_H
+#endif // VENGINE_EVAL_HCE_PAWNTABLE_H

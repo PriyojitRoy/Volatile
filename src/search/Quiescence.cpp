@@ -1,3 +1,4 @@
+#include "search/MovePicker.hpp"
 #include "search/Search.hpp"
 #include "core/MoveGen.hpp"
 #include "search/TT.hpp"
@@ -11,20 +12,14 @@ namespace VEngine { using EvalBackend = Evaluate; }
 #endif
 namespace VEngine {
 
-    extern Move killers[MAX_PLY][2]; 
-    extern int history[2][64][64]; 
-    extern Move counterMoves[12][64];
-    extern Move plyMoves[MAX_PLY];
-    extern int contHistory[64][64][64][64];
-    extern int pawnCorrHist[2][16384];
-    extern int nonPawnCorrHist[2][16384];
-    extern int minorCorrHist[2][16384];
-    extern int majorCorrHist[2][16384];
-
-
-
     int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
-        nodesSearched++; 
+
+        if (board.isInsufficientMaterial()) return 0;
+        if (ply >= MAX_PLY - 1) return EvalBackend::evaluate(board);
+        if (ply > 0 && (board.isThreefoldRepetition() || board.getHalfMoveClock() >= 100)) return 0;
+        nodesSearched++;
+        if (maxNodesLimit > 0 && (uint64_t)nodesSearched >= maxNodesLimit)
+            stopSearch = true;
         if (!isPondering && ((nodesSearched & NODE_POLLING_MASK) == 0)) {
             auto now = std::chrono::high_resolution_clock::now();
             if (std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime).count() >= allocatedTime) {
@@ -34,51 +29,61 @@ namespace VEngine {
         if (stopSearch) return 0;
 
         bool inCheck = board.isCheck();
-        
+
         int standPat = -INF;
         int bestScore = -INF;
 
         if (!inCheck) {
             int rawEval = EvalBackend::evaluate(board);
-            
+
             int pawnK, nonPawnK, minorK, majorK;
             getCorrHistKeys(board, pawnK, nonPawnK, minorK, majorK);
-            int stm = board.sideToMove;
-            int correction = CORR_WEIGHT_PAWN * pawnCorrHist[stm][pawnK] + 
-                             CORR_WEIGHT_NONPAWN * nonPawnCorrHist[stm][nonPawnK] + 
-                             CORR_WEIGHT_MINOR * minorCorrHist[stm][minorK] + 
-                             CORR_WEIGHT_MAJOR * majorCorrHist[stm][majorK];
+            int stm = board.getSideToMove();
+            int correction = CORR_WEIGHT_PAWN * tables->pawnCorrHist[stm][pawnK] +
+                             CORR_WEIGHT_NONPAWN * tables->nonPawnCorrHist[stm][nonPawnK] +
+                             CORR_WEIGHT_MINOR * tables->minorCorrHist[stm][minorK] +
+                             CORR_WEIGHT_MAJOR * tables->majorCorrHist[stm][majorK];
 
             standPat = std::clamp(rawEval + correction / CORR_EVAL_DIVISOR, -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
             bestScore = standPat;
 
             if (standPat >= beta) return beta;
             if (alpha < standPat) alpha = standPat;
-    
-            if (standPat < alpha - QS_BIG_DELTA) return alpha; 
+
+            if (standPat < alpha - QS_BIG_DELTA) return alpha;
         }
+
+        tt.prefetch(board.getZorbitKey());
 
         MoveList moves;
-        if (inCheck) {
-            MoveGen::generateAllMoves(board, moves);
-        } else {
-            MoveGen::generateCaptures(board, moves);
-        }
-        orderMoves(board, moves, ss, 0);
-
         int legalMoves = 0;
-        for (int i = 0; i < moves.size(); i++) {
-            Move m = moves.moves[i]; 
-            if (m.getData() == ss->excludedMove.getData()) continue;
-            if (!inCheck && m.getFlags() < FLAG_CAPTURE_MIN) continue; 
-            if (!inCheck && m.getFlags() >= FLAG_CAPTURE_MIN && see(board, m) < QS_SEE_THRESHOLD) continue;
 
-            if (!board.makeMove(m)) continue;
+        Move ttMove;
+        TTEntry ttEntry;
+        if (tt.probe(board.getZorbitKey(), ttEntry)) {
+            ttMove = ttEntry.move;
+        }
+
+        MovePicker mp(*tables, board, ttMove, ply, ss, true, inCheck);
+        Move m;
+        uint64_t pinned = board.getKingBlockers()[board.getSideToMove()] & board.getOccupancy()[board.getSideToMove()];
+        uint64_t checkers = board.getCheckersBB();
+
+        while ((m = mp.nextMove()).getData() != 0) {
+            if (m.getData() == ss->excludedMove.getData()) continue;
+            if (!inCheck && m.getFlags() < FLAG_CAPTURE_MIN) continue;
+            if (!inCheck && m.getFlags() >= FLAG_CAPTURE_MIN && mp.seeScore() < QS_SEE_THRESHOLD) continue;
+
+            if (!board.isLegalFast(m, pinned, checkers)) continue;
+            GameState st;
+            ss->movedPieceIndex = board.getPieceAt(m.getFrom());
+            board.makeMove(m, st);
             legalMoves++;
             ss->currentMove = m;
 
             int score = -quiescence(board, -beta, -alpha, ply + 1, ss + 1);
             board.unmakeMove(m);
+            if (stopSearch) return 0;
 
             if (score > bestScore) {
                 bestScore = score;
@@ -86,9 +91,9 @@ namespace VEngine {
                 if (score > alpha) alpha = score;
             }
         }
-        
+
         if (inCheck && legalMoves == 0) return -MATE_SCORE + ply;
-        
+
         return bestScore;
     }
 }

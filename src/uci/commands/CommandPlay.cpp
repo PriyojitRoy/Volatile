@@ -1,3 +1,4 @@
+#include "uci/BoardDisplay.hpp"
 #include "uci/commands/Commands.hpp"
 #include "uci/UCIHandler.hpp"
 #include "core/MoveGen.hpp"
@@ -9,7 +10,7 @@ namespace VEngine {
             std::cout << "--- Interactive Mode Started ---" << std::endl;
             std::cout << "Type moves in format 'e2e4'. Type 'exit' to quit mode." << std::endl;
             
-            handler.board.print();
+            printBoard(handler.board);
 
             std::string input;
             while (true) {
@@ -17,7 +18,7 @@ namespace VEngine {
                     std::cout << "Game Draw by 3-fold Repetition!" << std::endl;
                     break;
                 }
-                if (handler.board.halfMoveClock >= 100) {
+                if (handler.board.getHalfMoveClock() >= 100) {
                     std::cout << "Game Draw by 50-move rule!" << std::endl;
                     break;
                 }
@@ -29,10 +30,12 @@ namespace VEngine {
                 MoveList humanMoves;
                 MoveGen::generateAllMoves(handler.board, humanMoves);
                 bool humanHasLegalMove = false;
+                
+                uint64_t pinned = handler.board.getKingBlockers()[handler.board.getSideToMove()] & handler.board.getOccupancy()[handler.board.getSideToMove()];
+                uint64_t checkers = handler.board.getCheckersBB();
 
                 for (int i = 0; i < humanMoves.size(); i++) {
-                    if (handler.board.makeMove(humanMoves[i])) {
-                        handler.board.unmakeMove(humanMoves[i]);
+                    if (handler.board.isLegalFast(humanMoves[i], pinned, checkers)) {
                         humanHasLegalMove = true;
                         break;
                     }
@@ -44,27 +47,30 @@ namespace VEngine {
                     break;
                 }
 
-                std::cout << "\nYour move (" << (handler.board.sideToMove == White ? "White" : "Black") << "): ";
+                std::cout << "\nYour move (" << (handler.board.getSideToMove() == White ? "White" : "Black") << "): ";
                 
                 if (!(std::cin >> input)) break; 
                 if (input == "exit" || input == "quit") break;
 
                 Move userMove = handler.parseMove(input);
                 
-                if (userMove.getData() == 0 || !handler.board.makeMove(userMove)) {
+                if (userMove.getData() == 0 || !handler.board.isLegalFast(userMove, pinned, checkers)) {
                     std::cout << "Invalid move! Try again." << std::endl;
                     continue; 
                 }
+                handler.history.makeMove(handler.board, userMove);
 
-                handler.board.print();
+                printBoard(handler.board);
 
                 MoveList engineMoves;
                 MoveGen::generateAllMoves(handler.board, engineMoves);
                 bool engineHasLegalMove = false;
                 
+                pinned = handler.board.getKingBlockers()[handler.board.getSideToMove()] & handler.board.getOccupancy()[handler.board.getSideToMove()];
+                checkers = handler.board.getCheckersBB();
+                
                 for (int i = 0; i < engineMoves.size(); i++) {
-                    if (handler.board.makeMove(engineMoves[i])) {
-                        handler.board.unmakeMove(engineMoves[i]);
+                    if (handler.board.isLegalFast(engineMoves[i], pinned, checkers)) {
                         engineHasLegalMove = true;
                         break;
                     }
@@ -86,8 +92,8 @@ namespace VEngine {
                 }
 
                 std::cout << "Engine plays: " << engineMove.toString() << std::endl;
-                handler.board.makeMove(engineMove);
-                handler.board.print();
+                handler.history.makeMove(handler.board, engineMove);
+                printBoard(handler.board);
             }
         }
     }

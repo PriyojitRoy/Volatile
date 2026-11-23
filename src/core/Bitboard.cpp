@@ -7,6 +7,8 @@ namespace VEngine {
     uint64_t Bitboard::bishopTable[64][512];
     uint64_t Bitboard::knightTable[64];
     uint64_t Bitboard::kingTable[64];
+    uint64_t Bitboard::lineBB[64][64];
+    uint64_t Bitboard::betweenBB[64][64];
 
 
 
@@ -98,17 +100,52 @@ namespace VEngine {
     }
 
   
-    void Bitboard::init() {
-        std::cout << "Initializing Bitboards..." << std::endl;
+    void Bitboard::initLineAndBetweenBB() {
+        for (int sq1 = 0; sq1 < 64; sq1++) {
+            for (int sq2 = 0; sq2 < 64; sq2++) {
+                Bitboard::lineBB[sq1][sq2] = 0ULL;
+                Bitboard::betweenBB[sq1][sq2] = 0ULL;
+                if (sq1 == sq2) continue;
 
-        for (int sq = 0; sq < 64; sq++) {
-            knightTable[sq] = generateKnightAttacks(sq);
-            kingTable[sq] = generateKingAttacks(sq);
+                int r1 = sq1 / 8, f1 = sq1 % 8;
+                int r2 = sq2 / 8, f2 = sq2 % 8;
+
+                if (r1 == r2 || f1 == f2 || abs(r1 - r2) == abs(f1 - f2)) {
+                    int dr = (r2 - r1 > 0) ? 1 : ((r2 - r1 < 0) ? -1 : 0);
+                    int df = (f2 - f1 > 0) ? 1 : ((f2 - f1 < 0) ? -1 : 0);
+                    
+                    int r = r1, f = f1;
+                    while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+                        Bitboard::lineBB[sq1][sq2] |= (1ULL << (r * 8 + f));
+                        r += dr; f += df;
+                    }
+                    r = r1 - dr; f = f1 - df;
+                    while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+                        Bitboard::lineBB[sq1][sq2] |= (1ULL << (r * 8 + f));
+                        r -= dr; f -= df;
+                    }
+                    
+                    r = r1 + dr; f = f1 + df;
+                    while ((r != r2 || f != f2) && (r >= 0 && r < 8 && f >= 0 && f < 8)) {
+                        Bitboard::betweenBB[sq1][sq2] |= (1ULL << (r * 8 + f));
+                        r += dr; f += df;
+                    }
+                }
+            }
         }
+    }
 
+    void Bitboard::initLeaperAttacks() {
+        for (int sq = 0; sq < 64; sq++) {
+            Bitboard::knightTable[sq] = generateKnightAttacks(sq);
+            Bitboard::kingTable[sq] = generateKingAttacks(sq);
+        }
+    }
+
+    void Bitboard::initRookAttacks() {
         for (int sq = 0; sq < 64; sq++) {
             uint64_t mask = ConstantArrays::BitboardData::rookMasks[sq];
-            int bits = countBits(mask); 
+            int bits = Bitboard::countBits(mask); 
             int variations = 1 << bits;
             
             for (int i = 0; i < variations; i++) {
@@ -120,14 +157,20 @@ namespace VEngine {
                         b++;
                     }
                 }
+#ifdef __BMI2__
+                int idx = _pext_u64(occ, mask);
+#else
                 int idx = (int)((occ * ConstantArrays::BitboardData::rookMagics[sq]) >> ConstantArrays::BitboardData::rookShifts[sq]);
-                rookTable[sq][idx] = generateRookAttacksSlow(sq, occ);
+#endif
+                Bitboard::rookTable[sq][idx] = generateRookAttacksSlow(sq, occ);
             }
         }
+    }
 
+    void Bitboard::initBishopAttacks() {
         for (int sq = 0; sq < 64; sq++) {
             uint64_t mask = ConstantArrays::BitboardData::bishopMasks[sq];
-            int bits = countBits(mask);
+            int bits = Bitboard::countBits(mask);
             int variations = 1 << bits;
             
             for (int i = 0; i < variations; i++) {
@@ -139,10 +182,22 @@ namespace VEngine {
                         b++;
                     }
                 }
+#ifdef __BMI2__
+                int idx = _pext_u64(occ, mask);
+#else
                 int idx = (int)((occ * ConstantArrays::BitboardData::bishopMagics[sq]) >> ConstantArrays::BitboardData::bishopShifts[sq]);
-                bishopTable[sq][idx] = generateBishopAttacksSlow(sq, occ);
+#endif
+                Bitboard::bishopTable[sq][idx] = generateBishopAttacksSlow(sq, occ);
             }
         }
+    }
+
+    void Bitboard::init() {
+        std::cout << "Initializing Bitboards..." << std::endl;
+        initLineAndBetweenBB();
+        initLeaperAttacks();
+        initRookAttacks();
+        initBishopAttacks();
         std::cout << "Bitboards Initialized!" << std::endl;
     }
 

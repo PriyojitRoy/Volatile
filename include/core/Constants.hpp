@@ -5,7 +5,6 @@
 #include "eval/nnue/Accumulator.hpp"
 
 namespace VEngine {
-    extern const int32_t PSQT[6][64];
     
     enum Color {
         White, Black,  Both
@@ -37,17 +36,23 @@ namespace VEngine {
     };
 
     struct GameState {
-        int castlingRights;
-        int enPassantSq;
-        int halfMoveClock;
+        GameState* previous;
+        
         uint64_t zorbitKey;
-        int capturedPiece; 
-        int movedPiece; 
-        EvalState evalState;
-
         uint64_t pawnKey; 
         uint64_t minorKey;
         uint64_t majorKey;
+
+        uint64_t checkersBB;
+        uint64_t blockers[2];
+
+        EvalState evalState;
+
+        uint32_t castlingRights : 4;
+        uint32_t enPassantSq    : 7;
+        uint32_t halfMoveClock  : 8;
+        uint32_t capturedPiece  : 4; 
+        uint32_t movedPiece     : 4; 
 
 #ifdef USE_NNUE
         // Instantly restores NNUE state when unmaking moves
@@ -71,12 +76,6 @@ namespace VEngine {
     constexpr int CastlingBlackKingSide = 4;
     constexpr int CastlingBlackQueenSide = 8;
 
-    constexpr int ValuePawn = 100;
-    constexpr int ValueKnight = 320;
-    constexpr int ValueBishop = 330;
-    constexpr int ValueRook = 500;
-    constexpr int ValueQueen = 900;
-    constexpr int ValueKing = 20000;
 }
 
 #endif // VENGINE_CONSTANTS_H

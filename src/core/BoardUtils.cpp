@@ -10,60 +10,155 @@ namespace VEngine {
     extern uint64_t ZOBRIST_SIDE;
     extern uint64_t ZOBRIST_CASTLING[16];
     extern uint64_t ZOBRIST_EP[64];
-bool Board::isThreefoldRepetition() const {
-        if (history.empty()) return false;
+
+    bool Board::isThreefoldRepetition() const {
+        if (!state->previous) return false;
         int count = 1;
-        // Search back only as far as the last irreversible move (capture or pawn move)
-        int start = std::max(0, (int)history.size() - halfMoveClock);
-        for (int i = (int)history.size() - 1; i >= start; i--) {
-            if (history[i].zorbitKey == zorbitKey) count++;
+        GameState* st = state->previous;
+        int movesLeft = halfMoveClock;
+        
+        while (st && movesLeft > 0) {
+            if (st->zorbitKey == zorbitKey) count++;
             if (count >= 3) return true;
+            st = st->previous;
+            movesLeft--;
         }
         return false;
     }
 
-bool Board::isCheck() {
-        int kingSq = getKingSquare(sideToMove);
-        if (kingSq == -1) return false;
-        return isSquareAttacked(kingSq, 1 - sideToMove);
+    bool Board::isCheck() {
+        return checkersBB != 0;
     }
 
-bool Board::isInsufficientMaterial() const {
+    bool Board::isInsufficientMaterial() const {
         if (pieces[Pawn] || pieces[Rook] || pieces[Queen]) return false;
         int minorCount = Bitboard::countBits(pieces[Knight] | pieces[Bishop]);
-        return minorCount <= 1;
+        if (minorCount <= 1) return true;
+        if (pieces[Knight]) return false;
+        return !(pieces[Bishop] & 0x55AA55AA55AA55AAULL) ||
+               !(pieces[Bishop] & 0xAA55AA55AA55AA55ULL);
     }
 
-bool Board::isSquareAttacked(int sq, int attackerSide) const {
-        uint64_t occ = occupancy[Both];
-        if (Bitboard::getKnightAttacks(sq) & pieces[Knight] & occupancy[attackerSide]) return true;
-        if (Bitboard::getKingAttacks(sq) & pieces[King] & occupancy[attackerSide]) return true;
-        
-        uint64_t diag = (pieces[Bishop] | pieces[Queen]) & occupancy[attackerSide];
-        if (diag && (Bitboard::getBishopAttacks(sq, occ) & diag)) return true;
-        
-        uint64_t ortho = (pieces[Rook] | pieces[Queen]) & occupancy[attackerSide];
-        if (ortho && (Bitboard::getRookAttacks(sq, occ) & ortho)) return true;
-        
+
+    bool Board::isSquareAttacked(int sq, int attackerSide, uint64_t occ, uint64_t enemyOcc) const {
+        uint64_t pawns = pieces[Pawn] & enemyOcc;
         if (attackerSide == White) {
-            uint64_t pawns = pieces[Pawn] & occupancy[White];
             if (((1ULL << sq) >> 7) & 0xFEFEFEFEFEFEFEFEULL & pawns) return true;
             if (((1ULL << sq) >> 9) & 0x7F7F7F7F7F7F7F7FULL & pawns) return true;
         } else {
-            uint64_t pawns = pieces[Pawn] & occupancy[Black];
             if (((1ULL << sq) << 7) & 0x7F7F7F7F7F7F7F7FULL & pawns) return true;
             if (((1ULL << sq) << 9) & 0xFEFEFEFEFEFEFEFEULL & pawns) return true;
         }
+
+        if (Bitboard::getKnightAttacks(sq) & pieces[Knight] & enemyOcc) return true;
+        
+        uint64_t diag = (pieces[Bishop] | pieces[Queen]) & enemyOcc;
+        if (diag && (Bitboard::getBishopAttacks(sq, occ) & diag)) return true;
+        
+        uint64_t ortho = (pieces[Rook] | pieces[Queen]) & enemyOcc;
+        if (ortho && (Bitboard::getRookAttacks(sq, occ) & ortho)) return true;
+        
+        if (Bitboard::getKingAttacks(sq) & pieces[King] & enemyOcc) return true;
+
         return false;
     }
 
 
+    bool Board::isSquareAttacked(int sq, int attackerSide) const {
+        return isSquareAttacked(sq, attackerSide, occupancy[Both], occupancy[attackerSide]);
+    }
 
-int Board::getKingSquare(int color) const {
+
+
+    int Board::getKingSquare(int color) const {
         uint64_t kingBB = pieces[King] & occupancy[color];
         return kingBB ? Bitboard::getLsb(kingBB) : -1;
     }
 
-uint64_t Board::getPieces(int p, int c) const { return pieces[p] & occupancy[c]; }
+    uint64_t Board::getPieces(int p, int c) const { return pieces[p] & occupancy[c]; }
 
+
+    uint64_t Board::getBlockersForKing(int color) const {
+        int kingSq = getKingSquare(color);
+        int enemy = 1 - color;
+        uint64_t occ = occupancy[Both];
+        
+        uint64_t blockers = 0ULL;
+        if (kingSq == -1) return 0;
+        
+        uint64_t snipers = (Bitboard::getRookAttacks(kingSq, 0ULL) & (pieces[Rook] | pieces[Queen]) & occupancy[enemy]) |
+                           (Bitboard::getBishopAttacks(kingSq, 0ULL) & (pieces[Bishop] | pieces[Queen]) & occupancy[enemy]);
+                           
+        while (snipers) {
+            int sniperSq = Bitboard::getLsb(snipers);
+            Bitboard::popLsb(snipers);
+            
+            uint64_t b = Bitboard::betweenBB[kingSq][sniperSq] & occ;
+            if (b && !(b & (b - 1))) {
+                blockers |= b;
+            }
+        }
+        return blockers;
+    }
+
+    uint64_t Board::getCheckers(int color) const {
+        int kingSq = getKingSquare(color);
+        if (kingSq == -1) return 0;
+        int enemy = 1 - color;
+        uint64_t occ = occupancy[Both];
+        uint64_t attackers = 0ULL;
+        
+        attackers |= Bitboard::getKnightAttacks(kingSq) & pieces[Knight] & occupancy[enemy];
+        attackers |= Bitboard::getPawnAttacks(kingSq, color) & pieces[Pawn] & occupancy[enemy];
+        attackers |= Bitboard::getBishopAttacks(kingSq, occ) & (pieces[Bishop] | pieces[Queen]) & occupancy[enemy];
+        attackers |= Bitboard::getRookAttacks(kingSq, occ) & (pieces[Rook] | pieces[Queen]) & occupancy[enemy];
+        
+        return attackers;
+    }
+
+    bool Board::isLegalFast(Move m, uint64_t pinned, uint64_t checkers) const {
+        int from = m.getFrom();
+        int to = m.getTo();
+        int flags = m.getFlags();
+        int piece = getPieceAt(from);
+        
+        if (piece == King) {
+            if (flags == KingCastle || flags == QueenCastle) {
+                if (checkers) return false;
+                int transitSq = (flags == KingCastle) ? ((sideToMove == White) ? SqF1 : SqF8) : ((sideToMove == White) ? SqD1 : SqD8);
+                return !isSquareAttacked(transitSq, 1 - sideToMove) && !isSquareAttacked(to, 1 - sideToMove);
+            }
+            return !isSquareAttacked(to, 1 - sideToMove, (occupancy[Both] ^ (1ULL << from)) & ~(1ULL << to), occupancy[1 - sideToMove] & ~(1ULL << to));
+        }
+
+        if (checkers & (checkers - 1)) return false; // Double check, must move king
+        
+        if (checkers) {
+            int checkerSq = Bitboard::getLsb(checkers);
+            uint64_t validSquares = (1ULL << checkerSq) | Bitboard::betweenBB[getKingSquare(sideToMove)][checkerSq];
+            if (flags == EpCapture) {
+                int capSq = (sideToMove == White) ? to - 8 : to + 8;
+                if (!((1ULL << to) & validSquares) && capSq != checkerSq) return false;
+            } else {
+                if (!((1ULL << to) & validSquares)) return false;
+            }
+        }
+        
+        if (flags == EpCapture) {
+            int capSq = (sideToMove == White) ? to - 8 : to + 8;
+            uint64_t occ = (occupancy[Both] ^ (1ULL << from) ^ (1ULL << capSq)) | (1ULL << to);
+            int kingSq = getKingSquare(sideToMove);
+            if (kingSq == -1) return false;
+            if (Bitboard::getRookAttacks(kingSq, occ) & (pieces[Rook] | pieces[Queen]) & occupancy[1 - sideToMove]) return false;
+            if (Bitboard::getBishopAttacks(kingSq, occ) & (pieces[Bishop] | pieces[Queen]) & occupancy[1 - sideToMove]) return false;
+        }
+
+        if ((1ULL << from) & pinned) {
+            int kingSq = getKingSquare(sideToMove);
+            if (kingSq == -1) return false;
+            if (!(Bitboard::lineBB[from][kingSq] & (1ULL << to))) return false;
+        }
+
+        return true;
+    }
 }
