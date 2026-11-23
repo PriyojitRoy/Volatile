@@ -1,4 +1,5 @@
-target_sources(EngineLib PRIVATE
+target_sources(ApplicationLib PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/BoardDisplay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/UCIHandler.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/CommandGo.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commands/CommandPosition.cpp
