@@ -16,22 +16,16 @@ This chess engine is written in modern C++ and supports two distinct evaluation 
 The core architecture strictly separates generic chess concepts from backend-specific optimizations.
 
 ## Directory Structure
-- **`include/chess/`**: Public headers.
-  - `core/`: Core definitions (`Board.hpp`, `Move.hpp`, `Bitboard.hpp`, `Constants.hpp`, `MoveGen.hpp`).
-  - `eval/`: Headers for evaluation (`hce/Evaluator.hpp`, `nnue/Accumulator.hpp`, `nnue/Network.hpp`).
-  - `search/`: Headers for search (`hce/Search.hpp`, `hce/TT.hpp`, `nnue/MCTS.hpp`, etc.).
-  - `uci/`: UCI protocol handler.
-- **`src/`**: Implementation files mirroring the `include/` structure.
-  - `core/`: Core mechanics (`Move.cpp`, `MoveGen.cpp`, `Bitboard.cpp`).
-    - `hce/`: HCE-specific implementations of `Board.cpp`, `BoardMove.cpp`, `BoardUtils.cpp` (these update HCE eval states incrementally).
-    - `nnue/`: NNUE-specific implementations of the `Board` (these do not update HCE scores, improving performance).
-  - `eval/`: Evaluation logic divided into `hce/` and `nnue/`.
-  - `search/`: Search logic.
-    - `hce/`: Contains the traditional alpha-beta search. Split into `Search.cpp` (main loop), `Quiescence.cpp` (Q-Search), and `MoveOrdering.cpp` (SEE, killer moves, history). Also handles `Datagen`, `TT`, and Syzygy `Tablebase`.
-    - `nnue/`: Contains Monte-Carlo Tree Search (`MCTS`) algorithms if enabled.
-  - `fathom/`: Syzygy tablebase probing C library.
-  - `uci/`: UCI implementation.
-- **`tests/`**: CTest suite (e.g., `TestBoard.cpp`, `TestMoveGen.cpp`).
+
+- `include/` mirrors engine declarations under `core/`, `search/`, `eval/`, and `uci/`.
+- `src/core/` implements Board and move generation for both backends, with backend-specific state updates selected by `USE_NNUE`.
+- `src/search/` contains the shared alpha-beta search, MovePicker, SEE, transposition table, time management, opening book, and tablebase wrapper.
+- `include/eval/hce/` contains shared template feature visitors and the pawn table; `src/eval/hce/` supplies runtime scoring and fixed endgame terms.
+- `src/eval/nnue/` supplies the alternative evaluator.
+- `src/uci/` owns command parsing and presentation, including board display and iteration reporting.
+- `tools/` contains datagen and tuning orchestration; `tune/` contains the Texel adapter and parameter serialization.
+- `third_party/fathom/` contains the vendored Syzygy probing library.
+- `tests/regression/` groups evaluation, search, and move-generation regressions; `tests/eval/` contains tuning-trace regressions.
 
 ## Build Instructions
 The project uses `CMake`. The target `EngineLib` statically links the modules, which `Volatile` and tests link against.
@@ -51,9 +45,13 @@ make -j$(nproc)
 ```
 
 ## Refactoring Notes for Agents
-- **`Board` Implementation**: The `Board` class is declared once in `include/chess/core/Board.hpp`, but its implementation is physically split between `src/core/hce/` and `src/core/nnue/`. CMake links the correct folder based on the `USE_NNUE` flag. Do not define implementations in `src/core/` directly if they are backend-dependent.
-- **`Search` Implementation**: The HCE search logic is modular. `Search::quiescence` lives in `Quiescence.cpp`, `Search::orderMoves` and `Search::see` live in `MoveOrdering.cpp`, and the rest is in `Search.cpp`. Shared constants are declared as `constexpr` in `Search.hpp`.
-- **Enums & Constants**: Global constants, `enum Color`, `enum PieceType`, `enum Square`, and `enum Direction` are centralized in `include/chess/core/Constants.hpp`.
+
+- `Board` is declared in `include/core/Board.hpp`. Its position fields are private and exposed through read-only accessors. Search supplies stack-owned `GameState` objects; `GameHistory` owns persistent states for played moves.
+- `Search` owns its heuristic tables, stack, and transposition table. MovePicker receives a concrete table reference. SEE is a stateless utility in `search/See.hpp` and `src/search/See.cpp`.
+- Search iteration data is formatted by UCI through an iteration callback, outside recursive search.
+- HCE feature visitors are shared by runtime score accumulation and tuning coefficient recording. Keep trace-only allocations and lookups out of the runtime sink.
+- Enums and basic constants live in `include/core/Constants.hpp`; search and time-management parameters have their own headers under `include/search/`.
+- Select test and tuning targets with `BUILD_TESTING` and `BUILD_TUNING`; directory names do not select build modes.
 
 ## Code Guidelines
 - Prioritize updating the appropriate `CMakeLists.txt` file when adding new `.cpp` files.
@@ -99,11 +97,11 @@ If you are tweaking the search algorithms, here is the exact step-by-step workfl
    make -j
    ```
 4. **Configuration:** Open `tests/RunSPRT.cpp` and update the `runnerPath` to `fastchess` or `cutechess` locations, and toggle `useFastChess` as appropriate.
-5. **The Test Build:** Create a dedicated folder for testing (which will automatically detect it should build the tests instead of the main engine):
+5. **The Test Build:** Enable the testing targets explicitly:
    ```bash
    cd ..
    mkdir build_tests && cd build_tests
-   cmake ..
+   cmake .. -DBUILD_TESTING=ON
    make -j
    ```
 6. **The Match:** From inside the `build_tests/` folder, run the SPRT match:

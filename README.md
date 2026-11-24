@@ -115,6 +115,30 @@ make -j$(nproc)
 ```
 (You can then interact with the engine using the standard UCI protocol.)
 
+Build targets are selected explicitly, independently of the build directory name:
+
+```bash
+cmake -S . -B build_tests -DBUILD_TESTING=ON -DUSE_NNUE=OFF
+cmake --build build_tests -j
+ctest --test-dir build_tests --output-on-failure
+
+cmake -S . -B build_tuner -DBUILD_TUNING=ON -DUSE_NNUE=OFF
+cmake --build build_tuner -j
+```
+
+`run_all_tests` runs registered regression tests and returns a failure status when any fail. SPRT matches and optimizer benchmarks remain explicit commands: `run_sprt` and `run_optimizer`. Building tuning tools does not start tuning. The `tests`, `nnue-tests`, and `tuning` CMake presets provide equivalent configurations using Ninja; use the commands above with existing Makefile build directories.
+
+The default single-configuration build is Release. For separate configurations, use CMake 3.21 or newer with Ninja:
+
+```bash
+cmake --preset native-release
+cmake --build --preset native-release -j
+```
+
+Replace `native-release` with `portable-release`, `debug`, or `sanitizer` for the other configurations. Portable release disables host-specific instruction flags; sanitizer enables address and undefined-behavior instrumentation. Debug builds retain assertions and do not enable release LTO. Build outputs for these presets live under `build_modes/`.
+
+HCE runtime scoring and Texel coefficients share feature visitors under `include/eval/hce/`. The tuning adapter contains parameter-layout and coefficient-recording logic; it does not maintain a second evaluator. Endgame terms remain fixed additional scores, and existing parameter ordering is preserved. See [architecture](docs/ARCHITECTURE.md) for ownership and module boundaries.
+
 ## Testing Framework
 Any change to search or evaluation logic **must** be validated via SPRT testing. We use a custom C++ test runner suite that wraps `fastchess` or `cutechess`.
 
@@ -125,10 +149,10 @@ If you are tweaking the search algorithms, here is the exact step-by-step workfl
 2. **The Modification:** Get your hands dirty! Edit the code in `src/` to add your awesome new search optimization.
 3. **The Test Engine:** Compile your new changes in the standard `build/` folder.
 4. **Configuration (Optional):** Open `tests/RunSPRT.cpp` and update the `runnerPath` if you have `fastchess` or `cutechess` installed in a custom location.
-5. **The Test Build:** Create a dedicated folder for testing (which will automatically detect it should build the tests):
+5. **The Test Build:** Enable the testing targets explicitly in a dedicated build directory:
    ```bash
    mkdir build_tests && cd build_tests
-   cmake ..
+   cmake .. -DBUILD_TESTING=ON
    make -j$(nproc)
    ```
 6. **The Match:** From inside the `build_tests/` folder, start the SPRT match:

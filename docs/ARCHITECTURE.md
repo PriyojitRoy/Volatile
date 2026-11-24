@@ -1,74 +1,44 @@
-# Volatile Architecture
+# Volatile architecture
 
-This document provides a deep-dive into the architectural design of the Volatile chess engine. It is specifically tailored for AI agents and human contributors who need to understand the codebase efficiently to make meaningful contributions, refactors, and optimizations.
+## Position and game history
 
-## 1. High-Level Design Principles
+`core/Board.hpp` represents a position. Piece bitboards, mailbox, occupancy, side to move, move counters, hashes, blockers, and evaluation state are private. Inline accessors expose values or const references. Mutation goes through position parsing, reset, and make/unmake operations.
 
-- **Separation of Concerns:** The engine strongly decouples the core chess logic (board representation, move generation) from the evaluation and search backends.
-- **Backend Dichotomy (HCE vs. NNUE):** Volatile previously maintained separate search paradigms but is now fully unified. Both paradigms use the exact same Alpha-Beta search logic, heuristics, and transposition tables.
-  - **HCE (Hand-Crafted Evaluation):** Traditional evaluation based on piece-square tables and material.
-  - **NNUE (Efficiently Updatable Neural Networks):** Advanced neural network evaluator that seamlessly overrides the HCE via CMake.
-- **Build-Time Polymorphism:** To maximize performance, Volatile avoids runtime virtual dispatch where possible. The switch between HCE and NNUE is controlled via CMake (`USE_NNUE=ON` vs. `USE_NNUE=OFF`). The build system conditionally compiles the correct `src/` subdirectories.
+Search supplies `GameState` objects from its recursive stack. `core/GameHistory.hpp` owns stable persistent states for UCI moves and datagen. It is separate from Board, so a position no longer embeds a maximum-length game buffer. A state supplied to Board must remain alive until its move is unmade or the position is reset. Board copies do not own the source's historical state chain; callers must respect that lifetime.
 
-## 2. Directory and Module Breakdown
+HCE material and piece-square scores remain incremental. NNUE accumulator storage and updates are compiled only when `USE_NNUE` is enabled.
 
-The codebase is split into `include/chess/` (declarations) and `src/` (definitions), grouped by logical modules.
+## Search resources and presentation
 
-### 2.1 Core (`core/`)
+Each `Search` owns its `HistoryTables`, search stack, transposition table, and root-node accounting. Heuristic storage is allocated once per Search instance. Recursive search does not allocate a new history table. MovePicker receives a concrete reference to the tables, while SEE is a stateless utility.
 
-This module defines the rules and state of chess. 
+Search reports a `SearchIteration` at completed iterations. UCI installs the reporting callback and formats depth, score, time, nodes, and best-move information. The callback is outside the recursive search path. `uci/BoardDisplay` and `uci/Logo` hold presentation code.
 
-- **`Constants.hpp`**: Centralized definitions for enums (`Color`, `PieceType`, `Square`, `Direction`) and global `constexpr` values. **Rule:** Never use `static` for constants that need external linkage.
-- **`Bitboard.hpp / .cpp`**: 64-bit integer bitboard operations, masking, shifting, and population counts. Essential for fast move generation.
-- **`Move.hpp / .cpp`**: Move encoding/decoding (typically using bitfields for from-square, to-square, promotion piece, and special flags like castling/en-passant).
-- **`MoveGen.hpp / .cpp`**: Generates pseudo-legal and legal moves. Often leverages magic bitboards for sliding pieces.
-- **`Board.hpp`**: The central state of the game. Contains bitboards for pieces, castling rights, en-passant square, and half-move clocks.
-  - *Mailbox Array:* Includes an $O(1)$ `int mailbox[64]` array that stays perfectly synchronized with the bitboards. It completely bypasses slow bitboard loops when identifying pieces during move execution and heuristic sorting.
-  - *Unified Implementation:* The `Board` implementation uses zero-overhead C++ macro abstractions (`#ifndef USE_NNUE`) to bypass HCE-specific incremental updates when compiling for NNUE. This allows a single, unified `BoardMove.cpp` to efficiently support both evaluation backends without duplicated logic.
+The tablebase library and evaluation caches still have process-wide lifetime. This arrangement is not a claim of concurrent multi-worker safety; adding parallel search requires a separate ownership and synchronization design.
 
-### 2.2 Evaluation (`eval/`)
+## Shared HCE evaluation and tuning
 
-Handles static position evaluation.
+The evaluator uses the following shared definitions:
 
-- **`eval/hce/`**: Contains the Hand-Crafted Evaluator.
-  - Features: Piece-Square Tables (PSTs), phased piece values (midgame vs. endgame), material counting, and mobility bonuses.
-  - Updates: Operates incrementally. When a move is made, the evaluation is updated based on the piece moved and captured, rather than recalculated from scratch.
-- **`eval/nnue/`**: Contains the NNUE integration.
-  - **`Accumulator.hpp`**: Maintains the half-kp (king-piece) features. It incrementally updates the active features when pieces move.
-  - **`Network.hpp`**: The neural network architecture and inference logic (often utilizing AVX2/AVX-512 SIMD instructions).
+- `PawnFeatures.hpp`: pawn structure and parameter dispatch.
+- `MobilityFeatures.hpp`: pawn attacks, safe mobility, restricted pieces, and king-zone activity.
+- `PieceFeatures.hpp`: attack maps, threats, safe pawn pushes, slider support, king safety, pawn storm, shelter, outposts, rook files, blocked passers, trapped pieces, space, and material imbalance.
+- `Endgame.cpp`: fixed endgame bonuses, draw classification, and scaling.
 
-### 2.3 Search (`search/`)
+Feature visitors are templates. The runtime sink reads packed MG/EG weights and accumulates scores directly, retaining the pawn and evaluation caches. The tuning sink records signed feature counts. Its parameter-address lookup table and coefficient storage are used only in the tuning build's adapter; they are not part of runtime score accumulation. Neither sink introduces virtual dispatch per feature.
 
-The search module handles exploring the game tree to find the best move.
+The tuner parses positions with the engine Board and calls the same visitors. Material and piece-square counts are reconstructed for a tuning position; normal play retains incremental Board updates. `tune/ParameterLayout.hpp` defines serialization order once for deployed values and trace indices. It preserves the reserved unused parameter slot and four fixed endgame slots. Endgame coefficients stay frozen because the external tuner's scalar feature coefficients cannot represent those EG-only terms directly.
 
-- **`Search.hpp / .cpp`**: The main Principal Variation Search (PVS) and Negamax framework. This search acts as the universal engine core for both HCE and NNUE.
-  - **`Quiescence.cpp`**: Resolves tactical volatility at the leaf nodes (captures and promotions) to avoid the horizon effect.
-  - **`MoveOrdering.cpp`**: Crucial for alpha-beta efficiency. Implements Hash moves, SEE, Killer Moves, and History Heuristics. Features highly CPU cache-efficient $O(1)$ Mailbox-indexed arrays for Capture History (6x6x64) and 2-Ply Continuation History (6x64x6x64, ~1.1MB).
-  - **`TT.hpp / .cpp`**: Transposition Table with lockless hashing, aggressively utilizing 16-byte struct compression for double capacity and `__builtin_prefetch` instructions to mask memory latency.
-  - **Pruning Techniques:** Null Move Pruning (NMP), Late Move Reductions (LMR), Reverse Futility Pruning (RFP), and ProbCut.
+`Evaluate.cpp` handles caching, score accumulation, tapering, and integer endgame scaling. The tuner uses floating-point interpolation, so compilation alone does not establish numerical parity or playing strength.
 
-### 2.4 UCI (`uci/`)
+## Source layout
 
-Universal Chess Interface implementation.
-- Parses GUI commands (`position`, `go`, `setoption`, `isready`).
-- Manages engine threads and standard input/output.
-- Translates engine PVs (Principal Variations) and scores into UCI-compliant string responses.
+`ApplicationLib` contains UCI and datagen and links against `EngineLib`. Regression and Texel targets consume `EngineLib` directly.
 
-### 2.5 External Integrations
+Engine declarations live under `include/` and implementations under `src/`, grouped into `core`, `search`, `eval`, and `uci`. `tools/Datagen.cpp` and `tools/tuning/RunSPSA.cpp` contain application workflows. The Texel adapter and parameter files remain under `tune/`. Fathom is vendored under `third_party/fathom`; the engine-facing wrapper remains `src/search/Tablebase.cpp`.
 
-- **`fathom/`**: A C library integration used for probing Syzygy endgame tablebases. Provides perfect play in endgame scenarios (<= 6 pieces).
+## Build and validation boundaries
 
-## 3. Build System and Testing
+`BUILD_TESTING` and `BUILD_TUNING` explicitly enable their targets. `USE_NNUE` selects the evaluator. `NATIVE_ARCH` controls host-specific instruction flags; `ENABLE_SANITIZERS` adds address and undefined-behavior instrumentation. A single-configuration build defaults to Release. Debug, sanitizer, native-release, and portable-release presets use separate directories.
 
-- **CMake (`CMakeLists.txt`)**: The engine relies entirely on CMake. Modules are built into an `EngineLib` target. 
-- **Testing (`tests/`)**: Uses CTest. Includes fundamental verifications like `TestBoard.cpp` and `TestMoveGen.cpp` (Perft testing).
-
-## 4. Agent Guidelines for Efficient Modification
-
-When you (the AI agent) modify this codebase, keep these architectural constraints in mind:
-
-1. **Check the Build Target:** If you modify or create a file in `hce/`, ensure you are testing the `USE_NNUE=OFF` build. Conversely for `nnue/` and `USE_NNUE=ON`.
-2. **File Size Limits (<700 lines):** Maintain granular separation. If `Search.cpp` grows beyond 700 lines, abstract components out (e.g., move reduction heuristics, time management).
-3. **No Header Leaks:** Keep `#include` directives minimal in headers to reduce compilation times. Favor forward declarations (`class Board;`) where possible.
-4. **Memory:** Avoid dynamic allocation (`malloc`/`new`) inside the search tree. Use stack allocation, pre-allocated vectors, or object pools.
-5. **Single Commit Target:** Accumulate changes logically for the current task so they can be squashed cleanly prior to merging.
+CTest registers evaluation, search, move-generation, and tuning-trace suites. Building these executables does not execute them. SPRT and optimizer runs are separate explicit actions. Compilation, behavioral parity, throughput measurements, and playing-strength measurements answer different questions.
