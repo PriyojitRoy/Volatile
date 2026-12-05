@@ -56,7 +56,7 @@ namespace VEngine {
         int bestScore = -INF;
 
         if (!inCheck) {
-            int rawEval = EvalBackend::evaluate(board);
+            int rawEval = staticEvaluate(board);
 
             CorrectionHistory correction(*tables, board);
 
@@ -66,9 +66,11 @@ namespace VEngine {
             if (standPat >= beta) return finish(standPat, TT_LOWERBOUND);
             if (alpha < standPat) alpha = standPat;
 
-            if (standPat < alpha - QS_BIG_DELTA) return alpha;
         }
 
+        // NOTE: no delta pruning on purpose. A whole-node delta cut missed mating captures when far
+        // behind, and per-move delta pruning lost about 150 Elo in SPRT with margins too small for
+        // the eval scale. Re-adding it needs checking captures exempted, eval-scale margins and an SPRT.
         int legalMoves = 0;
 
         MovePicker mp(*tables, board, ttMove, ply, ss, true, inCheck);

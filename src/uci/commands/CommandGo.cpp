@@ -8,6 +8,7 @@ namespace VEngine {
     namespace Commands {
         void executeGo(UCIHandler& handler, std::istringstream& ss) {
             TimeLimits limits;
+            limits.moveOverhead = handler.moveOverhead;
             bool ponder = false;
 
             std::string token;

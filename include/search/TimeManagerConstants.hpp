@@ -18,6 +18,9 @@ namespace VEngine {
     inline double TM_PLY_WEIGHT_BASE = 0.8958919713685044;
     inline double TM_PLY_WEIGHT_MULT = 0.6104057620258171;
     inline double TM_PLY_WEIGHT_PEAK = 37.124141787583056;
+    inline double TM_FALLING_EVAL_SCALE = 0.0025;
+    inline double TM_FALLING_EVAL_MIN = 0.8;
+    inline double TM_FALLING_EVAL_MAX = 1.6;
 #else
     constexpr double TM_CRISIS_MULT = 1.25379070687893;
     constexpr double TM_STABLE_MOVE_THRESHOLD = 0.5729665787294762;
@@ -34,6 +37,9 @@ namespace VEngine {
     constexpr double TM_PLY_WEIGHT_BASE = 0.8958919713685044;
     constexpr double TM_PLY_WEIGHT_MULT = 0.6104057620258171;
     constexpr double TM_PLY_WEIGHT_PEAK = 37.124141787583056;
+    constexpr double TM_FALLING_EVAL_SCALE = 0.0025;   // per eval unit the score fell below its average
+    constexpr double TM_FALLING_EVAL_MIN = 0.8;
+    constexpr double TM_FALLING_EVAL_MAX = 1.6;
 #endif
 }
 

@@ -49,7 +49,8 @@ namespace VEngine {
         }
     };
 
-    extern PawnTable g_pawnTable;
+    // One pawn hash per thread (Lazy SMP); allocated on first use in each thread.
+    extern thread_local PawnTable g_pawnTable;
 }
 
 #endif // VENGINE_EVAL_HCE_PAWNTABLE_H

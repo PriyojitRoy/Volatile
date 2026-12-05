@@ -68,6 +68,15 @@ void runSearchRegressions(int argc, char** argv) {
     search.negamax(b, 1, 20000, 20001, 1, ss, false);
     check(search.nodesSearched > 1, "pruning searches at least one legal move");
     
+    // WAC 1 after 1.Qg6 fxg6: Nxg6 is mate although it only captures a pawn while a queen down.
+    // Any qsearch pruning (delta pruning was tried and reverted) must keep such captures.
+    search.tt.clear();
+    b.parseFen("2rr3k/pp4p1/1nnqbNpp/3pN3/2pP4/2P5/PPB4P/R4RK1 w - - 0 2");
+    check(search.quiescence(b, 0, 1, 1, ss) >= 1, "qsearch keeps a mating pawn capture");
+    // Hopelessly behind (static eval about -4300 against alpha 1000): the mate must still be found.
+    search.tt.clear();
+    check(search.quiescence(b, 1000, 1001, 1, ss) >= 1001, "qsearch finds a mating capture even when far behind");
+
     b.parseFen("7k/7q/8/8/8/8/R7/K7 w - - 100 1");
     check(search.quiescence(b, -INF, INF, 1, ss) == 0, "quiescence fifty-move draw");
     search.nodesSearched = 0;
@@ -119,25 +128,62 @@ void runSearchRegressions(int argc, char** argv) {
     }
     check(budgets, "time budgets stay within remaining clock");
     
-    TimeManager dynamic{100, 1000, 100};
-    dynamic.update(8, 70, 100, true);
-    check(dynamic.optTime == (int)(100 * TM_CRISIS_MULT), "time manager responds to best-move changes");
-    
-    dynamic.update(11, 100, 100, false);
-    check(dynamic.optTime == (int)(100 * TM_EARLY_EXIT_REDUCTION), "time manager responds to dominant root move");
-    
-    dynamic.update(8, 0, 100, false);
-    check(dynamic.optTime == (int)(100 * TM_STABLE_EXTENSION), "time manager extends split root search");
-    
-    dynamic.update(8, 65, 100, false);
-    check(dynamic.optTime == 100, "time manager clears stale adjustments");
-    
+    TimeManager changed{100, 1000, 100};
+    changed.update(8, 70, 100, true, 0);
+    check(changed.optTime == (int)(100 * TM_CRISIS_MULT), "time manager responds to best-move changes");
+
+    TimeManager dominant{100, 1000, 100};
+    dominant.update(11, 100, 100, false, 0);
+    check(dominant.optTime == (int)(100 * TM_EARLY_EXIT_REDUCTION), "time manager responds to dominant root move");
+
+    TimeManager split{100, 1000, 100};
+    split.update(8, 0, 100, false, 0);
+    check(split.optTime == (int)(100 * TM_STABLE_EXTENSION), "time manager extends split root search");
+
+    TimeManager twice{100, 1000, 100};
+    twice.update(8, 70, 100, true, 0);
+    twice.update(8, 70, 100, true, 0);
+    check(twice.optTime > (int)(100 * TM_CRISIS_MULT), "best-move instability accumulates across iterations");
+
+    TimeManager stale{100, 1000, 100};
+    stale.update(8, 70, 100, true, 0);
+    for (int i = 0; i < 8; ++i) stale.update(8, 65, 100, false, 0);
+    check(stale.optTime == 100, "time manager clears stale adjustments");
+
+    TimeManager falling{100, 1000, 100};
+    falling.update(8, 65, 100, false, 100);
+    falling.update(8, 65, 100, false, 0);
+    TimeManager rising{100, 1000, 100};
+    rising.update(8, 65, 100, false, 0);
+    rising.update(8, 65, 100, false, 100);
+    check(falling.optTime > 100 && rising.optTime < 100
+          && rising.optTime >= (int)(100 * TM_FALLING_EVAL_MIN), "falling eval extends time, rising eval shortens it");
+
+    TimeLimits overhead; overhead.wtime = 10000; overhead.moveOverhead = 2000;
+    TimeLimits standard; standard.wtime = 10000;
+    TimeManager big; big.init(overhead, White, 40);
+    TimeManager normal; normal.init(standard, White, 40);
+    check(big.maxTime < normal.maxTime, "Move Overhead reduces the time budget");
+
     TimeManager tiny{1, 2, 1};
-    tiny.update(11, 100, 100, false);
+    tiny.update(11, 100, 100, false, 0);
     check(tiny.optTime >= 1 && tiny.optTime <= tiny.maxTime, "adaptive time respects tiny budgets");
     
     b.parseFen(StartFen);
     search.getBestMove(b, 100000, 100000, 3);
+
+    // Lazy SMP: helpers share the TT and must not disturb the main thread's result.
+    {
+        Search smp;
+        smp.setThreads(3);
+        Board wac; wac.parseFen("2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/R4RK1 w - - 0 1");
+        // Depth 16, not 12: one thread first sees the mate at exactly depth 12, and Lazy SMP is
+        // nondeterministic, so a borderline depth made this test flaky (2 misses in 30 runs).
+        Move best = smp.getBestMove(wac, 100000, 100000, 16);
+        check(smp.threadCount() == 3 && best == Move(SqG3, SqG6, Quiet), "three-thread search finds WAC 1 mate (Qg6)");
+        smp.setThreads(1);
+        check(smp.threadCount() == 1, "thread count can be reduced again");
+    }
     uint64_t accounted = 0;
     for (uint64_t count : search.rootMoveNodes) accounted += count;
     check(accounted > 0 && accounted == search.rootTotalNodes, "search records root move node distribution");

@@ -1,5 +1,6 @@
 target_sources(EngineLib PRIVATE
     MovePicker.cpp
+    Negamax.cpp
     OpeningBook.cpp
     Quiescence.cpp
     Search.cpp

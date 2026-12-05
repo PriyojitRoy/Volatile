@@ -5,6 +5,7 @@
 #include "search/Tablebase.hpp"
 #include "search/OpeningBook.hpp"
 #include "search/TT.hpp"
+#include <algorithm>
 #include <iostream>
 
 namespace VEngine {
@@ -12,8 +13,10 @@ namespace VEngine {
 
     namespace Commands {
         void executeSetOption(UCIHandler& handler, std::istringstream& ss) {
-            std::string nameToken, name, valueToken, value;
-            ss >> nameToken >> name >> valueToken;
+            // UCI option names may contain spaces ("Move Overhead"): read words until "value".
+            std::string nameToken, name, word, value;
+            ss >> nameToken;
+            while (ss >> word && word != "value") name += (name.empty() ? "" : " ") + word;
             std::getline(ss, value);
             value.erase(0, value.find_first_not_of(" \t"));
 
@@ -80,9 +83,6 @@ namespace VEngine {
             }
             else if (name == "QS_SEE_THRESHOLD") {
                 QS_SEE_THRESHOLD = std::stoi(value);
-            }
-            else if (name == "QS_BIG_DELTA") {
-                QS_BIG_DELTA = std::stoi(value);
             }
             else if (name == "SEE_PRUNING_MAX_DEPTH") {
                 SEE_PRUNING_MAX_DEPTH = std::stoi(value);
@@ -236,6 +236,15 @@ namespace VEngine {
             else if (name == "LMR_BAD_CAPTURE_REDUCT") {
                 LMR_BAD_CAPTURE_REDUCT = std::stoi(value);
             }
+            else if (name == "TM_FALLING_EVAL_SCALE") {
+                TM_FALLING_EVAL_SCALE = std::stod(value);
+            }
+            else if (name == "TM_FALLING_EVAL_MIN") {
+                TM_FALLING_EVAL_MIN = std::stod(value);
+            }
+            else if (name == "TM_FALLING_EVAL_MAX") {
+                TM_FALLING_EVAL_MAX = std::stod(value);
+            }
             else if (name == "TM_CRISIS_MULT") {
                 TM_CRISIS_MULT = std::stod(value);
             }
@@ -281,6 +290,13 @@ namespace VEngine {
 #endif
             else if (name == "BookPath") {
                 OpeningBook::init(value);
+            }
+            else if (name == "Threads") {
+                if (handler.searchThread.joinable()) handler.searchThread.join();
+                handler.searcher.setThreads(std::stoi(value));
+            }
+            else if (name == "Move Overhead") {
+                handler.moveOverhead = std::max(0, std::stoi(value));
             }
             else if (name == "Hash") {
                 int mb = std::stoi(value);

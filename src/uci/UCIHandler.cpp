@@ -92,7 +92,6 @@ namespace VEngine {
                 std::cout << "option name LMP_DEPTH_MULTIPLIER type spin default " << LMP_DEPTH_MULTIPLIER << " min 1 max 5" << std::endl;
                 std::cout << "option name FUTILITY_MIN_DEPTH type spin default " << FUTILITY_MIN_DEPTH << " min 1 max 8" << std::endl;
                 std::cout << "option name QS_SEE_THRESHOLD type spin default " << QS_SEE_THRESHOLD << " min -200 max 100" << std::endl;
-                std::cout << "option name QS_BIG_DELTA type spin default " << QS_BIG_DELTA << " min 400 max 8000" << std::endl;
                 std::cout << "option name SEE_PRUNING_MAX_DEPTH type spin default " << SEE_PRUNING_MAX_DEPTH << " min 1 max 8" << std::endl;
                 std::cout << "option name GREAT_HISTORY_SCORE type spin default " << GREAT_HISTORY_SCORE << " min 800 max 8000" << std::endl;
                 std::cout << "option name HISTORY_MAX_BONUS type spin default " << HISTORY_MAX_BONUS << " min 3276 max 32768" << std::endl;
@@ -146,6 +145,9 @@ namespace VEngine {
 
                 std::cout << "option name TM_CRISIS_MULT type string default " << TM_CRISIS_MULT << std::endl;
                 std::cout << "option name TM_STABLE_MOVE_THRESHOLD type string default " << TM_STABLE_MOVE_THRESHOLD << std::endl;
+                std::cout << "option name TM_FALLING_EVAL_SCALE type string default " << TM_FALLING_EVAL_SCALE << std::endl;
+                std::cout << "option name TM_FALLING_EVAL_MIN type string default " << TM_FALLING_EVAL_MIN << std::endl;
+                std::cout << "option name TM_FALLING_EVAL_MAX type string default " << TM_FALLING_EVAL_MAX << std::endl;
                 std::cout << "option name TM_STABLE_EXTENSION type string default " << TM_STABLE_EXTENSION << std::endl;
                 std::cout << "option name TM_CLEAR_MOVE_THRESHOLD type string default " << TM_CLEAR_MOVE_THRESHOLD << std::endl;
                 std::cout << "option name TM_EARLY_EXIT_REDUCTION type string default " << TM_EARLY_EXIT_REDUCTION << std::endl;
@@ -160,6 +162,8 @@ namespace VEngine {
                 std::cout << "option name TM_PLY_WEIGHT_PEAK type string default " << TM_PLY_WEIGHT_PEAK << std::endl;
 #endif
                 std::cout << "option name Hash type spin default 64 min 1 max 8192" << std::endl;
+                std::cout << "option name Move Overhead type spin default 50 min 0 max 5000" << std::endl;
+                std::cout << "option name Threads type spin default 1 min 1 max 256" << std::endl;
                 std::cout << "uciok" << std::endl;
             }
         };
@@ -238,6 +242,7 @@ namespace VEngine {
                 if (searchThread.joinable()) searchThread.join();
                 searcher.tt.clear();
                 searcher.tables = std::make_unique<HistoryTables>();
+                searcher.setThreads(searcher.threadCount());   // fresh helper histories
                 board.reset();
                 board.parseFen(StartFen);
             }

@@ -44,7 +44,6 @@ namespace VEngine {
         inline int LMP_DEPTH_MULTIPLIER = 2;
         inline int FUTILITY_MIN_DEPTH = 4;
         inline int QS_SEE_THRESHOLD = 0;
-        inline int QS_BIG_DELTA = 4827;
         inline int SEE_PRUNING_MAX_DEPTH = 6;
         inline int GREAT_HISTORY_SCORE = 1737;
         inline int HISTORY_MAX_BONUS = 12277;
@@ -115,7 +114,6 @@ namespace VEngine {
         constexpr int LMP_DEPTH_MULTIPLIER = 2;
         constexpr int FUTILITY_MIN_DEPTH = 4;
         constexpr int QS_SEE_THRESHOLD = 0;
-        constexpr int QS_BIG_DELTA = 4827;
         constexpr int SEE_PRUNING_MAX_DEPTH = 6;
         constexpr int GREAT_HISTORY_SCORE = 1737;
         constexpr int HISTORY_MAX_BONUS = 12277;

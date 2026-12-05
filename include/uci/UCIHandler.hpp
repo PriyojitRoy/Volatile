@@ -33,6 +33,7 @@ namespace VEngine {
         std::thread searchThread;
         bool isRunning;
         Search searcher;
+        int moveOverhead = 50;   // ms
     private:
         std::unordered_map<std::string, Command> commands;
         void registerCommands();

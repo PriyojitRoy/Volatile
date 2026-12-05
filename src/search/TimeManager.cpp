@@ -28,7 +28,7 @@ namespace VEngine {
             return;
         }
 
-        double pingOverhead = 50.0;
+        double pingOverhead = std::max(0, limits.moveOverhead);
         double engineFloor = 50.0; 
         
         if (timeLeft <= pingOverhead + 20.0) {
@@ -74,19 +74,27 @@ namespace VEngine {
         baseOpt = optTime;
     }
 
-    void TimeManager::update(int currentDepth, uint64_t bestMoveNodes, uint64_t totalNodes, bool bestMoveChanged) {
+    void TimeManager::update(int currentDepth, uint64_t bestMoveNodes, uint64_t totalNodes, bool bestMoveChanged, int score) {
         optTime = std::clamp(baseOpt, 1, std::max(1, maxTime));
-        
+
+        // Track instability and the score trend on every iteration, even before adjusting.
+        bestMoveChanges = bestMoveChanges * 0.5 + (bestMoveChanged ? 1.0 : 0.0);
+        double falling = 1.0;
+        if (haveScore)
+            falling = std::clamp(1.0 + (scoreAverage - score) * TM_FALLING_EVAL_SCALE,
+                                 TM_FALLING_EVAL_MIN, TM_FALLING_EVAL_MAX);
+        scoreAverage = haveScore ? (scoreAverage + score) / 2.0 : score;
+        haveScore = true;
+
         if (currentDepth < 6 || totalNodes == 0) return;
-        
-        double multiplier = 1.0;
+
+        double nodeFactor = 1.0;
         double nodeFraction = (double)std::min(bestMoveNodes, totalNodes) / totalNodes;
-        
-        if (bestMoveChanged) multiplier = TM_CRISIS_MULT;
-        else if (nodeFraction > TM_CLEAR_MOVE_THRESHOLD && currentDepth > 10) multiplier = TM_EARLY_EXIT_REDUCTION;
-        else if (nodeFraction < TM_STABLE_MOVE_THRESHOLD) multiplier = TM_STABLE_EXTENSION;
-        
-        optTime = (int)std::clamp(baseOpt * multiplier, 1.0, (double)std::max(1, maxTime));
+        if (nodeFraction > TM_CLEAR_MOVE_THRESHOLD && currentDepth > 10) nodeFactor = TM_EARLY_EXIT_REDUCTION;
+        else if (nodeFraction < TM_STABLE_MOVE_THRESHOLD) nodeFactor = TM_STABLE_EXTENSION;
+
+        const double instability = 1.0 + (TM_CRISIS_MULT - 1.0) * bestMoveChanges;
+        optTime = (int)std::clamp(baseOpt * nodeFactor * instability * falling, 1.0, (double)std::max(1, maxTime));
     }
 
     bool TimeManager::softLimitReached(int elapsedMs) const {

@@ -8,10 +8,11 @@
 #include "core/Bitboard.hpp"
 #include "core/Board.hpp"
 #include "eval/hce/PawnTable.hpp"
+#include <vector>
 
 namespace VEngine {
 
-    PawnTable g_pawnTable(2);
+    thread_local PawnTable g_pawnTable(2);
 
     struct EvalEntry {
         uint64_t key;
@@ -19,7 +20,8 @@ namespace VEngine {
     };
 
     const int EVAL_HASH_SIZE = 1048576;
-    EvalEntry evalTable[EVAL_HASH_SIZE] = {};
+    // Per-thread eval cache (Lazy SMP), heap-allocated on first use so threads carry no 16 MB static TLS.
+    thread_local std::vector<EvalEntry> evalTable;
 
 #ifdef USE_NNUE
     bool Evaluate::load(const std::string&) { return true; }
@@ -55,6 +57,7 @@ namespace VEngine {
     int Evaluate::evaluate(const Board& board) {
         if (board.isInsufficientMaterial()) return 0;
 
+        if (evalTable.empty()) evalTable.resize(EVAL_HASH_SIZE);
         uint64_t key = board.getZorbitKey();
         int idx = key % EVAL_HASH_SIZE;
         if (evalTable[idx].key == key) return evalTable[idx].score;

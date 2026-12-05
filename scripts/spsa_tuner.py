@@ -58,7 +58,6 @@ def main():
         "LMP_DEPTH_MULTIPLIER": {"value": 3, "min": 1, "max": 5, "type": "int"},
         "FUTILITY_MIN_DEPTH": {"value": 4, "min": 1, "max": 8, "type": "int"},
         "QS_SEE_THRESHOLD": {"value": 0, "min": -200, "max": 100, "type": "int"},
-        "QS_BIG_DELTA": {"value": 4774, "min": 400, "max": 8000, "type": "int"},
         "SEE_PRUNING_MAX_DEPTH": {"value": 6, "min": 1, "max": 8, "type": "int"},
         "GREAT_HISTORY_SCORE": {"value": 2280, "min": 800, "max": 8000, "type": "int"},
         "HISTORY_MAX_BONUS": {"value": 12967, "min": 3276, "max": 32768, "type": "int"},
@@ -122,6 +121,9 @@ def main():
         "TM_MAX_MIN": {"value": 2.936239643134814, "min": 1.5, "max": 4.5, "type": "float"},
         "TM_PLY_WEIGHT_BASE": {"value": 0.9707724399880263, "min": 0.5, "max": 1.5, "type": "float"},
         "TM_PLY_WEIGHT_MULT": {"value": 0.6100176069207494, "min": 0.1, "max": 1.0, "type": "float"},
+        "TM_FALLING_EVAL_SCALE": {"value": 0.0025, "min": 0.0, "max": 0.01, "type": "float"},
+        "TM_FALLING_EVAL_MIN": {"value": 0.8, "min": 0.5, "max": 1.0, "type": "float"},
+        "TM_FALLING_EVAL_MAX": {"value": 1.6, "min": 1.0, "max": 2.5, "type": "float"},
         "TM_PLY_WEIGHT_PEAK": {"value": 36.64894058454923, "min": 20.0, "max": 60.0, "type": "float"},
     }
 
