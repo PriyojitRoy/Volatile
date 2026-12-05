@@ -5,6 +5,21 @@ if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build configuration" FORCE)
 endif()
 
+# A build directory keeps its cached build type, so a folder once configured as Debug silently
+# stays Debug on every later "cmake ..".
+if(NOT CMAKE_CONFIGURATION_TYPES)
+    message(STATUS "Volatile build type: ${CMAKE_BUILD_TYPE}")
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        message(WARNING
+            "\n"
+            "  *************************************************************\n"
+            "  *  Volatile is configured as a DEBUG build (several times    *\n"
+            "  *  slower). Do not use it for SPRT, tuning or play.          *\n"
+            "  *  Reconfigure with:  cmake .. -DCMAKE_BUILD_TYPE=Release    *\n"
+            "  *************************************************************")
+    endif()
+endif()
+
 # ==============================================================================
 # Build Configuration Options
 # ==============================================================================

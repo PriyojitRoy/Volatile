@@ -7,7 +7,20 @@
 Welcome to **Volatile**! This is a UCI-compatible chess engine written in C++ with a strong focus on modularity and performance.
 
 ### A Little Backstory...
-I've always dreamed of creating a chess engine from scratch that might, just *maybe*, beat Stockfish one day! We aren't quite there yet, but currently, Volatile is playing at a strong **2200-2400 Elo** level and can sometimes draw or even win against Stockfish level 7 on Lichess. You can actually watch or challenge the bot on Lichess here: [**@I_am_Human_Trust**](https://lichess.org/@/I_am_Human_Trust).
+I've always dreamed of creating a chess engine from scratch that might, just *maybe*, beat Stockfish one day! We aren't quite there yet, but Volatile (hand-crafted evaluation, single thread) is currently estimated at roughly **3140 Elo on the CCRL Blitz scale** (see [Estimated Strength](#estimated-strength) below). You can actually watch or challenge the bot on Lichess here: [**@I_am_Human_Trust**](https://lichess.org/@/I_am_Human_Trust).
+
+### Estimated Strength
+Volatile has not been released or rated by CCRL yet, so this is an estimate from my own gauntlets against versions of [Stash](https://github.com/mhouppin/stash-bot), an open-source engine whose hand-crafted-evaluation releases are rated on the [CCRL Blitz (2'+1") list](https://computerchess.org.uk/ccrl/404/):
+
+| Opponent (HCE, 1 thread) | CCRL Blitz | Volatile score at 10+0.1 (300 games) | Volatile score at 2'+1" (60 games) |
+|---|---|---|---|
+| Stash 25.0 | 2933 | 76.0% | 70.8% |
+| Stash 27.0 | 3049 | 63.5% | 67.5% |
+| Stash 29.0 | 3128 | 52.7% | 54.2% |
+| Stash 32.0 | 3241 | 37.0% | 36.7% |
+| **Volatile performance** | | **≈ 3144 ± 17** | **≈ 3141 ± 37** |
+
+All engines ran single-threaded on the same machine, from the same unbalanced (UHO) opening positions with colours reversed. Volatile used 5-piece Syzygy tablebases (Stash has no tablebase support, as on CCRL). The estimate is the same at both time controls, but it is still an estimate: different hardware and conditions can shift it by a few dozen Elo until an official rating exists.
 
 I'm not a professional chess engine developer, so I might be unaware of some of the deeply ingrained "best practices" of the field. However, I am trying to learn as much as possible along the way and apply those lessons here. This is a very active repository with *huge* scope for improvement. I am always looking for direction, and **every single idea or optimization you bring to the table is welcomed with open arms!**
 
@@ -24,7 +37,7 @@ Volatile currently uses a unified, highly optimized Alpha-Beta search backend th
 **Search Algorithm (Unified for both HCE and NNUE):**
 - Principal Variation Search (PVS) / Negamax framework.
 - Iterative Deepening with Aspiration Windows.
-- Quiescence Search with Delta Pruning.
+- Quiescence Search with SEE pruning of losing captures.
 - Transposition Table (TT) with lockless hashing.
 
 **Pruning & Reductions:**
