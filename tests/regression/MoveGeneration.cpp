@@ -38,4 +38,31 @@ void runMoveGenerationRegressions() {
         history.makeMove(b, Move(*it));
     }
     check(same, "move picker matches legal generator without duplicates (2000 positions)");
+
+    // givesCheck must agree exactly with make + isCheck, including castling and en passant.
+    bool exact = true;
+    int checked = 0;
+    b.parseFen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+    for (int n = 0; n < 3000 && exact; ++n) {
+        MoveList list; MoveGen::generateAllMoves(b, list);
+        uint64_t pinned = b.getKingBlockers()[b.getSideToMove()] & b.getOccupancy()[b.getSideToMove()];
+        std::vector<Move> legal;
+        for (int i = 0; i < list.size(); ++i) {
+            Move m = list[i];
+            if (!b.isLegalFast(m, pinned, b.getCheckersBB())) continue;
+            legal.push_back(m);
+            const bool predicted = b.givesCheck(m);
+            GameState st; b.makeMove(m, st);
+            const bool actual = b.isCheck();
+            b.unmakeMove(m);
+            if (actual != predicted) exact = false;
+            checked += actual;
+        }
+        if (legal.empty() || n % 150 == 149) {
+            b.parseFen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+            continue;
+        }
+        history.makeMove(b, legal[rng() % legal.size()]);
+    }
+    check(exact && checked > 100, "givesCheck matches make/isCheck (3000 positions)");
 }

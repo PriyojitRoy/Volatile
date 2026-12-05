@@ -31,6 +31,51 @@ namespace VEngine {
         return false;
     }
 
+    bool Board::givesCheck(Move m, uint64_t discoverers) const {
+        const int us = sideToMove, them = 1 - sideToMove;
+        const int from = m.getFrom(), to = m.getTo(), flags = m.getFlags();
+        const int kingSq = getKingSquare(them);
+        if (kingSq < 0) return false;
+        const uint64_t kingBB = 1ULL << kingSq;
+        const uint64_t ourOcc = occupancy[us];
+
+        if (flags == KingCastle || flags == QueenCastle) {
+            // Only the castled rook can give check (the king cannot).
+            const int rookTo = flags == KingCastle ? from + 1 : from - 1;
+            const int rookFrom = flags == KingCastle ? from + 3 : from - 4;
+            const uint64_t castleOcc = (occupancy[Both] & ~(1ULL << from) & ~(1ULL << rookFrom))
+                                     | (1ULL << to) | (1ULL << rookTo);
+            return Bitboard::getRookAttacks(rookTo, castleOcc) & kingBB;
+        }
+        if (flags == EpCapture) {
+            // Removing two pawns can uncover a slider, so recompute slider attacks on the king.
+            const int capSq = us == White ? to - 8 : to + 8;
+            const uint64_t epOcc = (occupancy[Both] & ~(1ULL << from) & ~(1ULL << capSq)) | (1ULL << to);
+            if (Bitboard::getPawnAttacks(to, us) & kingBB) return true;
+            const uint64_t diag = (pieces[Bishop] | pieces[Queen]) & ourOcc;
+            const uint64_t ortho = (pieces[Rook] | pieces[Queen]) & ourOcc;
+            return (Bitboard::getBishopAttacks(kingSq, epOcc) & diag)
+                || (Bitboard::getRookAttacks(kingSq, epOcc) & ortho);
+        }
+        const uint64_t occ = (occupancy[Both] & ~(1ULL << from)) | (1ULL << to);
+        const int piece = m.isPromotion() ? (flags & 3) + Knight : getPieceAt(from);
+
+        uint64_t attacks = 0;
+        switch (piece) {
+            case Pawn:   attacks = Bitboard::getPawnAttacks(to, us); break;
+            case Knight: attacks = Bitboard::getKnightAttacks(to); break;
+            case Bishop: attacks = Bitboard::getBishopAttacks(to, occ); break;
+            case Rook:   attacks = Bitboard::getRookAttacks(to, occ); break;
+            case Queen:  attacks = Bitboard::getBishopAttacks(to, occ) | Bitboard::getRookAttacks(to, occ); break;
+            default:     break;
+        }
+        if (attacks & kingBB) return true;
+
+        // Discovered check: the piece leaves a line between one of our sliders and their king.
+        return (discoverers & (1ULL << from))
+            && !(Bitboard::lineBB[from][kingSq] & (1ULL << to));
+    }
+
     bool Board::isCheck() {
         return checkersBB != 0;
     }

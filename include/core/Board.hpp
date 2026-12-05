@@ -80,6 +80,14 @@ namespace VEngine {
         bool isSquareAttacked(int sq, int attackerSide) const;
         bool isSquareAttacked(int sq, int attackerSide, uint64_t occ, uint64_t enemyOcc) const;
         bool isLegalFast(Move m, uint64_t pinned, uint64_t checkers) const;
+        // `m` must be legal. `discoverers` must come from discoveredCheckCandidates().
+        bool givesCheck(Move m, uint64_t discoverers) const;
+        bool givesCheck(Move m) const { return givesCheck(m, discoveredCheckCandidates()); }
+        // Only blockersForKing[sideToMove] is kept current by makeMove, so the opponent's
+        // blockers are recomputed here.
+        uint64_t discoveredCheckCandidates() const {
+            return getBlockersForKing(1 - sideToMove) & occupancy[sideToMove];
+        }
 
         uint64_t getBlockersForKing(int color) const;
         uint64_t getCheckers(int color) const;

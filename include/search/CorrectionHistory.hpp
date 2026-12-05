@@ -5,6 +5,7 @@
 #include "search/HistoryTables.hpp"
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 
 namespace VEngine {
 
@@ -51,7 +52,10 @@ public:
         const int64_t limit = int64_t(CORR_HISTORY_DIVISOR) * Precision;
 
         for (int i = 0; i < 4; ++i) {
-            const int64_t delta = step * weights[i] / denominator;
+            int64_t delta = step * weights[i] / denominator;
+            // Gravity: decay toward zero so noisy residuals stay bounded
+            // instead of random-walking to the clamp.
+            delta -= int64_t(*entries[i]) * std::abs(delta) / limit;
             *entries[i] = int(std::clamp(int64_t(*entries[i]) + delta, -limit, limit));
         }
     }

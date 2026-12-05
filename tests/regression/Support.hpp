@@ -19,6 +19,7 @@
 #include <iostream>
 #include <set>
 #include <random>
+#include <vector>
 
 using namespace VEngine;
 inline int failures = 0;

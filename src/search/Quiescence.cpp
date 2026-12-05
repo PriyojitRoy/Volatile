@@ -13,6 +13,7 @@ namespace VEngine { using EvalBackend = Evaluate; }
 namespace VEngine {
 
     int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
+        pvTable->length[ply] = ply;   // the PV is not extended through quiescence
 
         if (board.isInsufficientMaterial()) return 0;
         if (ply >= MAX_PLY - 1) return EvalBackend::evaluate(board);
@@ -39,18 +40,14 @@ namespace VEngine {
         if (cacheable && tt.probe(key, entry)) {
             ttMove = entry.move;
             int value = entry.value;
-            if (value > SCORE_MATE_BOUND) value -= ply;
-            if (value < -SCORE_MATE_BOUND) value += ply;
+            value = scoreFromTT(value, ply);
             if (entry.flag == TT_EXACT || (entry.flag == TT_LOWERBOUND && value >= beta)
                 || (entry.flag == TT_UPPERBOUND && value <= alpha)) return value;
         }
 
         auto finish = [&](int value, TTNodeFlag flag) {
             if (cacheable && !stopSearch && (entry.key != key || entry.depth <= 0)) {
-                int stored = value;
-                if (value > SCORE_MATE_BOUND) stored += ply;
-                if (value < -SCORE_MATE_BOUND) stored -= ply;
-                tt.store(key, bestMove, stored, 0, flag);
+                tt.store(key, bestMove, scoreToTT(value, ply), 0, flag);
             }
             return value;
         };
@@ -63,7 +60,7 @@ namespace VEngine {
 
             CorrectionHistory correction(*tables, board);
 
-            standPat = std::clamp(rawEval + correction.value(), -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
+            standPat = std::clamp(rawEval + correction.value(), -SCORE_DECISIVE + 1, SCORE_DECISIVE - 1);
             bestScore = standPat;
 
             if (standPat >= beta) return finish(standPat, TT_LOWERBOUND);

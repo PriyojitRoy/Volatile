@@ -42,14 +42,8 @@ namespace VEngine {
             else if (name == "ASPIRATION_MAX_DELTA") {
                 ASPIRATION_MAX_DELTA = std::stoi(value);
             }
-            else if (name == "IID_MIN_DEPTH") {
-                IID_MIN_DEPTH = std::stoi(value);
-            }
-            else if (name == "IID_REDUCTION_PV") {
-                IID_REDUCTION_PV = std::stoi(value);
-            }
-            else if (name == "IID_DIVISOR_NONPV") {
-                IID_DIVISOR_NONPV = std::stoi(value);
+            else if (name == "IIR_MIN_DEPTH") {
+                IIR_MIN_DEPTH = std::stoi(value);
             }
             else if (name == "RAZOR_MIN_DEPTH") {
                 RAZOR_MIN_DEPTH = std::stoi(value);
@@ -173,6 +167,9 @@ namespace VEngine {
             else if (name == "NMP_DEPTH_DIVISOR") {
                 NMP_DEPTH_DIVISOR = std::stoi(value);
             }
+            else if (name == "NMP_VERIFY_DEPTH") {
+                NMP_VERIFY_DEPTH = std::stoi(value);
+            }
             else if (name == "NMP_EVAL_DIVISOR") {
                 NMP_EVAL_DIVISOR = std::stoi(value);
             }
@@ -223,6 +220,9 @@ namespace VEngine {
             }
             else if (name == "LMR_FAIL_HIGH_REDUCT") { 
                 LMR_FAIL_HIGH_REDUCT = std::stoi(value);
+            }
+            else if (name == "LMR_CUTNODE_REDUCT") {
+                LMR_CUTNODE_REDUCT = std::stoi(value);
             }
             else if (name == "LMR_KILLER_REDUCT") {
                 LMR_KILLER_REDUCT = std::stoi(value);

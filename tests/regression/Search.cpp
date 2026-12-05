@@ -17,29 +17,44 @@ void runSearchRegressions(int argc, char** argv) {
     check(see(b, Move(12, 52, Capture)) == 100, "SEE rejects defended king recapture");
 
     TranspositionTable small(1);
-    uint64_t key = 123, collision = key + 1024 * 1024 / sizeof(TTEntry);
-    small.store(key, Move(1, 18), 12, 1, TT_EXACT);
-    small.store(collision, Move(), 0, 2, TT_EXACT);
-
+    // Keys that share one 4-entry cluster, found through the table's own index function.
+    std::vector<uint64_t> same;
+    for (uint64_t k = 123; same.size() < 6; k += 0x9E3779B97F4A7C15ULL)
+        if (same.empty() || small.bucketIndex(k) == small.bucketIndex(same[0])) same.push_back(k);
     TTEntry entry{};
-    check(small.probe(collision, entry) && entry.move.getData() == 0, "TT collision clears unrelated move");
+
+    small.store(same[0], Move(1, 18), 12, 1, TT_EXACT);
+    small.store(same[1], Move(), 0, 2, TT_EXACT);
+    check(small.probe(same[1], entry) && entry.move.getData() == 0, "TT collision does not inherit another key's move");
+    check(small.probe(same[0], entry) && entry.move == Move(1, 18), "TT cluster keeps both colliding keys");
 
     small.clear();
-    small.store(key, Move(1, 18), 12, 12, TT_EXACT);
-    small.store(collision, Move(2, 19), 5, 1, TT_EXACT);
-    check(small.probe(key, entry), "TT protects deep entries in current generation");
-    
-    small.newSearch();
-    small.store(collision, Move(2, 19), 5, 1, TT_EXACT);
-    check(small.probe(collision, entry), "TT replaces stale deep entries");
-    
+    for (int i = 0; i < 4; ++i) small.store(same[i], Move(1, 18), 12, i == 3 ? 1 : 12 - i, TT_EXACT);
+    small.store(same[4], Move(2, 19), 5, 5, TT_EXACT);
+    check(!small.probe(same[3], entry), "TT full cluster replaces its shallowest entry");
+    check(small.probe(same[0], entry) && small.probe(same[1], entry) && small.probe(same[2], entry),
+          "TT protects deep entries in current generation");
+    check(small.probe(same[4], entry) && entry.depth == 5, "TT stores the new entry in a full cluster");
+
     small.clear();
-    small.store(key, Move(1, 18), 12, 12, TT_EXACT);
+    for (int i = 0; i < 4; ++i) small.store(same[i], Move(1, 18), 12, 12, TT_EXACT);
     small.newSearch();
-    small.probe(key, entry);
-    small.store(collision, Move(2, 19), 5, 1, TT_EXACT);
-    check(small.probe(key, entry), "TT probing refreshes generation");
-    
+    for (int i = 0; i < 3; ++i) small.probe(same[i], entry);   // refresh all but same[3]
+    small.store(same[4], Move(2, 19), 5, 1, TT_EXACT);
+    check(!small.probe(same[3], entry), "TT replaces stale deep entries");
+    check(small.probe(same[0], entry) && small.probe(same[1], entry) && small.probe(same[2], entry),
+          "TT probing refreshes generation");
+
+    small.clear();
+    small.store(same[0], Move(1, 18), 12, 12, TT_EXACT);
+    small.store(same[0], Move(), 7, 3, TT_UPPERBOUND);
+    check(small.probe(same[0], entry) && entry.depth == 12, "TT keeps a much deeper result for the same key");
+
+    check(scoreFromTT(scoreToTT(MATE_SCORE - 7, 5), 5) == MATE_SCORE - 7 &&
+          scoreToTT(MATE_SCORE - 7, 5) == MATE_SCORE - 2, "TT mate scores are stored relative to the node");
+    check(scoreFromTT(scoreToTT(-TB_WIN_SCORE + 9, 4), 6) == -TB_WIN_SCORE + 11 &&
+          scoreToTT(123, 9) == 123, "TT tablebase scores are node-relative, normal scores unchanged");
+
     search.tt.clear();
     b.parseFen(StartFen);
     ss->excludedMove = Move(12, 28, DoublePawnPush);

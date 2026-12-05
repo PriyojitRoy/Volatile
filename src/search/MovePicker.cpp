@@ -103,7 +103,7 @@ namespace VEngine {
     }
 
     void MovePicker::scoreCaptures() {
-        const int pieceValues[] = {100, 305, 333, 563, 900, 20000, 0};
+        const auto& pieceValues = SEE_VALUES;
         const int BAD_CAPTURE_SCORE = 600000;
 
         for (int i = currentIndex; i < moves.size(); i++) {
@@ -143,11 +143,14 @@ namespace VEngine {
             Move m = moves[i];
             seeScores[i] = INF;
             int score = tables.history[board.getSideToMove()][m.getFrom()][m.getTo()];
+            Move ownPrev = (ss - 2)->currentMove;
+            if (ownPrev.getData() != 0)
+                score += tables.contHistory2[board.getSideToMove()][(ss - 2)->movedPieceIndex][ownPrev.getTo()][board.getPieceAt(m.getFrom())][m.getTo()];
             Move prevM = (ss - 1)->currentMove;
             if (prevM.getData() != 0) {
                 int prevPiece = (ss - 1)->movedPieceIndex;
                 int curPiece = board.getPieceAt(m.getFrom());
-                score += tables.contHistory[prevPiece][prevM.getTo()][curPiece][m.getTo()];
+                score += tables.contHistory[board.getSideToMove()][prevPiece][prevM.getTo()][curPiece][m.getTo()];
                 if (ply > 0 && tables.plyMoves[ply - 1].getData() != 0) {
                     int prevP = board.getPieceAt(tables.plyMoves[ply - 1].getTo());
                     if (prevP != None && tables.counterMoves[prevP][tables.plyMoves[ply - 1].getTo()] == m) {

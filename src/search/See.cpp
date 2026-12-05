@@ -6,7 +6,7 @@
 namespace VEngine {
     int see(const Board& board, Move move) {
 
-        const int values[] = {100, 305, 333, 563, 900, 20000, 0};
+        const auto& values = SEE_VALUES;
        
         int from = move.getFrom(), to = move.getTo();
         int occupant = board.getPieceAt(from);

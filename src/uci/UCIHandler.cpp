@@ -25,7 +25,7 @@ namespace VEngine {
 
     UCIHandler::UCIHandler() : isRunning(true) {
         searcher.onIteration = [](const SearchIteration& result) {
-            const auto [depth, score, elapsed, nodesSearched, bestMove] = result;
+            const auto& [depth, score, elapsed, nodesSearched, bestMove, pv] = result;
             std::cout << "info depth " << depth;
 
             if (std::abs(score) > SCORE_MATE_BOUND) {
@@ -38,8 +38,9 @@ namespace VEngine {
             std::cout << " time " << elapsed
               << " nodes " << nodesSearched
               << " nps " << (elapsed > 0 ? (nodesSearched * 1000LL) / elapsed : 0)
-              << " pv " << bestMove.toString()
-              << std::endl;
+              << " pv";
+            for (const Move& move : pv) std::cout << ' ' << move.toString();
+            std::cout << std::endl;
         };
 
         Bitboard::init();
@@ -78,9 +79,7 @@ namespace VEngine {
                 std::cout << "option name ASPIRATION_STEP_DIVISOR type spin default " << ASPIRATION_STEP_DIVISOR << " min 1 max 4" << std::endl;
                 std::cout << "option name ASPIRATION_MAX_FAILS type spin default " << ASPIRATION_MAX_FAILS << " min 0 max 6" << std::endl;
                 std::cout << "option name ASPIRATION_MAX_DELTA type spin default " << ASPIRATION_MAX_DELTA << " min 200 max 4000" << std::endl;
-                std::cout << "option name IID_MIN_DEPTH type spin default " << IID_MIN_DEPTH << " min 1 max 10" << std::endl;
-                std::cout << "option name IID_REDUCTION_PV type spin default " << IID_REDUCTION_PV << " min 1 max 4" << std::endl;
-                std::cout << "option name IID_DIVISOR_NONPV type spin default " << IID_DIVISOR_NONPV << " min 2 max 4" << std::endl;
+                std::cout << "option name IIR_MIN_DEPTH type spin default " << IIR_MIN_DEPTH << " min 2 max 10" << std::endl;
                 std::cout << "option name RAZOR_MIN_DEPTH type spin default " << RAZOR_MIN_DEPTH << " min 1 max 6" << std::endl;
                 std::cout << "option name NMP_MIN_DEPTH type spin default " << NMP_MIN_DEPTH << " min 1 max 6" << std::endl;
                 std::cout << "option name PROBCUT_MIN_DEPTH type spin default " << PROBCUT_MIN_DEPTH << " min 1 max 10" << std::endl;
@@ -92,12 +91,12 @@ namespace VEngine {
                 std::cout << "option name LMP_BASE_NON_IMPROVING type spin default " << LMP_BASE_NON_IMPROVING << " min 1 max 8" << std::endl;
                 std::cout << "option name LMP_DEPTH_MULTIPLIER type spin default " << LMP_DEPTH_MULTIPLIER << " min 1 max 5" << std::endl;
                 std::cout << "option name FUTILITY_MIN_DEPTH type spin default " << FUTILITY_MIN_DEPTH << " min 1 max 8" << std::endl;
-                std::cout << "option name QS_SEE_THRESHOLD type spin default " << QS_SEE_THRESHOLD << " min -400 max -21" << std::endl;
+                std::cout << "option name QS_SEE_THRESHOLD type spin default " << QS_SEE_THRESHOLD << " min -200 max 100" << std::endl;
                 std::cout << "option name QS_BIG_DELTA type spin default " << QS_BIG_DELTA << " min 400 max 8000" << std::endl;
                 std::cout << "option name SEE_PRUNING_MAX_DEPTH type spin default " << SEE_PRUNING_MAX_DEPTH << " min 1 max 8" << std::endl;
                 std::cout << "option name GREAT_HISTORY_SCORE type spin default " << GREAT_HISTORY_SCORE << " min 800 max 8000" << std::endl;
                 std::cout << "option name HISTORY_MAX_BONUS type spin default " << HISTORY_MAX_BONUS << " min 3276 max 32768" << std::endl;
-                std::cout << "option name HISTORY_BONUS_MULT type spin default " << HISTORY_BONUS_MULT << " min 1 max 5" << std::endl;
+                std::cout << "option name HISTORY_BONUS_MULT type spin default " << HISTORY_BONUS_MULT << " min 1 max 64" << std::endl;
                 std::cout << "option name HISTORY_BONUS_MAX_DEPTH type spin default " << HISTORY_BONUS_MAX_DEPTH << " min 4 max 32" << std::endl;
                 std::cout << "option name HISTORY_AGE_DIVISOR type spin default " << HISTORY_AGE_DIVISOR << " min 1 max 16" << std::endl;
                 std::cout << "option name LMR_MIN_DEPTH_REDUCT type spin default " << LMR_MIN_DEPTH_REDUCT << " min 1 max 4" << std::endl;
@@ -113,15 +112,16 @@ namespace VEngine {
                 std::cout << "option name c1 type string default " << c1 << std::endl;
                 std::cout << "option name c2 type string default " << c2 << std::endl;
                 std::cout << "option name RAZOR_BASE_MARGIN type spin default " << RAZOR_BASE_MARGIN << " min 82 max 1600" << std::endl;
-                std::cout << "option name RAZOR_DEPTH_MULTIPLIER type spin default " << RAZOR_DEPTH_MULTIPLIER << " min 8 max 80" << std::endl;
+                std::cout << "option name RAZOR_DEPTH_MULTIPLIER type spin default " << RAZOR_DEPTH_MULTIPLIER << " min 50 max 600" << std::endl;
                 std::cout << "option name RFP_MIN_DEPTH type spin default " << RFP_MIN_DEPTH << " min 1 max 16" << std::endl;
                 std::cout << "option name RFP_BASE_MARGIN type spin default " << RFP_BASE_MARGIN << " min 28 max 600" << std::endl;
-                std::cout << "option name RFP_DEPTH_MULTIPLIER type spin default " << RFP_DEPTH_MULTIPLIER << " min 6 max 60" << std::endl;
+                std::cout << "option name RFP_DEPTH_MULTIPLIER type spin default " << RFP_DEPTH_MULTIPLIER << " min 20 max 200" << std::endl;
                 std::cout << "option name NMP_BASE_MARGIN type spin default " << NMP_BASE_MARGIN << " min 42 max 800" << std::endl;
                 std::cout << "option name NMP_DEPTH_MULTIPLIER type spin default " << NMP_DEPTH_MULTIPLIER << " min -5 max 15" << std::endl;
                 std::cout << "option name NMP_BASE_REDUCTION type spin default " << NMP_BASE_REDUCTION << " min 1 max 8" << std::endl;
                 std::cout << "option name NMP_DEPTH_DIVISOR type spin default " << NMP_DEPTH_DIVISOR << " min 1 max 8" << std::endl;
                 std::cout << "option name NMP_EVAL_DIVISOR type spin default " << NMP_EVAL_DIVISOR << " min 50 max 800" << std::endl;
+                std::cout << "option name NMP_VERIFY_DEPTH type spin default " << NMP_VERIFY_DEPTH << " min 6 max 20" << std::endl;
                 std::cout << "option name PROBCUT_BASE_MARGIN type spin default " << PROBCUT_BASE_MARGIN << " min 40 max 800" << std::endl;
                 std::cout << "option name PROBCUT_DEPTH_MULTIPLIER type spin default " << PROBCUT_DEPTH_MULTIPLIER << " min -5 max 15" << std::endl;
                 std::cout << "option name PROBCUT_REDUCTION type spin default " << PROBCUT_REDUCTION << " min 1 max 8" << std::endl;
@@ -129,7 +129,7 @@ namespace VEngine {
                 std::cout << "option name SE_DEPTH_MULTIPLIER type spin default " << SE_DEPTH_MULTIPLIER << " min -2 max 5" << std::endl;
                 std::cout << "option name FUTILITY_BASE_MARGIN type spin default " << FUTILITY_BASE_MARGIN << " min 17 max 350" << std::endl;
                 std::cout << "option name FUTILITY_DEPTH_MARGIN type spin default " << FUTILITY_DEPTH_MARGIN << " min 20 max 400" << std::endl;
-                std::cout << "option name SEE_PRUNING_MULTIPLIER type spin default " << SEE_PRUNING_MULTIPLIER << " min 70 max 700" << std::endl;
+                std::cout << "option name SEE_PRUNING_MULTIPLIER type spin default " << SEE_PRUNING_MULTIPLIER << " min 30 max 300" << std::endl;
                 std::cout << "option name HISTORY_PRUNING_BASE type spin default " << HISTORY_PRUNING_BASE << " min 100 max 1000" << std::endl;
                 std::cout << "option name HISTORY_PRUNING_MULTIPLIER type spin default " << HISTORY_PRUNING_MULTIPLIER << " min -10 max 30" << std::endl;
                 std::cout << "option name LMR_FAIL_HIGH_MIN type spin default " << LMR_FAIL_HIGH_MIN << " min 1 max 8" << std::endl;
@@ -138,6 +138,7 @@ namespace VEngine {
                 std::cout << "option name LMR_PV_REDUCT type spin default " << LMR_PV_REDUCT << " min -3 max 0" << std::endl;
                 std::cout << "option name LMR_NON_IMPROVING_REDUCT type spin default " << LMR_NON_IMPROVING_REDUCT << " min 0 max 3" << std::endl;
                 std::cout << "option name LMR_FAIL_HIGH_REDUCT type spin default " << LMR_FAIL_HIGH_REDUCT << " min 0 max 3" << std::endl;
+                std::cout << "option name LMR_CUTNODE_REDUCT type spin default " << LMR_CUTNODE_REDUCT << " min 0 max 3" << std::endl;
                 std::cout << "option name LMR_KILLER_REDUCT type spin default " << LMR_KILLER_REDUCT << " min -3 max 0" << std::endl;
                 std::cout << "option name LMR_BAD_CAPTURE_HIST_REDUCT type spin default " << LMR_BAD_CAPTURE_HIST_REDUCT << " min 0 max 3" << std::endl;
                 std::cout << "option name LMR_GOOD_CAPTURE_HIST_REDUCT type spin default " << LMR_GOOD_CAPTURE_HIST_REDUCT << " min -3 max 0" << std::endl;
