@@ -14,6 +14,11 @@ namespace VEngine {
         int kingSq[2];
         uint64_t kingInner[2];
         uint64_t kingOuter[2];
+        uint64_t pinned[2] = {0, 0};
+        // Gathered during mobility; indexed by the colour of the king being attacked.
+        int kingAttackers[2] = {0, 0};
+        int kingAttackUnits[2] = {0, 0};
+        uint64_t kingPressure[2] = {0, 0};
     };
 }
 #endif // VENGINE_EVAL_HCE_EVALCONTEXT_H

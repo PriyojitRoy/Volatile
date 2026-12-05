@@ -8,7 +8,6 @@ namespace Volatile {
     struct RuntimeEndgame {
         int phase;
         int scale;
-        int bonus;
         bool drawn;
     };
     

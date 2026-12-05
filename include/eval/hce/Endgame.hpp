@@ -5,13 +5,11 @@
 namespace VEngine {
     class Endgame {
     public:
-        static int32_t evaluateAdvEndgame(const EvalContext& ctx);
+        // Endgame scale factor out of 128, applied to the eg score. Endgame bonus terms live in
+        // evaluateEndgameTerms (PieceFeatures.hpp) so the Texel tuner can tune them.
+        // TODO: add a winnability term (pawn count, pawns on both flanks, king outflanking) that
+        // shrinks the eg score toward zero without changing its sign.
         static int scaleFactor(const Board& board, int phase);
-        static int32_t fixedBonus(const EvalContext& ctx, int phase);
-        static int32_t applyEndgameScaling(const EvalContext& ctx, int32_t eg_score, int phase);
-    private:
-        
-        static int32_t evaluateRuleOfSquare(const EvalContext& ctx);
     };
 }
 #endif // VENGINE_EVAL_HCE_ENDGAME_H

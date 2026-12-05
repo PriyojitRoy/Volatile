@@ -5,6 +5,7 @@
 #include "eval/hce/EvaluateConstants.hpp"
 #include "eval/hce/MobilityFeatures.hpp"
 #include <algorithm>
+#include <cstdlib>
 
 namespace VEngine {
 
@@ -20,6 +21,8 @@ namespace VEngine {
         ctx.kingInner[Black] = KING_INNER_RING[ctx.kingSq[Black]];
         ctx.kingOuter[White] = KING_OUTER_RING[ctx.kingSq[White]];
         ctx.kingOuter[Black] = KING_OUTER_RING[ctx.kingSq[Black]];
+        for (int c = White; c <= Black; c++)
+            ctx.pinned[c] = board.getBlockersForKing(c) & board.getOccupancy()[c];
         return ctx;
     }
 
@@ -42,13 +45,16 @@ namespace VEngine {
 
         for (int color = White; color <= Black; ++color)
             ctx.mobilityArea[color] = safeMobilityArea(ctx.pieces[color][Pawn],
-                ctx.pawnAttacks[1 - color], ctx.occ, color);
+                ctx.pawnAttacks[1 - color], ctx.occ, color)
+                & ~ctx.pieces[color][King] & ~ctx.pieces[color][Queen];
 
         for (int c = White; c <= Black; c++) {
             int them = 1 - c;
             uint64_t enemyOcc = ctx.board.getOccupancy()[them];
             uint64_t kingInner = ctx.kingInner[them];
             uint64_t kingOuter = ctx.kingOuter[them];
+            const uint64_t enemyKingZone = kingInner | kingOuter;
+            const uint64_t enemyVulnerableRing = kingInner & ~ctx.pawnAttacks[them];
 
             for (int p = Pawn; p <= King; p++) {
                 uint64_t bb = ctx.pieces[c][p];
@@ -62,6 +68,15 @@ namespace VEngine {
                         ctx.pawnAttacks[c] |= pieceAttacks;
                     } else {
                         pieceAttacks = getPieceAttacks(p, sq, ctx.occ, c);
+                        // King safety counts attackers with their full (unpinned) attack sets.
+                        if (p != King && (pieceAttacks & enemyKingZone)) {
+                            ctx.kingAttackers[them]++;
+                            ctx.kingAttackUnits[them] += attack_weights[p];
+                            ctx.kingPressure[them] |= pieceAttacks & enemyVulnerableRing;
+                        }
+                        // A pinned piece can only move (and effectively attack) along the pin line.
+                        if (p != King && (ctx.pinned[c] & (1ULL << sq)))
+                            pieceAttacks &= Bitboard::lineBB[ctx.kingSq[c]][sq];
 
                         visitPieceActivity(p, pieceAttacks, ctx.mobilityArea[c], kingInner, kingOuter,
                             [&](PieceActivity feature, int index, int count) {
@@ -109,6 +124,7 @@ namespace VEngine {
                 if (uint64_t b = hanging & ctx.pieces[c][p]) {
                     int cnt = Bitboard::countBits(b);
                     sink(hanging_piece_penalty[p], c, -(cnt));
+                    if (c == ctx.board.getSideToMove()) sink(hanging_side_to_move[p], c, cnt);
                 }
             }
         }
@@ -160,29 +176,41 @@ namespace VEngine {
     inline void evaluateKingSafety(EvalContext& ctx, Sink& sink) {
         for (int c = White; c <= Black; c++) {
             int them = 1 - c;
-            uint64_t kingZone = ctx.kingInner[c] | ctx.kingOuter[c];
-            const uint64_t vulnerableRing = ctx.kingInner[c] & ~ctx.pawnAttacks[c];
-            uint64_t pressure = 0;
-            int attackUnits = 0;
-            int attackers = 0;
-            for (int p = Knight; p <= Queen; p++) {
-                uint64_t bb = ctx.pieces[them][p];
-                while (bb) {
-                    int sq = Bitboard::getLsb(bb);
-                    Bitboard::popLsb(bb);
-                    uint64_t pieceAttacks = getPieceAttacks(p, sq, ctx.occ, them);
-                    if (pieceAttacks & kingZone) {
-                        attackers++;
-                        attackUnits += attack_weights[p];
-                        pressure |= pieceAttacks & vulnerableRing;
-                    }
-                }
-            }
+            const int ksq = ctx.kingSq[c];
+            const uint64_t kingZone = ctx.kingInner[c] | ctx.kingOuter[c];
+            // Gathered in generateAttacksAndMobility.
+            const uint64_t pressure = ctx.kingPressure[c];
+            int attackUnits = ctx.kingAttackUnits[c];
+            const int attackers = ctx.kingAttackers[c];
             if (attackers >= 2) {
                 attackUnits += std::min(3, Bitboard::countBits(pressure));
+                // Without a queen the attack is far less dangerous: use a lower table slot.
+                if (!ctx.pieces[them][Queen]) attackUnits /= 2;
                 const int32_t& penalty = safety_table[std::min(99, attackUnits)];
                 sink(penalty, c, 1);
             }
+
+            // Safe checks: checking squares the enemy can reach that we do not defend.
+            const uint64_t safe = ~ctx.board.getOccupancy()[them] & ~ctx.allAttacks[c];
+            const uint64_t bishopRays = Bitboard::getBishopAttacks(ksq, ctx.occ);
+            const uint64_t rookRays = Bitboard::getRookAttacks(ksq, ctx.occ);
+            const uint64_t knightChecks = Bitboard::getKnightAttacks(ksq) & ctx.attacks[them][Knight] & safe;
+            const uint64_t bishopChecks = bishopRays & ctx.attacks[them][Bishop] & safe;
+            const uint64_t rookChecks = rookRays & ctx.attacks[them][Rook] & safe;
+            const uint64_t queenChecks = (bishopRays | rookRays) & ctx.attacks[them][Queen] & safe
+                                       & ~bishopChecks & ~rookChecks;
+            const uint64_t checks[4] = {knightChecks, bishopChecks, rookChecks, queenChecks};
+            for (int i = 0; i < 4; ++i)
+                if (checks[i]) sink(king_safe_checks[i], c, Bitboard::countBits(checks[i]));
+
+            // Weak squares: attacked by the enemy, defended by nothing but the king.
+            const uint64_t defended = ctx.attacks[c][Pawn] | ctx.attacks[c][Knight] | ctx.attacks[c][Bishop]
+                                    | ctx.attacks[c][Rook] | ctx.attacks[c][Queen];
+            if (const uint64_t weak = ctx.kingInner[c] & ctx.allAttacks[them] & ~defended)
+                sink(king_weak_squares, c, Bitboard::countBits(weak));
+
+            if (const uint64_t minors = (ctx.pieces[c][Knight] | ctx.pieces[c][Bishop]) & kingZone)
+                sink(king_minor_defenders, c, Bitboard::countBits(minors));
         }
     }
 
@@ -425,12 +453,181 @@ namespace VEngine {
     }
 
     template<class Sink>
+    inline void evaluatePiecePlacement(EvalContext& ctx, Sink& sink) {
+        constexpr uint64_t LONG_DIAGONALS = 0x8040201008040201ULL | 0x0102040810204080ULL;
+        constexpr uint64_t CENTER = (1ULL << SqD4) | (1ULL << SqE4) | (1ULL << SqD5) | (1ULL << SqE5);
+        constexpr uint64_t LIGHT = 0x55AA55AA55AA55AAULL;
+        const uint64_t allPawns = ctx.pieces[White][Pawn] | ctx.pieces[Black][Pawn];
+
+        for (int c = White; c <= Black; c++) {
+            const int them = 1 - c;
+            const uint64_t seventh = c == White ? 0x00FF000000000000ULL : 0x000000000000FF00ULL;
+            const uint64_t eighth = c == White ? 0xFF00000000000000ULL : 0x00000000000000FFULL;
+            if (const uint64_t rooks = ctx.pieces[c][Rook] & seventh)
+                if ((ctx.pieces[them][King] & eighth) || (ctx.pieces[them][Pawn] & seventh))
+                    sink(rook_on_seventh, c, Bitboard::countBits(rooks));
+
+            const uint64_t blockedPawns = c == White
+                ? ctx.pieces[c][Pawn] & (ctx.pieces[them][Pawn] >> 8)
+                : ctx.pieces[c][Pawn] & (ctx.pieces[them][Pawn] << 8);
+            uint64_t bishops = ctx.pieces[c][Bishop];
+            while (bishops) {
+                const int sq = Bitboard::getLsb(bishops);
+                Bitboard::popLsb(bishops);
+                if ((LONG_DIAGONALS & (1ULL << sq))
+                    && Bitboard::countBits(Bitboard::getBishopAttacks(sq, allPawns) & CENTER) >= 2)
+                    sink(bishop_long_diagonal, c, 1);
+                const uint64_t sameColour = (LIGHT & (1ULL << sq)) ? LIGHT : ~LIGHT;
+                if (const uint64_t rammed = blockedPawns & sameColour)
+                    sink(bishop_rammed_pawns, c, Bitboard::countBits(rammed));
+            }
+        }
+    }
+
+    inline uint64_t forwardMask(int sq, int c) {
+        const int rank = sq / 8;
+        return c == White ? (rank == 7 ? 0ULL : ~((1ULL << (8 * (rank + 1))) - 1))
+                          : (1ULL << (8 * rank)) - 1;
+    }
+
+    inline uint64_t passedPawns(const EvalContext& ctx, int c) {
+        uint64_t passed = 0, pawns = ctx.pieces[c][Pawn];
+        while (pawns) {
+            const int sq = Bitboard::getLsb(pawns);
+            Bitboard::popLsb(pawns);
+            const uint64_t fileMask = 0x0101010101010101ULL << (sq % 8);
+            const uint64_t adjacent = ((fileMask << 1) & ~0x0101010101010101ULL)
+                                    | ((fileMask >> 1) & ~0x8080808080808080ULL);
+            if (!(ctx.pieces[1 - c][Pawn] & (fileMask | adjacent) & forwardMask(sq, c))) passed |= 1ULL << sq;
+        }
+        return passed;
+    }
+
+    inline int squareDistance(int a, int b) {
+        return std::max(std::abs(a % 8 - b % 8), std::abs(a / 8 - b / 8));
+    }
+
+    // Passed-pawn terms that depend on kings and pieces (the pawn table only caches pawn-only terms).
+    template<class Sink>
+    inline void evaluatePassedPawns(EvalContext& ctx, Sink& sink) {
+        for (int c = White; c <= Black; c++) {
+            const int them = 1 - c;
+            uint64_t pawns = passedPawns(ctx, c);
+            while (pawns) {
+                const int sq = Bitboard::getLsb(pawns);
+                Bitboard::popLsb(pawns);
+                const uint64_t fileMask = 0x0101010101010101ULL << (sq % 8);
+                const uint64_t forward = forwardMask(sq, c);
+                const int rank = sq / 8;
+
+                const int relRank = c == White ? rank : 7 - rank;
+                if (relRank < 1 || relRank > 6) continue;
+                const int stop = c == White ? sq + 8 : sq - 8;
+                sink(passed_own_king_distance[relRank], c, squareDistance(ctx.kingSq[c], stop));
+                sink(passed_enemy_king_distance[relRank], c, squareDistance(ctx.kingSq[them], stop));
+
+                const uint64_t path = fileMask & forward;
+                if (!(path & ctx.occ))
+                    sink(passed_free_path[relRank], c, 1);
+                if (!(ctx.occ & (1ULL << stop)) && !(ctx.allAttacks[them] & (1ULL << stop)))
+                    sink(passed_safe_advance[relRank], c, 1);
+                if (ctx.pawnAttacks[c] & (1ULL << sq))
+                    sink(passed_supported[relRank], c, 1);
+            }
+        }
+    }
+
+    // Endgame terms. All endgame-only (MG weight 0), so they fade in with the phase like the eg score.
+    template<class Sink>
+    inline void evaluateEndgameTerms(EvalContext& ctx, Sink& sink) {
+        constexpr uint64_t LIGHT = 0x55AA55AA55AA55AAULL;
+        const uint64_t passers[2] = {passedPawns(ctx, White), passedPawns(ctx, Black)};
+        const int phase = ctx.board.getEvalState().phase;
+
+        for (int c = White; c <= Black; c++) {
+            const int them = 1 - c;
+            const uint64_t myPawns = ctx.pieces[c][Pawn];
+
+            // Rook behind a passed pawn (either colour's), with nothing in between.
+            uint64_t rooks = ctx.pieces[c][Rook];
+            while (rooks) {
+                const int rsq = Bitboard::getLsb(rooks);
+                Bitboard::popLsb(rooks);
+                const uint64_t fileMask = 0x0101010101010101ULL << (rsq % 8);
+                for (int pc = White; pc <= Black; pc++) {
+                    uint64_t onFile = passers[pc] & fileMask;
+                    while (onFile) {
+                        const int psq = Bitboard::getLsb(onFile);
+                        Bitboard::popLsb(onFile);
+                        const bool behind = pc == White ? rsq < psq : rsq > psq;
+                        if (behind && !(Bitboard::betweenBB[rsq][psq] & ctx.occ))
+                            sink(endgame_tarrasch_bonus, c, 1);
+                    }
+                }
+            }
+
+            const int lightPawns = Bitboard::countBits(myPawns & LIGHT);
+            const int darkPawns = Bitboard::countBits(myPawns & ~LIGHT);
+            uint64_t bishops = ctx.pieces[c][Bishop];
+            while (bishops) {
+                const int sq = Bitboard::getLsb(bishops);
+                Bitboard::popLsb(bishops);
+                if ((LIGHT & (1ULL << sq)) ? lightPawns >= 4 : darkPawns >= 4)
+                    sink(endgame_bad_bishop_penalty, c, -1);
+            }
+
+            // Pawn majority on a flank the opponent has (almost) abandoned.
+            constexpr uint64_t KINGSIDE = 0xE0E0E0E0E0E0E0E0ULL, QUEENSIDE = 0x0707070707070707ULL;
+            for (uint64_t flank : {KINGSIDE, QUEENSIDE}) {
+                const int mine = Bitboard::countBits(myPawns & flank);
+                const int theirs = Bitboard::countBits(ctx.pieces[them][Pawn] & flank);
+                if (mine > theirs && theirs <= 1) sink(endgame_flank_majority_bonus, c, 1);
+            }
+
+            const int kingRelRank = c == White ? ctx.kingSq[c] / 8 : 7 - ctx.kingSq[c] / 8;
+            if (kingRelRank >= 4) sink(endgame_king_penetration_bonus, c, 1);
+
+            if (myPawns) {
+                int nearest = 7;
+                uint64_t pawns = myPawns;
+                while (pawns) {
+                    const int sq = Bitboard::getLsb(pawns);
+                    Bitboard::popLsb(pawns);
+                    nearest = std::min(nearest, squareDistance(ctx.kingSq[c], sq));
+                }
+                sink(king_pawn_distance, c, nearest);
+            }
+
+            // Rule of the square against a lone king.
+            if (phase < 12 && ctx.board.getOccupancy()[them] == ctx.pieces[them][King]) {
+                uint64_t pawns = myPawns;
+                while (pawns) {
+                    const int sq = Bitboard::getLsb(pawns);
+                    Bitboard::popLsb(pawns);
+                    const int distance = c == White ? 7 - sq / 8 : sq / 8;
+                    if (distance < 1 || distance > 3) continue;
+                    if (forwardMask(sq, c) & (0x0101010101010101ULL << (sq % 8)) & ctx.occ) continue;
+                    const int promotionRank = c == White ? 7 : 0;
+                    const int king = ctx.kingSq[them];
+                    const int kingDistance = std::max(std::abs(king % 8 - sq % 8), std::abs(king / 8 - promotionRank));
+                    const int kingMoves = distance - (ctx.board.getSideToMove() == c ? 1 : 0);
+                    if (kingDistance > kingMoves) sink(unstoppable_passer, c, 1);
+                }
+            }
+        }
+    }
+
+    template<class Sink>
     inline void visitPieceFeatures(EvalContext& ctx, Sink& sink) {
+        sink(tempo, ctx.board.getSideToMove(), 1);
         generateAttacksAndMobility(ctx, sink);
+        evaluatePassedPawns(ctx, sink);
         evaluatePawnStorm(ctx, sink);
         evaluateKingShelter(ctx, sink);
         evaluateOutposts(ctx, sink);
         evaluatePositionalFeatures(ctx, sink);
+        evaluatePiecePlacement(ctx, sink);
+        evaluateEndgameTerms(ctx, sink);
         evaluateTrappedPieces(ctx, sink);
         evaluateSpace(ctx, sink);
         evaluateImbalance(ctx, sink);

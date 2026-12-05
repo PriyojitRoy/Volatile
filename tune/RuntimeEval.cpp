@@ -22,15 +22,8 @@ namespace Volatile {
 
     RuntimeEndgame runtimeEndgame(const VEngine::Board& board) {
 
-        VEngine::EvalContext ctx{board, board.getOccupancy()[VEngine::Both]};
-        for (int c = 0; c < 2; ++c) {
-            ctx.kingSq[c] = board.getKingSquare(c);
-            for (int p = 0; p < 6; ++p) ctx.pieces[c][p] = board.getPieces(p, c);
-        }
-
         int phase = std::min(24, board.getEvalState().phase);
-        return {phase, VEngine::Endgame::scaleFactor(board, phase),
-                VEngine::Endgame::fixedBonus(ctx, phase), board.isInsufficientMaterial()};
+        return {phase, VEngine::Endgame::scaleFactor(board, phase), board.isInsufficientMaterial()};
     }
 
     RuntimeEndgame runtimeEndgame(const std::string& fen) {

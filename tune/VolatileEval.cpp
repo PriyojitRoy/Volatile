@@ -20,7 +20,6 @@ namespace {
         }
 
         void reserved() { ++size; }
-        void endgame(const int32_t&) { ++size; }
 
         void material(int piece, int, int) {
             materialIndices[piece] = size++;
@@ -81,8 +80,7 @@ EvalResult Volatile::VolatileEval::get_fen_eval_result(const std::string& fen) {
     visitPieceFeatures(context, sink);
 
     static const parameters_t initial = get_initial_parameters();
-    result.score = linearScore(result.coefficients, initial, endgame.phase, result.endgame_scale)
-                 + endgame.bonus * result.endgame_scale * (24 - endgame.phase) / 24;
+    result.score = linearScore(result.coefficients, initial, endgame.phase, result.endgame_scale);
     return result;
 }
 

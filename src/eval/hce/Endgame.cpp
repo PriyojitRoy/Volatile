@@ -26,120 +26,44 @@ namespace VEngine {
             int black = Bitboard::getLsb(board.getPieces(Bishop, Black));
             if (((white / 8 + white % 8) & 1) != ((black / 8 + black % 8) & 1)) return 40;
         }
-        return 128;
-    }
 
-    int32_t Endgame::fixedBonus(const EvalContext& ctx, int phase) {
-        return evaluateAdvEndgame(ctx) + (phase < 12 ? evaluateRuleOfSquare(ctx) : 0);
-    }
+        // Stronger side by material (not by eval), so the scale stays independent of the eval terms.
+        auto count = [&](int piece, int color) { return Bitboard::countBits(board.getPieces(piece, color)); };
+        auto nonPawn = [&](int c) {
+            return 3 * (count(Knight, c) + count(Bishop, c)) + 5 * count(Rook, c) + 9 * count(Queen, c);
+        };
+        const int material[2] = {nonPawn(White) + count(Pawn, White), nonPawn(Black) + count(Pawn, Black)};
+        int scale = 128;
 
-    int32_t Endgame::applyEndgameScaling(const EvalContext& ctx, int32_t eg_score, int phase) {
-        if (phase < 12) eg_score += evaluateRuleOfSquare(ctx);
-        return eg_score * scaleFactor(ctx.board, phase) / 128;
-    }
-
-    int32_t Endgame::evaluateRuleOfSquare(const EvalContext& ctx) {
-        
-        int score = 0;
-        for (int c = White; c <= Black; ++c) {
-            int them = 1 - c;
-            // The geometric rule only establishes a race against a lone king.
-            if (ctx.board.getOccupancy()[them] != ctx.pieces[them][King]) continue;
-            uint64_t pawns = ctx.pieces[c][Pawn];
-            while (pawns) {
-                int sq = Bitboard::getLsb(pawns);
-                Bitboard::popLsb(pawns);
-                int rank = sq / 8;
-                int distance = c == White ? 7 - rank : rank;
-                if (distance < 1 || distance > 3) continue;
-                int step = c == White ? 8 : -8;
-                uint64_t path = 0;
-                for (int next = sq + step; next >= 0 && next < 64; next += step)
-                    path |= 1ULL << next;
-                if (path & ctx.occ) continue;
-                int king = ctx.kingSq[them];
-                int promotionRank = c == White ? 7 : 0;
-                int kingDistance = std::max(std::abs(king % 8 - sq % 8),
-                                            std::abs(king / 8 - promotionRank));
-                int kingMoves = distance - (ctx.board.getSideToMove() == c ? 1 : 0);
-                if (kingDistance > kingMoves) score += c == White ? 500 : -500;
-            }
+        // Opposite-coloured bishops with other pieces still drawish, less so than pure OCB.
+        if (count(Bishop, White) == 1 && count(Bishop, Black) == 1 && nonPawn(White) == nonPawn(Black)) {
+            const int white = Bitboard::getLsb(board.getPieces(Bishop, White));
+            const int black = Bitboard::getLsb(board.getPieces(Bishop, Black));
+            if (((white / 8 + white % 8) & 1) != ((black / 8 + black % 8) & 1))
+                scale = board.getPieces(Queen, Both) ? 104 : 80;
         }
-        return score;
+        if (material[White] == material[Black]) return scale;
+
+        const int strong = material[White] > material[Black] ? White : Black;
+        const int weak = 1 - strong;
+        const int strongPawns = count(Pawn, strong), weakPawns = count(Pawn, weak);
+
+        // Without pawns, an edge of at most a minor piece rarely wins.
+        if (strongPawns == 0 && nonPawn(strong) - nonPawn(weak) <= 3)
+            scale = std::min(scale, weakPawns ? 8 : 16);
+
+        // Rook endgame, one extra pawn, all pawns on one flank.
+        constexpr uint64_t QUEENSIDE = 0x0F0F0F0F0F0F0F0FULL;
+        const uint64_t pawns = board.getPieces(Pawn, Both);
+        if (count(Rook, White) == 1 && count(Rook, Black) == 1
+            && nonPawn(White) == 5 && nonPawn(Black) == 5
+            && strongPawns - weakPawns == 1
+            && (!(pawns & QUEENSIDE) || !(pawns & ~QUEENSIDE)))
+            scale = std::min(scale, 64);
+
+        // Fewer pawns for the stronger side means fewer ways to convert.
+        if (strongPawns <= 3) scale = std::min(scale, 72 + 14 * strongPawns);
+        return scale;
     }
 
-    int32_t Endgame::evaluateAdvEndgame(const EvalContext& ctx) {
-        
-        int32_t score = 0;
-        
-        // Tarrasch Rule (Rook behind passed pawns)
-        uint64_t wRooks = ctx.pieces[White][Rook];
-        while (wRooks) {
-            int sq = Bitboard::getLsb(wRooks);
-            wRooks &= wRooks - 1;
-            uint64_t forwardFile = sq / 8 == 7 ? 0ULL :
-                ~((1ULL << (8 * (sq / 8 + 1))) - 1) & (0x0101010101010101ULL << (sq % 8));
-            // If there's a friendly or enemy passed pawn on this forward file, rook is behind it!
-            if (forwardFile & (ctx.pieces[White][Pawn] | ctx.pieces[Black][Pawn])) {
-                score += unpack_eg(endgame_tarrasch_bonus);
-            }
-        }
-        uint64_t bRooks = ctx.pieces[Black][Rook];
-        while (bRooks) {
-            int sq = Bitboard::getLsb(bRooks);
-            bRooks &= bRooks - 1;
-            uint64_t forwardFile = ((1ULL << (8 * (sq / 8))) - 1) & (0x0101010101010101ULL << (sq % 8));
-            if (forwardFile & (ctx.pieces[White][Pawn] | ctx.pieces[Black][Pawn])) {
-                score -= unpack_eg(endgame_tarrasch_bonus);
-            }
-        }
-
-        // Bad Bishop Penalty
-        uint64_t wBishops = ctx.pieces[White][Bishop];
-        uint64_t wPawns = ctx.pieces[White][Pawn];
-        int wLightPawns = Bitboard::countBits(wPawns & 0x55AA55AA55AA55AAULL);
-        int wDarkPawns = Bitboard::countBits(wPawns & 0xAA55AA55AA55AA55ULL);
-        while (wBishops) {
-            int sq = Bitboard::getLsb(wBishops);
-            wBishops &= wBishops - 1;
-            bool isLight = ((sq / 8) + (sq % 8)) % 2 != 0;
-            if (isLight && wLightPawns >= 4) score -= unpack_eg(endgame_bad_bishop_penalty);
-            if (!isLight && wDarkPawns >= 4) score -= unpack_eg(endgame_bad_bishop_penalty);
-        }
-        uint64_t bBishops = ctx.pieces[Black][Bishop];
-        uint64_t bPawns = ctx.pieces[Black][Pawn];
-        int bLightPawns = Bitboard::countBits(bPawns & 0x55AA55AA55AA55AAULL);
-        int bDarkPawns = Bitboard::countBits(bPawns & 0xAA55AA55AA55AA55ULL);
-        while (bBishops) {
-            int sq = Bitboard::getLsb(bBishops);
-            bBishops &= bBishops - 1;
-            bool isLight = ((sq / 8) + (sq % 8)) % 2 != 0;
-            if (isLight && bLightPawns >= 4) score += unpack_eg(endgame_bad_bishop_penalty);
-            if (!isLight && bDarkPawns >= 4) score += unpack_eg(endgame_bad_bishop_penalty);
-        }
-
-        // Flank Pawn Majorities
-        uint64_t kingsideMask = 0xE0E0E0E0E0E0E0E0ULL; // f, g, h files
-        uint64_t queensideMask = 0x0707070707070707ULL; // a, b, c files
-        
-        int wKingPawns = Bitboard::countBits(wPawns & kingsideMask);
-        int bKingPawns = Bitboard::countBits(bPawns & kingsideMask);
-        if (wKingPawns > bKingPawns && bKingPawns <= 1) score += unpack_eg(endgame_flank_majority_bonus);
-        if (bKingPawns > wKingPawns && wKingPawns <= 1) score -= unpack_eg(endgame_flank_majority_bonus);
-
-        int wQueenPawns = Bitboard::countBits(wPawns & queensideMask);
-        int bQueenPawns = Bitboard::countBits(bPawns & queensideMask);
-        if (wQueenPawns > bQueenPawns && bQueenPawns <= 1) score += unpack_eg(endgame_flank_majority_bonus);
-        if (bQueenPawns > wQueenPawns && wQueenPawns <= 1) score -= unpack_eg(endgame_flank_majority_bonus);
-
-        // King Penetration
-        int wKingSq = ctx.kingSq[White];
-        if (wKingSq / 8 >= 4) score += unpack_eg(endgame_king_penetration_bonus); // Rank 5 or higher
-        
-        int bKingSq = ctx.kingSq[Black];
-        if (bKingSq / 8 <= 3) score -= unpack_eg(endgame_king_penetration_bonus); // Rank 4 or lower (from White's perspective)
-
-        return score;
-    }
-
-    }
+}

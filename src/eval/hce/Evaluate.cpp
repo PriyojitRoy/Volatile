@@ -83,7 +83,7 @@ namespace VEngine {
         // Apply endgame scaling
         // Endgame helpers use White-relative scores
         eg_score = (stm == White) ? eg_score : -eg_score;
-        eg_score = (eg_score + Endgame::fixedBonus(ctx, phase)) * Endgame::scaleFactor(board, phase) / 128;
+        eg_score = eg_score * Endgame::scaleFactor(board, phase) / 128;
         eg_score = (stm == White) ? eg_score : -eg_score;
 
         int32_t finalScore = (mg_score * phase + eg_score * eg_phase) / 24;

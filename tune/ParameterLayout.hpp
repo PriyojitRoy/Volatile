@@ -52,11 +52,28 @@ inline void visitParameterLayout(Sink& sink) {
     visitPackedParameters(knight_pawn_scaling, sink);
     visitPackedParameters(bishop_pawn_scaling, sink);
     visitPackedParameters(rook_pawn_scaling, sink);
+    visitPackedParameters(tempo, sink);
 
-    sink.endgame(endgame_tarrasch_bonus);
-    sink.endgame(endgame_bad_bishop_penalty);
-    sink.endgame(endgame_flank_majority_bonus);
-    sink.endgame(endgame_king_penetration_bonus);
+    visitPackedParameters(passed_own_king_distance, sink);
+    visitPackedParameters(passed_enemy_king_distance, sink);
+    visitPackedParameters(passed_free_path, sink);
+    visitPackedParameters(passed_safe_advance, sink);
+    visitPackedParameters(passed_supported, sink);
+    visitPackedParameters(king_safe_checks, sink);
+    visitPackedParameters(king_weak_squares, sink);
+    visitPackedParameters(king_minor_defenders, sink);
+    visitPackedParameters(backward_pawns, sink);
+    visitPackedParameters(hanging_side_to_move, sink);
+    visitPackedParameters(rook_on_seventh, sink);
+    visitPackedParameters(bishop_long_diagonal, sink);
+    visitPackedParameters(bishop_rammed_pawns, sink);
+    visitPackedParameters(unstoppable_passer, sink);
+    visitPackedParameters(king_pawn_distance, sink);
+    visitPackedParameters(candidate_passers, sink);
+    visitPackedParameters(endgame_tarrasch_bonus, sink);
+    visitPackedParameters(endgame_bad_bishop_penalty, sink);
+    visitPackedParameters(endgame_flank_majority_bonus, sink);
+    visitPackedParameters(endgame_king_penetration_bonus, sink);
 
     for (int piece = Pawn; piece <= King; ++piece)
         sink.material(piece, PieceValueMG[piece], PieceValueEG[piece]);

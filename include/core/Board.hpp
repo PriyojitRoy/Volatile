@@ -69,6 +69,7 @@ namespace VEngine {
         Board();
 
         void parseFen(const std::string& fen);
+        std::string toFen() const;
         void makeMove(Move move, GameState& nextState);
         void makeNullMove(GameState& nextState);
 

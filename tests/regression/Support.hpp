@@ -8,6 +8,9 @@
 #include "search/Search.hpp"
 #include "search/MovePicker.hpp"
 #include "search/See.hpp"
+#ifndef USE_NNUE
+#include "eval/hce/PieceFeatures.hpp"
+#endif
 #include "search/TimeManager.hpp"
 #include "search/TimeManagerConstants.hpp"
 #include "search/Tablebase.hpp"
@@ -42,14 +45,15 @@ static uint64_t perft(Board& b, int depth) {
     return count;
 }
 #ifndef USE_NNUE
-static int scaling(Board& b, bool fixed = false) {
-
-    EvalContext ctx{b, b.getOccupancy()[Both]};
-    for (int c = 0; c < 2; ++c) {
-        ctx.kingSq[c] = b.getKingSquare(c);
-        for (int p = 0; p < 6; ++p) ctx.pieces[c][p] = b.getPieces(p, c);
-    }
-    return fixed ? Endgame::fixedBonus(ctx, b.getEvalState().phase) : Endgame::applyEndgameScaling(ctx, 0, b.getEvalState().phase);
+// White-minus-Black count with which `param` is emitted by the piece-feature visitors.
+static int featureCount(Board& b, const int32_t& param) {
+    EvalContext ctx = initContext(b);
+    int total = 0;
+    auto sink = [&](const int32_t& p, int color, int count) {
+        if (&p == &param) total += color == White ? count : -count;
+    };
+    visitPieceFeatures(ctx, sink);
+    return total;
 }
 #endif
 

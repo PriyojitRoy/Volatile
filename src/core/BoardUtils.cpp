@@ -76,6 +76,40 @@ namespace VEngine {
             && !(Bitboard::lineBB[from][kingSq] & (1ULL << to));
     }
 
+    std::string Board::toFen() const {
+        static const char symbols[6] = {'p', 'n', 'b', 'r', 'q', 'k'};
+        std::string fen;
+        for (int rank = 7; rank >= 0; --rank) {
+            int empty = 0;
+            for (int file = 0; file < 8; ++file) {
+                const int sq = rank * 8 + file;
+                const int piece = mailbox[sq];
+                if (piece == None) { ++empty; continue; }
+                if (empty) { fen += char('0' + empty); empty = 0; }
+                const bool white = occupancy[White] & (1ULL << sq);
+                fen += white ? char(symbols[piece] - 'a' + 'A') : symbols[piece];
+            }
+            if (empty) fen += char('0' + empty);
+            if (rank) fen += '/';
+        }
+        fen += sideToMove == White ? " w " : " b ";
+        std::string rights;
+        if (castlingRights & CastlingWhiteKingSide) rights += 'K';
+        if (castlingRights & CastlingWhiteQueenSide) rights += 'Q';
+        if (castlingRights & CastlingBlackKingSide) rights += 'k';
+        if (castlingRights & CastlingBlackQueenSide) rights += 'q';
+        fen += rights.empty() ? "-" : rights;
+        fen += ' ';
+        if (enPassantSq >= 0 && enPassantSq < 64) {
+            fen += char('a' + enPassantSq % 8);
+            fen += char('1' + enPassantSq / 8);
+        } else {
+            fen += '-';
+        }
+        fen += ' ' + std::to_string(halfMoveClock) + ' ' + std::to_string(fullMoveNumber);
+        return fen;
+    }
+
     bool Board::isCheck() {
         return checkersBB != 0;
     }

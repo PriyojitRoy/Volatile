@@ -22,9 +22,7 @@ parameters_t VolatileEval::get_initial_parameters() {
     std::string name;
     int32_t mg, eg;
     while (file >> name >> mg >> eg) {
-        if (name.rfind("endgame_", 0) == 0 && parameters.size() < deployed.size())
-            parameters.push_back(deployed[parameters.size()]);
-        else parameters.push_back({ static_cast<tune_t>(mg), static_cast<tune_t>(eg) });
+        parameters.push_back({ static_cast<tune_t>(mg), static_cast<tune_t>(eg) });
     }
 
     if (parameters.size() != numParameters) {
@@ -68,10 +66,6 @@ namespace {
         }
 
         void reserved() { values.push_back({0, 0}); }
-
-        void endgame(const int32_t& value) {
-            values.push_back({0, (tune_t)(int16_t)((uint32_t)value >> 16)});
-        }
 
         void material(int, int mg, int eg) {
             values.push_back({(tune_t)mg, (tune_t)eg});

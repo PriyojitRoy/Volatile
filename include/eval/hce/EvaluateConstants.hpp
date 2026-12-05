@@ -26,8 +26,6 @@ namespace VEngine {
     extern const int attack_weights[6];
     extern const uint64_t KING_INNER_RING[64];
     extern const uint64_t KING_OUTER_RING[64];
-    extern const int32_t king_open_file_penalty;
-    extern const int32_t king_semi_open_file_penalty;
 
     // Positional Features
     extern const int32_t bishop_pair;
@@ -51,18 +49,35 @@ namespace VEngine {
     extern const int32_t safe_pawn_push_threat;
     extern const int32_t shelter_penalty[8];
 
+    // Side to move
+    extern const int32_t tempo;
+
+    extern const int32_t passed_own_king_distance[8];   // per square of own-king distance to the stop square, by relative rank
+    extern const int32_t passed_enemy_king_distance[8];   // per square of enemy-king distance to the stop square, by relative rank
+    extern const int32_t passed_free_path[8];   // every square up to promotion is empty
+    extern const int32_t passed_safe_advance[8];   // stop square empty and not attacked by the enemy
+    extern const int32_t passed_supported[8];
+    extern const int32_t king_safe_checks[4];   // per safe checking square, by checking piece (N, B, R, Q)
+    extern const int32_t king_weak_squares;   // king-ring square attacked by the enemy and defended only by the king
+    extern const int32_t king_minor_defenders;   // own knight or bishop inside the king zone
+    extern const int32_t backward_pawns[2];   // backward pawn: [0] enemy pawn ahead on the file, [1] half-open file
+    extern const int32_t hanging_side_to_move[6];   // relief for hanging pieces of the side to move (they can move away), by piece
+    extern const int32_t rook_on_seventh;   // rook on the relative 7th rank with the enemy king on its back rank or enemy pawns on their 7th
+    extern const int32_t bishop_long_diagonal;   // bishop on a long diagonal seeing two centre squares through pawns
+    extern const int32_t bishop_rammed_pawns;   // per own pawn on the bishop's colour that is blocked by an enemy pawn
+    extern const int32_t unstoppable_passer;   // pawn that outruns a lone enemy king (rule of the square), endgame only
+    extern const int32_t king_pawn_distance;   // per square from the king to its nearest own pawn, endgame
+    extern const int32_t candidate_passers[8];   // pawn with an open file ahead and at least as many helpers as enemy sentries, by relative rank
     // Dynamic Imbalance
     extern const int32_t knight_pawn_scaling;
     extern const int32_t bishop_pawn_scaling;
     extern const int32_t rook_pawn_scaling;
 
     // Endgame Scaling
-    extern const int32_t opposite_bishop_scale;    // Scale factor (0-128) for OCB endgames
     extern const int32_t endgame_tarrasch_bonus;
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
-    extern const int32_t rook_pawn_no_progress;    // Penalty for R+P vs R stalemate patterns
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

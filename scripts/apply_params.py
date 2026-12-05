@@ -43,9 +43,6 @@ def apply_params():
         if m: return m.group(1)
         return "S(0, 0)"
     
-    king_open = get_old_single('king_open_file_penalty')
-    king_semi = get_old_single('king_semi_open_file_penalty')
-    rook_pawn = get_old_single('rook_pawn_no_progress')
 
     cpp = []
     cpp.append("// ==========================================================")
@@ -138,6 +135,23 @@ def apply_params():
     cpp.append(f"    const int32_t restricted_piece_penalty = {params.get('restricted_piece_penalty', 'S(0, 0)')};")
     cpp.append(f"    const int32_t safe_pawn_push_threat = {params.get('safe_pawn_push_threat', 'S(0, 0)')};")
     
+    # Dynamic Imbalance written above; new tunable terms:
+    cpp.append(f"    const int32_t candidate_passers[8] = {{ {get_1d('candidate_passers', 8)} }};")
+    cpp.append(f"    const int32_t king_pawn_distance = {params.get('king_pawn_distance', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t unstoppable_passer = {params.get('unstoppable_passer', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t bishop_rammed_pawns = {params.get('bishop_rammed_pawns', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t bishop_long_diagonal = {params.get('bishop_long_diagonal', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t rook_on_seventh = {params.get('rook_on_seventh', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t hanging_side_to_move[6] = {{ {get_1d('hanging_side_to_move', 6)} }};")
+    cpp.append(f"    const int32_t backward_pawns[2] = {{ {get_1d('backward_pawns', 2)} }};")
+    cpp.append(f"    const int32_t king_minor_defenders = {params.get('king_minor_defenders', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t king_weak_squares = {params.get('king_weak_squares', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t king_safe_checks[4] = {{ {get_1d('king_safe_checks', 4)} }};")
+    cpp.append(f"    const int32_t passed_supported[8] = {{ {get_1d('passed_supported', 8)} }};")
+    cpp.append(f"    const int32_t passed_safe_advance[8] = {{ {get_1d('passed_safe_advance', 8)} }};")
+    cpp.append(f"    const int32_t passed_free_path[8] = {{ {get_1d('passed_free_path', 8)} }};")
+    cpp.append(f"    const int32_t passed_enemy_king_distance[8] = {{ {get_1d('passed_enemy_king_distance', 8)} }};")
+    cpp.append(f"    const int32_t passed_own_king_distance[8] = {{ {get_1d('passed_own_king_distance', 8)} }};")
     cpp.append(f"\n    // Dynamic Imbalance")
     cpp.append(f"    const int32_t knight_pawn_scaling = {params.get('knight_pawn_scaling', 'S(0, 0)')};")
     cpp.append(f"    const int32_t bishop_pawn_scaling = {params.get('bishop_pawn_scaling', 'S(0, 0)')};")
@@ -150,11 +164,7 @@ def apply_params():
     cpp.append(f"    const int32_t endgame_king_penetration_bonus = {params.get('endgame_king_penetration_bonus', 'S(0, 35)')};")
 
 
-    # Untuned values preserved
-    cpp.append(f"    const int32_t king_open_file_penalty = {king_open};")
-    cpp.append(f"    const int32_t king_semi_open_file_penalty = {king_semi};\n")
-    cpp.append("    const int32_t opposite_bishop_scale = 64;")
-    cpp.append(f"    const int32_t rook_pawn_no_progress = {rook_pawn};\n")
+    cpp.append(f"    const int32_t tempo = {params.get('tempo', 'S(0, 0)')};\n")
 
     cpp.append("    const int attack_weights[6] = { 0, 2, 2, 3, 5, 0 };")
     cpp.append("    const int32_t safety_table[100] = {")
