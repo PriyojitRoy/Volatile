@@ -175,6 +175,9 @@ namespace VEngine {
                 std::cout << "option name TM_FALLING_EVAL_SCALE type string default " << TM_FALLING_EVAL_SCALE << std::endl;
                 std::cout << "option name TM_FALLING_EVAL_MIN type string default " << TM_FALLING_EVAL_MIN << std::endl;
                 std::cout << "option name TM_FALLING_EVAL_MAX type string default " << TM_FALLING_EVAL_MAX << std::endl;
+                std::cout << "option name TM_MAX_FACTOR type string default " << TM_MAX_FACTOR << std::endl;
+                std::cout << "option name TM_SOFT_CAP_FRACTION type string default " << TM_SOFT_CAP_FRACTION << std::endl;
+                std::cout << "option name TM_NEXT_ITER_FRACTION type string default " << TM_NEXT_ITER_FRACTION << std::endl;
                 std::cout << "option name TM_STABLE_EXTENSION type string default " << TM_STABLE_EXTENSION << std::endl;
                 std::cout << "option name TM_CLEAR_MOVE_THRESHOLD type string default " << TM_CLEAR_MOVE_THRESHOLD << std::endl;
                 std::cout << "option name TM_EARLY_EXIT_REDUCTION type string default " << TM_EARLY_EXIT_REDUCTION << std::endl;

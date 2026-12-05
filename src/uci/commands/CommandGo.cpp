@@ -56,14 +56,15 @@ namespace VEngine {
 
             int optTime = tm.optTime;
             int maxTime = tm.maxTime;
+            int softCap = tm.softCap;
 
             handler.searcher.isPondering = ponder;
 
             if (handler.searchThread.joinable()) handler.searchThread.join();
 
             int maxDepth = limits.depth > 0 ? limits.depth : MAX_PLY;
-            handler.searchThread = std::thread([&handler, optTime, maxTime, maxDepth]() {
-                Move bestMove = handler.searcher.getBestMove(handler.board, optTime, maxTime, maxDepth);
+            handler.searchThread = std::thread([&handler, optTime, maxTime, maxDepth, softCap]() {
+                Move bestMove = handler.searcher.getBestMove(handler.board, optTime, maxTime, maxDepth, softCap);
                 std::cout << "bestmove " << bestMove.toString() << std::endl;
             });
         }

@@ -35,6 +35,7 @@
 #include "search/OpeningBook.hpp"
 #include "search/Tablebase.hpp"
 #include "search/TimeManager.hpp"
+#include "search/TimeManagerConstants.hpp"
 
 namespace VEngine {
 
@@ -175,7 +176,7 @@ namespace VEngine {
         return false;
     }
 
-    Move Search::getBestMove(Board& board, int optimumTime, int maximumTime, int maxDepth) {
+    Move Search::getBestMove(Board& board, int optimumTime, int maximumTime, int maxDepth, int softCap) {
         Move bookMove = OpeningBook::getBookMove(board);
         if (bookMove.getData() != 0) return bookMove;
 
@@ -188,6 +189,7 @@ namespace VEngine {
 
         tt.newSearch();
         TimeManager timeManager{optimumTime, maximumTime, optimumTime};
+        timeManager.softCap = softCap;
 
         std::fill(std::begin(stack), std::end(stack), Stack{});
         Stack* ss = stack + 2;
@@ -262,6 +264,10 @@ namespace VEngine {
             if (std::abs(score) > SCORE_MATE_BOUND) break;
 
             if (!isPondering && timeManager.softLimitReached(elapsed)) break;
+            // The next iteration usually takes at least twice as long: past this share of the
+            // soft time it would overshoot, so stop here (clock games only).
+            if (!isPondering && optimumTime != maximumTime
+                && elapsed > timeManager.optTime * TM_NEXT_ITER_FRACTION) break;
 
             // In clock games, do not start an iteration that cannot finish before the hard limit
             // (the next one usually takes at least twice as long as this one).

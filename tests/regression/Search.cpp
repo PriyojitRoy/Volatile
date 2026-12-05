@@ -185,6 +185,21 @@ void runSearchRegressions(int argc, char** argv) {
     check(falling.optTime > 100 && rising.optTime < 100
           && rising.optTime >= (int)(100 * TM_FALLING_EVAL_MIN), "falling eval extends time, rising eval shortens it");
 
+    TimeManager capped{100, 1000, 100};
+    capped.update(8, 70, 100, true, 0);
+    capped.update(8, 0, 100, true, 300);
+    capped.update(8, 0, 100, true, 0);   // split root + repeated changes + falling eval
+    check(capped.optTime == (int)(100 * TM_MAX_FACTOR), "combined time factors are capped at TM_MAX_FACTOR");
+
+    TimeLimits longGame; longGame.wtime = 60000; longGame.winc = 600;
+    TimeManager clock; clock.init(longGame, White, 21);
+    clock.bestMoveChanges = 0;
+    clock.update(8, 70, 100, true, 0);
+    clock.update(8, 0, 100, true, 400);
+    clock.update(8, 0, 100, true, 0);
+    check(clock.optTime <= std::max(clock.baseOpt, (int)((60000 - 50) * TM_SOFT_CAP_FRACTION)),
+          "one move's soft time stays within TM_SOFT_CAP_FRACTION of the clock");
+
     TimeLimits overhead; overhead.wtime = 10000; overhead.moveOverhead = 2000;
     TimeLimits standard; standard.wtime = 10000;
     TimeManager big; big.init(overhead, White, 40);
