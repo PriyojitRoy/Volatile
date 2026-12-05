@@ -1,6 +1,8 @@
-#pragma once
+#ifndef VENGINE_SEARCH_HISTORYTABLES_H
+#define VENGINE_SEARCH_HISTORYTABLES_H
 
 #include "core/Move.hpp"
+#include "core/Board.hpp"
 #include "search/SearchConstants.hpp"
 
 namespace VEngine {
@@ -18,6 +20,14 @@ struct HistoryTables {
     int minorCorrHist[2][16384];
     int majorCorrHist[2][16384];
 
+    int& captureEntry(const Board& board, Move move) {
+        const int attacker = board.getPieceAt(move.getFrom());
+        const int victim = move.isEnPassant() ? Pawn : board.getPieceAt(move.getTo());
+        return captureHistory[attacker][victim][move.getTo()];
+    }
+
 };
 
 }
+
+#endif // VENGINE_SEARCH_HISTORYTABLES_H

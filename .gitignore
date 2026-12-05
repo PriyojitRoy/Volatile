@@ -1,5 +1,4 @@
 .claude/
-.cph-ng/
 .venv/
 .vscode/
 build/
@@ -7,5 +6,6 @@ build_base/
 build_base__/
 build_tests/
 build_tuner/
-scripts/__pycache__/
 build_modes/
+scripts/__pycache__/
+tune/optuna_state.db/

@@ -27,6 +27,7 @@ namespace VEngine {
         MovePicker(HistoryTables& tables, Board& board, Move ttMove, int ply, Stack* ss, bool qSearch, bool inCheck);
         Move nextMove();
         int seeScore();
+        bool seeAtLeast(int threshold);
 
     private:
         HistoryTables& tables;
@@ -44,6 +45,7 @@ namespace VEngine {
         int seeScores[256];
         Move lastMove;
         int lastSee = INF;
+        bool nonnegative = false;
         int currentIndex;
         Move badCaptures[256];
         int badSeeScores[256];
@@ -59,4 +61,4 @@ namespace VEngine {
     };
 }
 
-#endif
+#endif // VENGINE_SEARCH_MOVEPICKER_H

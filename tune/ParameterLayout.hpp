@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VOLATILE_PARAMETER_LAYOUT_HPP
+#define VOLATILE_PARAMETER_LAYOUT_HPP
 
 #include "eval/hce/EvaluateConstants.hpp"
 #include "core/Constants.hpp"
@@ -62,3 +63,5 @@ inline void visitParameterLayout(Sink& sink) {
 }
 
 }
+
+#endif // VOLATILE_PARAMETER_LAYOUT_HPP

@@ -1,5 +1,4 @@
 #include "search/MovePicker.hpp"
-#include "search/TT.hpp"
 #include "search/Search.hpp"
 #include "search/See.hpp"
 
@@ -112,7 +111,12 @@ namespace VEngine {
             int score = 0;
             seeScores[i] = INF;
 
-            int victim = board.getPieceAt(m.getTo());
+            if (inCheck && !m.isCapture() && !m.isPromotion()) {
+                scores[i] = tables.history[board.getSideToMove()][m.getFrom()][m.getTo()];
+                continue;
+            }
+
+            int victim = m.isEnPassant() ? Pawn : board.getPieceAt(m.getTo());
             int attacker = board.getPieceAt(m.getFrom());
             int vVal = (victim != None) ? pieceValues[victim] : pieceValues[Pawn];
             int aVal = (attacker != None) ? pieceValues[attacker] : 0;
@@ -125,8 +129,11 @@ namespace VEngine {
                 } else {
                     score = BASE_CAPTURE_SCORE + (vVal * VICTIM_VALUE_MULTIPLIER) - aVal;
                 }
-                if (attacker != None && victim != None) score += tables.captureHistory[attacker][victim][m.getTo()] / std::max(1, CAPTURE_HISTORY_DIVISOR);
             }
+
+            if (m.isCapture())
+                score += tables.captureEntry(board, m) / std::max(1, CAPTURE_HISTORY_DIVISOR);
+
             scores[i] = score;
         }
     }
@@ -177,8 +184,13 @@ namespace VEngine {
         return lastSee;
     }
 
+    bool MovePicker::seeAtLeast(int threshold) {
+        return (nonnegative && threshold <= 0) || seeScore() >= threshold;
+    }
+
     Move MovePicker::nextMove() {
         lastSee = INF;
+        nonnegative = false;
         while (stage != MovePickerStage::DONE) {
             switch (stage) {
                 case MovePickerStage::TT_MOVE:
@@ -208,7 +220,15 @@ namespace VEngine {
 
                         if (inCheck && !qSearch && m.getFlags() < FLAG_CAPTURE_MIN && !m.isPromotion()) continue;
 
+                        if (inCheck && qSearch && !m.isCapture() && !m.isPromotion())
+                            return lastMove = m;
+
                         int exchange = seeScores[currentIndex - 1];
+                        if (exchange == INF && m.isCapture() && !m.isPromotion()
+                            && m.getTo() / 8 != 0 && m.getTo() / 8 != 7) {
+                            nonnegative = true;
+                            return lastMove = m;
+                        }
                         if (exchange == INF) exchange = see(board, m);
                         if (exchange < 0) {
                             badSeeScores[numBadCaptures] = exchange;

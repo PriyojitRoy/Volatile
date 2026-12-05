@@ -21,9 +21,9 @@ namespace VEngine {
         PawnTable(size_t mbSize = 2) {
             size_t numEntries = (mbSize * 1024 * 1024) / sizeof(PawnEntry);
             
-            size_t powerOf2 = 1;
-            while (powerOf2 <= numEntries) powerOf2 *= 2;
-            powerOf2 /= 2;
+            size_t powerOf2 = 1ULL;
+            while (powerOf2 <= numEntries) powerOf2 <<= 1ULL;
+            powerOf2 >>= 1ULL;
 
             table.resize(powerOf2, {0, 0});
             mask = powerOf2 - 1;

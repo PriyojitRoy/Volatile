@@ -1,4 +1,5 @@
 #include "search/Search.hpp"
+#include "search/CorrectionHistory.hpp"
 #include "core/MoveGen.hpp"
 #include "search/TT.hpp"
 #include "core/Bitboard.hpp"
@@ -203,13 +204,6 @@ namespace VEngine {
         lastEvalScore = prevScore;
         return bestMove;
     }
-    void getCorrHistKeys(const Board& board, int& pawnK, int& nonPawnK, int& minorK, int& majorK) {
-        pawnK = board.getPawnKey() & 16383;
-        minorK = board.getMinorKey() & 16383;
-        majorK = board.getMajorKey() & 16383;
-
-        nonPawnK = (board.getMinorKey() ^ board.getMajorKey()) & 16383;
-    }
     int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack* ss, bool isPV) {
 
         if (board.isInsufficientMaterial()) return 0;
@@ -222,7 +216,7 @@ namespace VEngine {
         nodesSearched++;
         tt.prefetch(board.getZorbitKey());
 
-        if (maxNodesLimit > 0 && (uint64_t)nodesSearched >= maxNodesLimit) {
+        if (maxNodesLimit > 0 && nodesSearched >= maxNodesLimit) {
             stopSearch = true;
             return alpha;
         }
@@ -233,7 +227,7 @@ namespace VEngine {
         }
         if (stopSearch) return 0;
 
-        if (ply > 0 && (board.isThreefoldRepetition() || board.getHalfMoveClock() >= 100)) return 0;
+        if (ply > 0 && (board.isSearchRepetition(ply) || board.getHalfMoveClock() >= 100)) return 0;
 
         int mateValue = MATE_SCORE - ply;
         if (alpha < -mateValue) alpha = -mateValue;
@@ -287,25 +281,11 @@ namespace VEngine {
 
         if (depth <= 0) return quiescence(board, alpha, beta, ply, ss);
 
-        int pawnK, nonPawnK, minorK, majorK;
-        getCorrHistKeys(board, pawnK, nonPawnK, minorK, majorK);
-        int stm = board.getSideToMove();
-        int correction = CORR_WEIGHT_PAWN * tables->pawnCorrHist[stm][pawnK] +
-                         CORR_WEIGHT_NONPAWN * tables->nonPawnCorrHist[stm][nonPawnK] +
-                         CORR_WEIGHT_MINOR * tables->minorCorrHist[stm][minorK] +
-                         CORR_WEIGHT_MAJOR * tables->majorCorrHist[stm][majorK];
+        CorrectionHistory correction(*tables, board);
 
-        int lazyRaw = EvalBackend::lazyEvaluate(board);
-        int lazyScore = std::clamp(lazyRaw + correction / CORR_EVAL_DIVISOR, -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
-
-        int staticEval;
-
-        if (lazyScore + LAZY_MARGIN <= alpha || lazyScore - LAZY_MARGIN >= beta) {
-            staticEval = lazyScore;
-        } else {
-            int rawEval = EvalBackend::evaluate(board);
-            staticEval = std::clamp(rawEval + correction / CORR_EVAL_DIVISOR, -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
-        }
+        const int rawEval = EvalBackend::evaluate(board);
+        const int staticEval = std::clamp(rawEval + correction.value(),
+                                          -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
 
         ss->staticEval = staticEval;
 
@@ -342,7 +322,7 @@ namespace VEngine {
 
         if (!excludedSearch && (ss - 1)->currentMove.getData() != 0
             && (board.getOccupancy()[board.getSideToMove()] & ~(board.getPieces(Pawn, Both) | board.getPieces(King, Both)))
-            && depth >= NMP_MIN_DEPTH && !isPV && !inCheck && ply > 0 && !isZugzwangRisk && eval >= beta) {
+            && depth >= std::max(3, NMP_MIN_DEPTH) && !isPV && !inCheck && ply > 0 && !isZugzwangRisk && eval >= beta) {
             GameState nullSt;
             board.makeNullMove(nullSt);
             ss->currentMove = Move();
@@ -351,7 +331,7 @@ namespace VEngine {
             if(!improving) R--;
             if (eval - beta > NMP_BASE_MARGIN + (depth * NMP_DEPTH_MULTIPLIER)) R++;
 
-            int nullScore = -negamax(board, depth - R - 1, -beta, -beta + 1, ply + 1, ss + 1 , false);
+            int nullScore = -negamax(board, std::max(1, depth - R - 1), -beta, -beta + 1, ply + 1, ss + 1 , false);
             board.unmakeNullMove();
             if (stopSearch) return 0;
 
@@ -362,16 +342,30 @@ namespace VEngine {
 
         if (!excludedSearch && depth >= PROBCUT_MIN_DEPTH && !isPV && !inCheck && !isZugzwangRisk && std::abs(beta) < SCORE_MATE_BOUND) {
             int probBeta = beta + PROBCUT_BASE_MARGIN + (depth * PROBCUT_DEPTH_MULTIPLIER);
-            int probDepth = depth - PROBCUT_REDUCTION;
-            int probScore = negamax(board, probDepth, probBeta - 1, probBeta, ply, ss, false);
-            if (stopSearch) return 0;
+            if (depth > PROBCUT_REDUCTION) {
+                MovePicker captures(*tables, board, hashMove, ply, ss, true, false);
+                Move capture;
+                const int stm = board.getSideToMove();
+                const auto pinned = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
+                while ((capture = captures.nextMove()).getData()) {
+                    if (!capture.isCapture() || !board.isLegalFast(capture, pinned, 0)) continue;
+                    if (!captures.seeAtLeast(0)) continue;
 
-            if (probScore >= probBeta) {
-                return probScore;
+                    ss->currentMove = capture;
+                    ss->movedPieceIndex = board.getPieceAt(capture.getFrom());
+                    GameState state;
+                    board.makeMove(capture, state);
+                    int score = -quiescence(board, -probBeta, 1 - probBeta, ply + 1, ss + 1);
+                    if (score >= probBeta && !stopSearch)
+                        score = -negamax(board, depth - PROBCUT_REDUCTION - 1, -probBeta,
+                                         1 - probBeta, ply + 1, ss + 1, false);
+                    board.unmakeMove(capture);
+                    if (stopSearch) return 0;
+                    if (score >= probBeta) return score;
+                }
             }
         }
 
-        bool isSingular = false;
         int seExtension = 0;
 
         bool do_singular_search = !isPV && depth >= SE_MIN_DEPTH
@@ -390,7 +384,6 @@ namespace VEngine {
             ss->excludedMove = Move();
 
             if (seScore < singularBeta) {
-                isSingular = true;
                 seExtension = 1;
                 if (!isPV && seScore < singularBeta - (SE_BASE_MARGIN + depth * SE_DEPTH_MULTIPLIER)) {
                     seExtension = 2;
@@ -406,6 +399,8 @@ namespace VEngine {
         Move bestMove;
         Move quietsSearched[256];
         int quietCount = 0;
+        uint16_t capturesSearched[256];
+        int captureCount = 0;
         Move ttMove;
         int ttScore;
 
@@ -420,7 +415,7 @@ namespace VEngine {
         while ((m = mp.nextMove()).getData() != 0) {
             if (m.getData() == ss->excludedMove.getData()) continue;
             ss->movedPieceIndex = board.getPieceAt(m.getFrom());
-            ss->capturedPieceIndex = board.getPieceAt(m.getTo());
+            ss->capturedPieceIndex = m.isEnPassant() ? Pawn : board.getPieceAt(m.getTo());
 
 
             Move prevM = (ss - 1)->currentMove;
@@ -435,12 +430,11 @@ namespace VEngine {
             }
             bool isHash = (m.getData() == hashMove.getData() && hashMove.getData() != 0);
 
-            int exchange = (!isQuiet && !isHash) ? mp.seeScore() : 0;
-            bool isBadCapture = (!isQuiet && !isHash && exchange < 0);
+            bool isBadCapture = !isQuiet && !isHash && !mp.seeAtLeast(0);
 
             if (legalMoves > 0 && depth <= SEE_PRUNING_MAX_DEPTH && !inCheck && !isPV && !isQuiet) {
                 int seeThreshold = -depth * SEE_PRUNING_MULTIPLIER;
-                if (!isHash && exchange < seeThreshold) continue;
+                if (!isHash && !mp.seeAtLeast(seeThreshold)) continue;
             }
 
             if (!board.isLegalFast(m, pinned, checkers)) continue;
@@ -493,7 +487,7 @@ namespace VEngine {
 
             uint64_t nodesBeforeMove = nodesSearched;
             int extension = inCheck ? 1 : 0;
-            if (isSingular && m.getData() == hashMove.getData()) extension += seExtension;
+            if (seExtension != 0 && m.getData() == hashMove.getData()) extension += seExtension;
             int score;
 
             if (legalMoves == 1) {
@@ -501,7 +495,7 @@ namespace VEngine {
             } else {
                 int reduction = 0;
 
-                if (depth >= LMR_MIN_DEPTH_REDUCT && !inCheck && legalMoves > LMR_MIN_LEGAL_MOVES && (isQuiet || isBadCapture)) {
+                if (depth >= LMR_MIN_DEPTH_REDUCT && !inCheck && !givesCheck && legalMoves > LMR_MIN_LEGAL_MOVES && (isQuiet || isBadCapture)) {
                     int movesToUse = std::min(legalMoves, LMR_MAX_MOVES_CALC);
                     reduction = (int)LMRTable[depth][movesToUse];
 
@@ -525,7 +519,7 @@ namespace VEngine {
                         reduction += LMR_BAD_CAPTURE_REDUCT;
                     }
 
-                    reduction = std::clamp(reduction, 0, depth - 2);
+                    reduction = std::clamp(reduction, 0, (depth - 1) / 2);
                 }
 
                 score = -negamax(board, depth - 1 - reduction + extension, -alpha - 1, -alpha, ply + 1, ss + 1, false);
@@ -581,32 +575,36 @@ namespace VEngine {
 
                                 }
                             }
-                        } else {
-                            if (ss->movedPieceIndex != None && ss->capturedPieceIndex != None) {
-                                updateHistory(tables->captureHistory[ss->movedPieceIndex][ss->capturedPieceIndex][m.getTo()], bonus);
-                            }
                         }
+
+                        int* cutoffCapture = m.isCapture() ? &tables->captureEntry(board, m) : nullptr;
+                        if (cutoffCapture) updateHistory(*cutoffCapture, bonus);
+
+                        for (int idx = 0; idx < captureCount; ++idx) {
+                            int& entry = tables->captureEntry(board, Move(capturesSearched[idx]));
+                            if (&entry != cutoffCapture) updateHistory(entry, -bonus);
+                        }
+
                         break;
                     }
                 }
             }
+
+            if (m.isCapture()) capturesSearched[captureCount++] = m.getData();
         }
 
         if (legalMoves == 0) return excludedSearch ? alpha : (inCheck ? (-MATE_SCORE + ply) : 0);
 
         TTNodeFlag flag = (bestScore >= beta) ? TT_LOWERBOUND : (bestScore > originalAlpha ? TT_EXACT : TT_UPPERBOUND);
 
-        if (!inCheck && legalMoves > 0 && ss->excludedMove.getData() == 0 && bestMove.getFlags() < FLAG_CAPTURE_MIN) {
+        if (!inCheck && legalMoves > 0 && ss->excludedMove.getData() == 0
+            && bestMove.getFlags() < FLAG_CAPTURE_MIN
+            && std::abs(bestScore) < TB_WIN_SCORE - MAX_PLY
+            && std::abs(staticEval) < TB_WIN_SCORE - MAX_PLY) {
             if (!(flag == TT_LOWERBOUND && bestScore <= staticEval) &&
                 !(flag == TT_UPPERBOUND && bestScore >= staticEval)) {
 
-                int diff = std::clamp(bestScore - staticEval, -CORR_CLAMP_LIMIT, CORR_CLAMP_LIMIT);
-                int stm2 = board.getSideToMove();
-
-                tables->pawnCorrHist[stm2][pawnK] += diff - tables->pawnCorrHist[stm2][pawnK] * std::abs(diff) / CORR_HISTORY_DIVISOR;
-                tables->nonPawnCorrHist[stm2][nonPawnK] += diff - tables->nonPawnCorrHist[stm2][nonPawnK] * std::abs(diff) / CORR_HISTORY_DIVISOR;
-                tables->minorCorrHist[stm2][minorK] += diff - tables->minorCorrHist[stm2][minorK] * std::abs(diff) / CORR_HISTORY_DIVISOR;
-                tables->majorCorrHist[stm2][majorK] += diff - tables->majorCorrHist[stm2][majorK] * std::abs(diff) / CORR_HISTORY_DIVISOR;
+                correction.update(bestScore - staticEval, depth);
             }
         }
 

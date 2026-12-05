@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VENGINE_TESTS_REGRESSION_SUPPORT_H
+#define VENGINE_TESTS_REGRESSION_SUPPORT_H
 
 #include "core/GameHistory.hpp"
 #include "core/Board.hpp"
@@ -54,3 +55,5 @@ static int scaling(Board& b, bool fixed = false) {
 void runEvaluationRegressions();
 void runSearchRegressions(int argc, char** argv);
 void runMoveGenerationRegressions();
+
+#endif // VENGINE_TESTS_REGRESSION_SUPPORT_H

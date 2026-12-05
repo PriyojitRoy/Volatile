@@ -30,7 +30,7 @@ namespace VEngine {
     }
 
     int32_t Endgame::fixedBonus(const EvalContext& ctx, int phase) {
-        return evaluateAdvancedEndgameFundamentals(ctx) + (phase < 12 ? evaluateRuleOfSquare(ctx) : 0);
+        return evaluateAdvEndgame(ctx) + (phase < 12 ? evaluateRuleOfSquare(ctx) : 0);
     }
 
     int32_t Endgame::applyEndgameScaling(const EvalContext& ctx, int32_t eg_score, int phase) {
@@ -68,7 +68,7 @@ namespace VEngine {
         return score;
     }
 
-    int32_t Endgame::evaluateAdvancedEndgameFundamentals(const EvalContext& ctx) {
+    int32_t Endgame::evaluateAdvEndgame(const EvalContext& ctx) {
         
         int32_t score = 0;
         

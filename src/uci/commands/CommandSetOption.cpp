@@ -96,9 +96,6 @@ namespace VEngine {
             else if (name == "GREAT_HISTORY_SCORE") {
                 GREAT_HISTORY_SCORE = std::stoi(value);
             }
-            else if (name == "LAZY_MARGIN") {
-                LAZY_MARGIN = std::stoi(value);
-            }
             else if (name == "HISTORY_MAX_BONUS") {
                 HISTORY_MAX_BONUS = std::stoi(value);
             }

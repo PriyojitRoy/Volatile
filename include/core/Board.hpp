@@ -88,6 +88,7 @@ namespace VEngine {
         bool isCheck();
         bool isInsufficientMaterial() const;
         bool isThreefoldRepetition() const;
+        bool isSearchRepetition(int ply) const;
         uint64_t getAllPieces() const {
             return occupancy[Both];
         }

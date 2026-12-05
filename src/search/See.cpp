@@ -33,11 +33,25 @@ namespace VEngine {
             if (!attackers) break;
             int attacker = Pawn;
           
-            while (!(attackers & board.getPieces(attacker, stm))) ++attacker;
-            int sq = Bitboard::getLsb(attackers & board.getPieces(attacker, stm));
-            occ &= ~(1ULL << sq);
-           
-            if (attacker == King && (board.getAttackers(to, occ) & board.getOccupancy()[1 - stm])) break;
+            int sq = -1;
+            const int king = board.getKingSquare(stm);
+            const uint64_t targetBit = 1ULL << to;
+            for (; attacker <= King && sq < 0; ++attacker) {
+                uint64_t candidates = attackers & board.getPieces(attacker, stm);
+                while (candidates) {
+                    const int candidate = Bitboard::getLsb(candidates);
+                    candidates &= candidates - 1;
+                    const uint64_t nextOcc = occ & ~(1ULL << candidate);
+                    const int kingAfter = attacker == King ? to : king;
+                    if (board.getAttackers(kingAfter, nextOcc) & board.getOccupancy()[1 - stm]
+                        & ~targetBit) continue;
+                    sq = candidate;
+                    occ = nextOcc;
+                    break;
+                }
+            }
+            if (sq < 0) break;
+            --attacker;
             ++depth;
             
             gain[depth] = values[occupant] - gain[depth - 1];

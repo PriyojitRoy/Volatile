@@ -170,7 +170,7 @@ int main(int argc, char* argv[]) {
     std::cout << " VEngine SPRT Testing Framework" << std::endl;
     std::cout << "===================================================" << std::endl;
 
-    // 1. Validate the test runner installation
+    // Validate the test runner installation
     if (!checkRunner(config.runnerPath)) {
         std::cerr << "[ERROR] '" << config.runnerPath << "' could not be found or executed." << std::endl;
         std::cerr << "        Please install fastchess or cutechess-cli system-wide," << std::endl;
@@ -178,7 +178,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     
-    // 2. Validate Engine Binaries
+    // Validate Engine Binaries
     if (!fileExists(config.testEnginePath)) {
         std::cerr << "[ERROR] Test engine not found at: " << fs::absolute(config.testEnginePath) << std::endl;
         std::cerr << "        Make sure you compile your new changes into the 'build' folder." << std::endl;
@@ -190,7 +190,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // 3. Validate Opening Book
+    // Validate Opening Book
     if (!fileExists(config.openingBook)) {
         // Try to reconstruct from parts if they exist
         std::string partsCheck = "ls " + config.openingBook + ".part_* > /dev/null 2>&1";
@@ -230,10 +230,8 @@ int main(int argc, char* argv[]) {
     }
 
     std::cout << "[INFO] Running long-time SPRT, then short-time SPRT independently." << std::endl;
-    const bool longOK = runMatch(config, "Long-time", config.longTimeControl,
-                                 sessionDirectory / "long_time.txt");
-    const bool shortOK = runMatch(config, "Short-time", config.shortTimeControl,
-                                  sessionDirectory / "short_time.txt");
+    const bool shortOK = runMatch(config, "Short-time", config.shortTimeControl,sessionDirectory / "short_time.txt");
+    const bool longOK = runMatch(config, "Long-time", config.longTimeControl,sessionDirectory / "long_time.txt");
     std::cout << "[INFO] Both match logs: " << sessionDirectory << std::endl;
     return longOK && shortOK ? 0 : 1;
 }

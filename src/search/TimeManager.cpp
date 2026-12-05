@@ -40,7 +40,7 @@ namespace VEngine {
         double safeTime = timeLeft - pingOverhead;
         double logTimeInSec = std::log10(std::max(1.0, safeTime) / 1000.0);
         
-        double optConstant = std::min(TM_OPT_CONST_A + TM_OPT_CONST_B * logTimeInSec, TM_OPT_MAX);
+        double optConstant = TM_OPT_MAX * std::tanh(std::max(0.0, TM_OPT_CONST_A + TM_OPT_CONST_B * logTimeInSec) / TM_OPT_MAX);
         double maxConstant = std::max(TM_MAX_CONST_A + TM_MAX_CONST_B * logTimeInSec, TM_MAX_MIN);
 
         double plyWeight = TM_PLY_WEIGHT_BASE + TM_PLY_WEIGHT_MULT * std::exp(-std::pow(ply - TM_PLY_WEIGHT_PEAK, 2) / 1100.0);

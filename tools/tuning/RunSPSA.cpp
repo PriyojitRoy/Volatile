@@ -9,7 +9,7 @@ int main(int argc, char* argv[]) {
 
     
     fs::path selfDir    = fs::canonical(argv[0]).parent_path(); // build_tuner/
-    fs::path projectRoot = fs::path(VENGINE_SOURCE_DIR);
+    fs::path projectRoot = fs::weakly_canonical(VENGINE_SOURCE_DIR);
     fs::path masterFolder = projectRoot.parent_path();          // Parent of Volatile
 
     fs::path spsaEngine  = selfDir / "Volatile_SPSA";

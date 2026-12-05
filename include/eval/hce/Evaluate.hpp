@@ -11,11 +11,12 @@ namespace VEngine {
         static int evaluate(const Board& board);
         static int lazyEvaluate(const Board& board);
         
+#ifdef USE_NNUE
         // Compatibility with NNUE interface
         static bool load(const std::string& path);
         static const std::vector<float>& getBiases();
         static void computeLayer(float* input, float* weights, float* biases, float* output, int inSize, int outSize, bool activate);
-
+#endif
     private:
         static void evaluatePawnStructure(const Board& board, int32_t& pawnMGDiff, int32_t& pawnEGDiff);
     };

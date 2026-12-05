@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VENGINE_EVAL_HCE_PIECEFEATURES_H
+#define VENGINE_EVAL_HCE_PIECEFEATURES_H
 
 #include "eval/hce/EvalContext.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
@@ -160,6 +161,8 @@ namespace VEngine {
         for (int c = White; c <= Black; c++) {
             int them = 1 - c;
             uint64_t kingZone = ctx.kingInner[c] | ctx.kingOuter[c];
+            const uint64_t vulnerableRing = ctx.kingInner[c] & ~ctx.pawnAttacks[c];
+            uint64_t pressure = 0;
             int attackUnits = 0;
             int attackers = 0;
             for (int p = Knight; p <= Queen; p++) {
@@ -171,10 +174,12 @@ namespace VEngine {
                     if (pieceAttacks & kingZone) {
                         attackers++;
                         attackUnits += attack_weights[p];
+                        pressure |= pieceAttacks & vulnerableRing;
                     }
                 }
             }
             if (attackers >= 2) {
+                attackUnits += std::min(3, Bitboard::countBits(pressure));
                 const int32_t& penalty = safety_table[std::min(99, attackUnits)];
                 sink(penalty, c, 1);
             }
@@ -435,3 +440,5 @@ namespace VEngine {
     }
 
 }
+
+#endif // VENGINE_EVAL_HCE_PIECEFEATURES_H

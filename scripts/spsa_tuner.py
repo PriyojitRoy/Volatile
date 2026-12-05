@@ -5,6 +5,7 @@ import re
 import time
 import optuna
 import random
+import math
 
 # ==========================================
 # Match Configuration
@@ -62,14 +63,13 @@ def main():
         "QS_BIG_DELTA": {"value": 4774, "min": 400, "max": 8000, "type": "int"},
         "SEE_PRUNING_MAX_DEPTH": {"value": 3, "min": 1, "max": 8, "type": "int"},
         "GREAT_HISTORY_SCORE": {"value": 2280, "min": 800, "max": 8000, "type": "int"},
-        "LAZY_MARGIN": {"value": 1045, "min": 60, "max": 1200, "type": "int"},
         "HISTORY_MAX_BONUS": {"value": 12967, "min": 3276, "max": 32768, "type": "int"},
         "HISTORY_BONUS_MULT": {"value": 2, "min": 1, "max": 5, "type": "int"},
         "HISTORY_BONUS_MAX_DEPTH": {"value": 7, "min": 4, "max": 32, "type": "int"},
-        "HISTORY_AGE_DIVISOR": {"value": 13, "min": 1, "max": 16, "type": "int"},
+        "HISTORY_AGE_DIVISOR": {"value": 2, "min": 1, "max": 16, "type": "int"},
         "LMR_MIN_DEPTH_REDUCT": {"value": 2, "min": 1, "max": 4, "type": "int"},
         "LMR_MIN_LEGAL_MOVES": {"value": 5, "min": 1, "max": 8, "type": "int"},
-        "LMR_HISTORY_DIVISOR": {"value": 10534, "min": 1584, "max": 15842, "type": "int"},
+        "LMR_HISTORY_DIVISOR": {"value": 2500, "min": 1584, "max": 15842, "type": "int"},
         "CORR_WEIGHT_PAWN": {"value": 272, "min": 40, "max": 404, "type": "int"},
         "CORR_WEIGHT_NONPAWN": {"value": 126, "min": 28, "max": 282, "type": "int"},
         "CORR_WEIGHT_MINOR": {"value": 195, "min": 36, "max": 360, "type": "int"},
@@ -136,19 +136,21 @@ def main():
         master_book_lines = bf.readlines()
     print(f"[Python] Loaded {len(master_book_lines)} opening lines.")
 
+    trial_lines = random.Random(1729).sample(master_book_lines, NO_OF_GAMES)
+
     def objective(trial):
-        trial_lines = random.sample(master_book_lines, 100)
+
         trial_book_path = f"trial_book_{os.getpid()}_{trial.number}.epd"
         with open(trial_book_path, "w") as tf:
             tf.writelines(trial_lines)
             
         phases = [
-            {"tc": "20+1", "adjudicate": True},
-            {"tc": "10+0.1", "adjudicate": False}
+            {"tc": "10+0.1", "adjudicate": False, "min_win_rate": 0.44},
+            {"tc": "20+1", "adjudicate": True, "min_win_rate": None}
         ]
-            
-        total_wins, total_losses, total_draws = 0, 0, 0
-        
+
+        phase_win_rates = []
+
         base_cmd = [
             runner_path,
             "-engine", f"cmd={engine_path}", "name=Test",
@@ -160,63 +162,83 @@ def main():
         ]
 
         for name, p in params.items():
+            radius = (p["max"] - p["min"]) * 0.10
             if p["type"] == "int":
-                val = trial.suggest_int(name, p["min"], p["max"])
+                radius = max(1, math.ceil(radius))
+            low = max(p["min"], p["value"] - radius)
+            high = min(p["max"], p["value"] + radius)
+            if p["type"] == "int":
+                val = trial.suggest_int(name, low, high)
             else:
-                val = trial.suggest_float(name, p["min"], p["max"])
+                val = trial.suggest_float(name, low, high)
             base_cmd.insert(2, f"option.{name}={val}")
 
         for phase in phases:
             cmd = base_cmd.copy()
             cmd.extend(["-each", f"tc={phase['tc']}", "option.Hash=16", f"option.SyzygyPath={syzygy_path}"])
             cmd.extend(["-rounds", f"{NO_OF_GAMES}"])
-            
+
             if phase["adjudicate"]:
                 cmd.extend([
                     "-resign", f"movecount={RESIGN_MOVECOUNT}", f"score={RESIGN_SCORE}",
                     "-draw", f"movenumber={DRAW_MOVENUMBER}", f"movecount={DRAW_MOVECOUNT}", f"score={DRAW_SCORE}"
                 ])
-                
+
             with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
                 out_str = ""
                 for line in proc.stdout: # type: ignore
                     out_str += line
                     print(line, end='', flush=True)
-                
+
                 proc.wait()
                 if proc.returncode != 0:
-                    print(f"\n[Python] Fastchess/Cutechess exited with error {proc.returncode}. Pruning trial.")
+                    print(f"\n[Python] Fastchess/Cutechess exited with error {proc.returncode}. Failing trial.")
                     if os.path.exists(trial_book_path):
                         os.remove(trial_book_path)
-                    raise optuna.exceptions.TrialPruned()
-                
+                    trial.set_user_attr("runner_output", out_str[-4000:])
+                    raise RuntimeError(f"Match runner exited with {proc.returncode}")
+
+                wins, losses, draws = 0, 0, 0
                 matches = re.findall(r'(?:Score of Test vs Base:|Wins:.*?)\s*(\d+)\s*-\s*(\d+)\s*-\s*(\d+)', out_str)
                 if matches:
-                    total_wins += int(matches[-1][0])
-                    total_losses += int(matches[-1][1])
-                    total_draws += int(matches[-1][2])
+                    wins = int(matches[-1][0])
+                    losses = int(matches[-1][1])
+                    draws = int(matches[-1][2])
                 else:
                     matches2 = re.findall(r'Wins:\s*(\d+),\s*Losses:\s*(\d+),\s*Draws:\s*(\d+)', out_str)
                     if matches2:
-                        total_wins += int(matches2[-1][0])
-                        total_losses += int(matches2[-1][1])
-                        total_draws += int(matches2[-1][2])
-                        
-        total_games = total_wins + total_losses + total_draws
-        if total_games == 0:
-            if os.path.exists(trial_book_path): os.remove(trial_book_path); raise optuna.exceptions.TrialPruned()
-            
-        win_rate = (total_wins + (total_draws / 2.0)) / total_games
-        
+                        wins = int(matches2[-1][0])
+                        losses = int(matches2[-1][1])
+                        draws = int(matches2[-1][2])
+
+            phase_games = wins + losses + draws
+            if phase_games != NO_OF_GAMES * 2:
+                if os.path.exists(trial_book_path):
+                    os.remove(trial_book_path)
+                trial.set_user_attr("runner_output", out_str[-4000:])
+                raise RuntimeError(f"Incomplete match result: {phase_games} games")
+
+            phase_wr = (wins + (draws / 2.0)) / phase_games
+            phase_win_rates.append(phase_wr)
+            trial.set_user_attr(phase["tc"], {"wins": wins, "losses": losses, "draws": draws})
+            trial.report(phase_wr, len(phase_win_rates))
+
+            if phase["min_win_rate"] is not None and phase_wr < phase["min_win_rate"]:
+                print(f"\n[Python] Phase {phase['tc']} win rate {phase_wr:.4f} < {phase['min_win_rate']:.2f}. Failing trial.")
+                if os.path.exists(trial_book_path):
+                    os.remove(trial_book_path)
+                raise optuna.exceptions.TrialPruned()
+
         # Cleanup temporary trial book
         if os.path.exists(trial_book_path):
             os.remove(trial_book_path)
-            
-        return win_rate
+
+        avg_wr = sum(phase_win_rates) / len(phase_win_rates)
+        return avg_wr
 
     sampler = optuna.samplers.TPESampler(multivariate=True)
     study = optuna.create_study(
-        study_name="volatile_search&time_tuning",
+        study_name="Volatile_search&Tuning",
         storage=db_url,
         load_if_exists=True,
         direction="maximize",

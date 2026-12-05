@@ -123,8 +123,6 @@ namespace VEngine {
         }
 
         //Check for En Passant
-        const uint64_t notAFile = 0xFEFEFEFEFEFEFEFEULL;
-        const uint64_t notHFile = 0x7F7F7F7F7F7F7F7FULL;
         uint64_t epBit = (board.getEnPassantSq() != SqNone) ? (1ULL << board.getEnPassantSq()) : 0ULL;
 
         if (us == White) {

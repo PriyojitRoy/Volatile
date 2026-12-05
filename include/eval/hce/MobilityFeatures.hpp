@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VENGINE_EVAL_HCE_MOBILITYFEATURES_H
+#define VENGINE_EVAL_HCE_MOBILITYFEATURES_H
 
 #include "core/Bitboard.hpp"
 
@@ -44,3 +45,5 @@ inline void visitPieceActivity(int piece, uint64_t attacks, uint64_t mobilityAre
 }
 
 }
+
+#endif // VENGINE_EVAL_HCE_MOBILITYFEATURES_H

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VENGINE_EVAL_HCE_PAWNFEATURES_H
+#define VENGINE_EVAL_HCE_PAWNFEATURES_H
 
 #include "core/Bitboard.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
@@ -54,3 +55,5 @@ inline void visitPawnScores(const uint64_t (&pawns)[2], Sink& sink) {
 }
 
 }
+
+#endif // VENGINE_EVAL_HCE_PAWNFEATURES_H

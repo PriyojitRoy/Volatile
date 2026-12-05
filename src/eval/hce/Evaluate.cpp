@@ -21,10 +21,11 @@ namespace VEngine {
     const int EVAL_HASH_SIZE = 1048576;
     EvalEntry evalTable[EVAL_HASH_SIZE] = {};
 
+#ifdef USE_NNUE
     bool Evaluate::load(const std::string&) { return true; }
     const std::vector<float>& Evaluate::getBiases() { static std::vector<float> v; return v; }
     void Evaluate::computeLayer(float*, float*, float*, float*, int, int, bool) {}
-
+#endif
     // ================================================================
     // Pawn Structure (Cached in PawnTable — pawn-only data)
     // ================================================================
@@ -79,8 +80,8 @@ namespace VEngine {
         if (phase > 24) phase = 24;
         int32_t eg_phase = 24 - phase;
 
-        // Apply endgame scaling — reuses ctx.attacks[] and ctx.pieces[] at zero cost
-        // Endgame helpers use White-relative scores; convert at the boundary
+        // Apply endgame scaling
+        // Endgame helpers use White-relative scores
         eg_score = (stm == White) ? eg_score : -eg_score;
         eg_score = (eg_score + Endgame::fixedBonus(ctx, phase)) * Endgame::scaleFactor(board, phase) / 128;
         eg_score = (stm == White) ? eg_score : -eg_score;

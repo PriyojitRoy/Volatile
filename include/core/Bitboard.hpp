@@ -11,10 +11,6 @@
 
 namespace VEngine {
 
-
-
-
-
     class Bitboard {
     public:
         static uint64_t rookTable[64][4096];
@@ -61,9 +57,9 @@ namespace VEngine {
         static inline uint64_t getKingAttacks(int sq) { return kingTable[sq]; }
         static inline uint64_t getPawnAttacksBB(uint64_t bb, int color){
             if (color == White) {
-                return (((bb << 7) & 0x7F7F7F7F7F7F7F7FULL) | ((bb << 9) & 0xFEFEFEFEFEFEFEFEULL));
+                return (((bb << 7) & notHFile) | ((bb << 9) & notAFile));
             } else {
-                return (((bb >> 7) & 0xFEFEFEFEFEFEFEFEULL) | ((bb >> 9) & 0x7F7F7F7F7F7F7F7FULL));
+                return (((bb >> 7) & notAFile) | ((bb >> 9) & notHFile));
             }
         };
 
@@ -71,7 +67,6 @@ namespace VEngine {
             return getPawnAttacksBB(1ULL << sq, color);
         }
 
-        // Bit manipulation helpers
         static inline void setBit(uint64_t& bb, int sq) { bb |= (1ULL << sq); }
         static inline void popBit(uint64_t& bb, int sq) { bb &= ~(1ULL << sq); }
         static inline bool getBit(uint64_t bb, int sq) { return bb & (1ULL << sq); }

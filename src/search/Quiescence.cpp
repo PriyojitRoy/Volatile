@@ -1,8 +1,8 @@
 #include "search/MovePicker.hpp"
 #include "search/Search.hpp"
-#include "core/MoveGen.hpp"
+#include "search/CorrectionHistory.hpp"
 #include "search/TT.hpp"
-#include "core/Bitboard.hpp"
+
 #ifdef USE_NNUE
 #include "eval/nnue/Network.hpp"
 namespace VEngine { using EvalBackend = Network; }
@@ -16,9 +16,9 @@ namespace VEngine {
 
         if (board.isInsufficientMaterial()) return 0;
         if (ply >= MAX_PLY - 1) return EvalBackend::evaluate(board);
-        if (ply > 0 && (board.isThreefoldRepetition() || board.getHalfMoveClock() >= 100)) return 0;
+        if (ply > 0 && (board.isSearchRepetition(ply) || board.getHalfMoveClock() >= 100)) return 0;
         nodesSearched++;
-        if (maxNodesLimit > 0 && (uint64_t)nodesSearched >= maxNodesLimit)
+        if (maxNodesLimit > 0 && nodesSearched >= maxNodesLimit)
             stopSearch = true;
         if (!isPondering && ((nodesSearched & NODE_POLLING_MASK) == 0)) {
             auto now = std::chrono::high_resolution_clock::now();
@@ -30,39 +30,49 @@ namespace VEngine {
 
         bool inCheck = board.isCheck();
 
+        const int originalAlpha = alpha;
+        const bool cacheable = !ss->excludedMove.getData() && board.getHalfMoveClock() < 90;
+        const auto key = board.getZorbitKey();
+        TTEntry entry{};
+        Move ttMove;
+        Move bestMove;
+        if (cacheable && tt.probe(key, entry)) {
+            ttMove = entry.move;
+            int value = entry.value;
+            if (value > SCORE_MATE_BOUND) value -= ply;
+            if (value < -SCORE_MATE_BOUND) value += ply;
+            if (entry.flag == TT_EXACT || (entry.flag == TT_LOWERBOUND && value >= beta)
+                || (entry.flag == TT_UPPERBOUND && value <= alpha)) return value;
+        }
+
+        auto finish = [&](int value, TTNodeFlag flag) {
+            if (cacheable && !stopSearch && (entry.key != key || entry.depth <= 0)) {
+                int stored = value;
+                if (value > SCORE_MATE_BOUND) stored += ply;
+                if (value < -SCORE_MATE_BOUND) stored -= ply;
+                tt.store(key, bestMove, stored, 0, flag);
+            }
+            return value;
+        };
+
         int standPat = -INF;
         int bestScore = -INF;
 
         if (!inCheck) {
             int rawEval = EvalBackend::evaluate(board);
 
-            int pawnK, nonPawnK, minorK, majorK;
-            getCorrHistKeys(board, pawnK, nonPawnK, minorK, majorK);
-            int stm = board.getSideToMove();
-            int correction = CORR_WEIGHT_PAWN * tables->pawnCorrHist[stm][pawnK] +
-                             CORR_WEIGHT_NONPAWN * tables->nonPawnCorrHist[stm][nonPawnK] +
-                             CORR_WEIGHT_MINOR * tables->minorCorrHist[stm][minorK] +
-                             CORR_WEIGHT_MAJOR * tables->majorCorrHist[stm][majorK];
+            CorrectionHistory correction(*tables, board);
 
-            standPat = std::clamp(rawEval + correction / CORR_EVAL_DIVISOR, -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
+            standPat = std::clamp(rawEval + correction.value(), -SCORE_MATE_BOUND, SCORE_MATE_BOUND);
             bestScore = standPat;
 
-            if (standPat >= beta) return beta;
+            if (standPat >= beta) return finish(standPat, TT_LOWERBOUND);
             if (alpha < standPat) alpha = standPat;
 
             if (standPat < alpha - QS_BIG_DELTA) return alpha;
         }
 
-        tt.prefetch(board.getZorbitKey());
-
-        MoveList moves;
         int legalMoves = 0;
-
-        Move ttMove;
-        TTEntry ttEntry;
-        if (tt.probe(board.getZorbitKey(), ttEntry)) {
-            ttMove = ttEntry.move;
-        }
 
         MovePicker mp(*tables, board, ttMove, ply, ss, true, inCheck);
         Move m;
@@ -72,7 +82,7 @@ namespace VEngine {
         while ((m = mp.nextMove()).getData() != 0) {
             if (m.getData() == ss->excludedMove.getData()) continue;
             if (!inCheck && m.getFlags() < FLAG_CAPTURE_MIN) continue;
-            if (!inCheck && m.getFlags() >= FLAG_CAPTURE_MIN && mp.seeScore() < QS_SEE_THRESHOLD) continue;
+            if (!inCheck && m.getFlags() >= FLAG_CAPTURE_MIN && !mp.seeAtLeast(QS_SEE_THRESHOLD)) continue;
 
             if (!board.isLegalFast(m, pinned, checkers)) continue;
             GameState st;
@@ -87,13 +97,14 @@ namespace VEngine {
 
             if (score > bestScore) {
                 bestScore = score;
-                if (score >= beta) return beta;
+                bestMove = m;
+                if (score >= beta) return finish(score, TT_LOWERBOUND);
                 if (score > alpha) alpha = score;
             }
         }
 
         if (inCheck && legalMoves == 0) return -MATE_SCORE + ply;
 
-        return bestScore;
+        return finish(bestScore, bestScore > originalAlpha ? TT_EXACT : TT_UPPERBOUND);
     }
 }

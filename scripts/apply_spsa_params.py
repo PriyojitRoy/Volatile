@@ -14,7 +14,7 @@ def main():
         sys.exit(1)
 
     print("[INFO] Loading Optuna study database...")
-    study = optuna.load_study(study_name="volatile_search&time_tuning", storage=db_url)
+    study = optuna.load_study(study_name="Volatile_search&Tuning", storage=db_url)
     
     try:
         best_trial = study.best_trial

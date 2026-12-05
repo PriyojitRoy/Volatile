@@ -22,14 +22,12 @@ namespace VEngine {
         int capturedPieceIndex = 0;
     };
 
-void getCorrHistKeys(const Board& board, int& pawnK, int& nonPawnK, int& minorK, int& majorK);
-
 void updateLMRTable();
     struct SearchIteration {
         int depth;
         int score;
         int elapsed;
-        int nodes;
+        uint64_t nodes;
         Move bestMove;
     };
 
@@ -55,7 +53,7 @@ void updateLMRTable();
         int negamax(Board& board, int depth, int alpha, int beta, int ply, Stack* ss, bool isPV);
         int quiescence(Board& board, int alpha, int beta, int ply, Stack* ss);
 
-        int nodesSearched;
+        uint64_t nodesSearched;
         int allocatedTime;
         std::vector<uint64_t> rootMoveNodes = std::vector<uint64_t>(65536, 0);
         uint64_t rootTotalNodes = 0;

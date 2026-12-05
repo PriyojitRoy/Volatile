@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VENGINE_CORE_GAMEHISTORY_H
+#define VENGINE_CORE_GAMEHISTORY_H
 
 #include "core/Board.hpp"
 #include <deque>
@@ -23,3 +24,5 @@ private:
 };
 
 }
+
+#endif // VENGINE_CORE_GAMEHISTORY_H

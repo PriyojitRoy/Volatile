@@ -18,7 +18,7 @@ namespace VEngine {
 
     void TranspositionTable::clear() {
         generation = 0;
-        if (table) {
+        if (table != nullptr) {
            for (size_t i = 0; i < numEntries; i++) {
                table[i] = TTEntry();
             }

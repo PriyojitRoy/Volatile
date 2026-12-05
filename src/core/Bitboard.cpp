@@ -11,25 +11,19 @@ namespace VEngine {
     uint64_t Bitboard::betweenBB[64][64];
 
 
-
-
-
-
-
-
     uint64_t generateKnightAttacks(int sq) {
         uint64_t attacks = 0ULL;
         uint64_t bb = (1ULL << sq);
         
-        if ((bb << 17) & 0xFEFEFEFEFEFEFEFEULL) attacks |= (bb << 17);
-        if ((bb << 15) & 0x7F7F7F7F7F7F7F7FULL) attacks |= (bb << 15);
-        if ((bb << 10) & 0xFCFCFCFCFCFCFCFCULL) attacks |= (bb << 10);
-        if ((bb << 6)  & 0x3F3F3F3F3F3F3F3FULL) attacks |= (bb << 6);
+        if ((bb << 17) & notAFile) attacks |= (bb << 17);
+        if ((bb << 15) & notHFile) attacks |= (bb << 15);
+        if ((bb << 10) & notABFile) attacks |= (bb << 10);
+        if ((bb << 6)  & notGHFile) attacks |= (bb << 6);
         
-        if ((bb >> 17) & 0x7F7F7F7F7F7F7F7FULL) attacks |= (bb >> 17);
-        if ((bb >> 15) & 0xFEFEFEFEFEFEFEFEULL) attacks |= (bb >> 15);
-        if ((bb >> 10) & 0x3F3F3F3F3F3F3F3FULL) attacks |= (bb >> 10);
-        if ((bb >> 6)  & 0xFCFCFCFCFCFCFCFCULL) attacks |= (bb >> 6);
+        if ((bb >> 17) & notHFile) attacks |= (bb >> 17);
+        if ((bb >> 15) & notAFile) attacks |= (bb >> 15);
+        if ((bb >> 10) & notGHFile) attacks |= (bb >> 10);
+        if ((bb >> 6)  & notABFile) attacks |= (bb >> 6);
         
         return attacks;
     }
@@ -40,13 +34,13 @@ namespace VEngine {
 
         if (bb << 8) attacks |= (bb << 8); // North
         if (bb >> 8) attacks |= (bb >> 8); // South
-        if ((bb << 1) & 0xFEFEFEFEFEFEFEFEULL) attacks |= (bb << 1); // East
-        if ((bb >> 1) & 0x7F7F7F7F7F7F7F7FULL) attacks |= (bb >> 1); // West
+        if ((bb << 1) & notAFile) attacks |= (bb << 1); // East
+        if ((bb >> 1) & notHFile) attacks |= (bb >> 1); // West
         
-        if ((bb << 9) & 0xFEFEFEFEFEFEFEFEULL) attacks |= (bb << 9); // NE
-        if ((bb << 7) & 0x7F7F7F7F7F7F7F7FULL) attacks |= (bb << 7); // NW
-        if ((bb >> 7) & 0xFEFEFEFEFEFEFEFEULL) attacks |= (bb >> 7); // SE
-        if ((bb >> 9) & 0x7F7F7F7F7F7F7F7FULL) attacks |= (bb >> 9); // SW
+        if ((bb << 9) & notAFile) attacks |= (bb << 9); // NE
+        if ((bb << 7) & notHFile) attacks |= (bb << 7); // NW
+        if ((bb >> 7) & notAFile) attacks |= (bb >> 7); // SE
+        if ((bb >> 9) & notHFile) attacks |= (bb >> 9); // SW
         
         return attacks;
     }

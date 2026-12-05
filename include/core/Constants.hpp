@@ -76,6 +76,12 @@ namespace VEngine {
     constexpr int CastlingBlackKingSide = 4;
     constexpr int CastlingBlackQueenSide = 8;
 
+    constexpr uint64_t notHFile = 0x7F7F7F7F7F7F7F7FULL;
+    constexpr uint64_t notAFile = 0xFEFEFEFEFEFEFEFEULL;
+    constexpr uint64_t notGHFile = 0x3F3F3F3F3F3F3F3FULL;
+    constexpr uint64_t notABFile = 0xFCFCFCFCFCFCFCFCULL;
+
+
 }
 
 #endif // VENGINE_CONSTANTS_H

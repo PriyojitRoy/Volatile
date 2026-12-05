@@ -5,7 +5,7 @@
 namespace VEngine {
     class Endgame {
     public:
-        static int32_t evaluateAdvancedEndgameFundamentals(const EvalContext& ctx);
+        static int32_t evaluateAdvEndgame(const EvalContext& ctx);
         static int scaleFactor(const Board& board, int phase);
         static int32_t fixedBonus(const EvalContext& ctx, int phase);
         static int32_t applyEndgameScaling(const EvalContext& ctx, int32_t eg_score, int phase);

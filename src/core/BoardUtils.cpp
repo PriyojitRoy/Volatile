@@ -12,17 +12,22 @@ namespace VEngine {
     extern uint64_t ZOBRIST_EP[64];
 
     bool Board::isThreefoldRepetition() const {
-        if (!state->previous) return false;
-        int count = 1;
-        GameState* st = state->previous;
-        int movesLeft = halfMoveClock;
-        
-        while (st && movesLeft > 0) {
-            if (st->zorbitKey == zorbitKey) count++;
-            if (count >= 3) return true;
-            st = st->previous;
-            movesLeft--;
+        return isSearchRepetition(0);
+    }
+
+    bool Board::isSearchRepetition(int ply) const {
+        int matches = 0;
+        const GameState* st = state;
+
+        for (int distance = 1; st && st->previous && distance <= halfMoveClock;
+             ++distance, st = st->previous) {
+            if (st->movedPiece == None) break;
+
+            if ((distance & 1) == 0 && st->zorbitKey == zorbitKey) {
+                if (distance < ply || ++matches >= 2) return true;
+            }
         }
+
         return false;
     }
 
@@ -43,11 +48,11 @@ namespace VEngine {
     bool Board::isSquareAttacked(int sq, int attackerSide, uint64_t occ, uint64_t enemyOcc) const {
         uint64_t pawns = pieces[Pawn] & enemyOcc;
         if (attackerSide == White) {
-            if (((1ULL << sq) >> 7) & 0xFEFEFEFEFEFEFEFEULL & pawns) return true;
-            if (((1ULL << sq) >> 9) & 0x7F7F7F7F7F7F7F7FULL & pawns) return true;
+            if (((1ULL << sq) >> 7) & notAFile & pawns) return true;
+            if (((1ULL << sq) >> 9) & notHFile & pawns) return true;
         } else {
-            if (((1ULL << sq) << 7) & 0x7F7F7F7F7F7F7F7FULL & pawns) return true;
-            if (((1ULL << sq) << 9) & 0xFEFEFEFEFEFEFEFEULL & pawns) return true;
+            if (((1ULL << sq) << 7) & notHFile & pawns) return true;
+            if (((1ULL << sq) << 9) & notAFile & pawns) return true;
         }
 
         if (Bitboard::getKnightAttacks(sq) & pieces[Knight] & enemyOcc) return true;
