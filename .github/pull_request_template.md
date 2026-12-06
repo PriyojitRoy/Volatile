@@ -21,6 +21,7 @@ two "H1 accepted" results. Leave this empty when the bench is unchanged.
 
 ## Checklist
 
-- [ ] Every commit message ends with `Bench: <nodes>` and a `Signed-off-by:` line
+- [ ] Every commit message has `Bench: <nodes>` and ends with a `Signed-off-by:` line
 - [ ] `ctest` passes
-- [ ] STC and LTC SPRTs accepted (only when the bench changed)
+- [ ] Only when the bench changed: STC and LTC SPRTs accepted, with the results here and in the
+      commit message above its `Bench:` line

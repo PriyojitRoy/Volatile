@@ -42,7 +42,7 @@ worker (`shutdown`) before local matches such as `run_sprt`, since both want eve
 
 ## Testing a change
 
-1. Commit the change on its own branch, with its bench in the message, before the sign-off:
+1. Commit the change on its own branch. The message ends with the bench and the sign-off:
 
    ```bash
    make && ./Volatile bench | tail -n 1     # the number before "nodes"
@@ -55,12 +55,53 @@ worker (`shutdown`) before local matches such as `run_sprt`, since both want eve
 2. Push the branch. Workers download the source from GitHub, so only pushed branches can be
    tested; `sprt` uses your `origin` remote, which may be a fork.
 3. `python3 scripts/openbench.py sprt <branch>`.
-4. If it passes, open a pull request and paste the printed block into the **SPRT** section of the
-   template. CI checks it (below). Merge with **Create a merge commit** and put the block and the
-   `Bench:` line in the merge commit's description too. *Rebase and merge* rewrites every commit
-   with new hashes, and *Squash and merge* folds them into one and loses their messages.
+4. If both stages pass, add the printed results to the commit message, above the `Bench:` line,
+   with `git commit --amend`, and `git push --force-with-lease`. Only the message changes.
+5. Open a pull request with the same results in the **SPRT** section of the template; CI checks
+   them (below). The maintainer merges with **Create a merge commit** and puts the `Bench:` line
+   in the merge commit's description. *Rebase and merge* rewrites every commit with new hashes,
+   and *Squash and merge* folds them into one and loses their messages.
 
 A change that keeps the bench, such as a refactor, a speed-up or documentation, needs no SPRT.
+
+### Example: from an idea to a pull request
+
+```bash
+git switch -c lmr-tweak
+# ... edit the code ...
+make && ./Volatile bench | tail -n 1            # say it prints 8312045 nodes ...
+git commit -s -am "search: reduce less in improving positions
+
+- Lower the LMR reduction by one ply for quiet moves in improving positions.
+
+Bench: 8312045"
+git push -u origin lmr-tweak
+python3 scripts/openbench.py sprt lmr-tweak
+```
+
+While a stage runs, one line updates about every 30 seconds:
+
+```text
+[STC #2] games 1240  W 330  L 301  D 609  LLR 1.12 (-2.94, 2.94)  Elo +8.1 +/- 9.4
+```
+
+If STC fails, `sprt` stops and says the change should not be merged. If it passes, LTC starts
+by itself. At the end `sprt` prints the results and stops the server and worker:
+
+```text
+STC 10.0+0.10, bounds [0.00, 5.00]: H1 accepted
+Elo: 6.54 +/- 3.06, Games: 14820, Wins: 3916, Losses: 3637, Draws: 7267
+Ptnml(0-2): [92, 1675, 3640, 1868, 135], LLR: 2.96 (-2.94, 2.94)
+
+LTC 20.0+1.00, bounds [0.00, 5.00]: H1 accepted
+...
+
+Bench: 8312045
+```
+
+Paste the results above the `Bench:` line with `git commit --amend`, run
+`git push --force-with-lease`, and open the pull request with the same results in its
+description.
 
 ## Pull request checks
 

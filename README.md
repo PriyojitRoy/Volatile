@@ -43,7 +43,7 @@ Both sides played on the same machine, with colours reversed for each UHO openin
 
 Volatile deepens its search one ply at a time and reports the principal variation through UCI. A staged move picker tries promising moves early, using the transposition table, exchange evaluation and move histories. The time manager watches how often the best move changes and whether its score is falling. With multiple threads, Lazy SMP workers search the same position and share the transposition table.
 
-The HCE backend is the one used for the results above. The experimental NNUE build shares the same search. Its network loader and forward pass are still placeholders. See the [architecture guide](docs/ARCHITECTURE.md) for the code layout and the [contribution guide](docs/CONTRIBUTION_SCOPE.md) for work that would help.
+The HCE backend is the one used for the results above. The experimental NNUE build shares the same search. Its network loader and forward pass are still placeholders. See the [architecture guide](docs/ARCHITECTURE.md) for the code layout and the [list of open work](docs/CONTRIBUTION_SCOPE.md) for where contributions would help.
 
 ## Regression tests and matches
 
@@ -53,7 +53,7 @@ cmake --build build_tests --parallel
 ctest --test-dir build_tests --output-on-failure
 ```
 
-CTest covers move generation, search and evaluation. Playing-strength comparisons use a separate match runner. The [contributor instructions](docs/AGENTS.md) explain how to prepare paired Release builds and record the result.
+CTest covers move generation, search and evaluation. Playing-strength comparisons use a separate match runner. [CONTRIBUTING.md](CONTRIBUTING.md) walks through building, testing, SPRT testing, tuning and opening a pull request, and the [conventions](docs/AGENTS.md) give the details.
 
 ## Bench and OpenBench
 
