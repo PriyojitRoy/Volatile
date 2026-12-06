@@ -43,7 +43,7 @@ Both sides played on the same machine, with colours reversed for each UHO openin
 
 Volatile deepens its search one ply at a time and reports the principal variation through UCI. A staged move picker tries promising moves early, using the transposition table, exchange evaluation and move histories. The time manager watches how often the best move changes and whether its score is falling. With multiple threads, Lazy SMP workers search the same position and share the transposition table.
 
-The HCE backend is the one used for the results above. The experimental NNUE build shares the same search. Its network loader and forward pass are still placeholders. See the [architecture guide](docs/ARCHITECTURE.md) for the code layout and the [contribution guide](docs/CONTRIBUTION_SCOPE.md) for work that would help.
+The HCE backend is the one used for the results above. The experimental NNUE build shares the same search. Its network loader and forward pass are still placeholders. See the [architecture guide](docs/ARCHITECTURE.md) for the code layout and the [list of open work](docs/CONTRIBUTION_SCOPE.md) for where contributions would help.
 
 ## Regression tests and matches
 
@@ -53,7 +53,7 @@ cmake --build build_tests --parallel
 ctest --test-dir build_tests --output-on-failure
 ```
 
-CTest covers move generation, search and evaluation. Playing-strength comparisons use a separate match runner. The [contributor instructions](docs/AGENTS.md) explain how to prepare paired Release builds and record the result.
+CTest covers move generation, search and evaluation. Playing-strength comparisons use a separate match runner. [CONTRIBUTING.md](CONTRIBUTING.md) walks through building, testing, SPRT testing, tuning and opening a pull request, and the [conventions](docs/AGENTS.md) give the details.
 
 ## Bench and OpenBench
 
@@ -62,7 +62,7 @@ make                 # Release HCE build at ./Volatile, a wrapper around the CMa
 ./Volatile bench     # fixed search of 26 positions; the last line is "<nodes> nodes <nps> nps"
 ```
 
-The bench node count changes exactly when a commit changes how the engine plays, so every commit message records it as `Bench: <nodes>`. Together with the `Makefile` and the engine configuration in [docs/openbench/Volatile.json](docs/openbench/Volatile.json), it lets [OpenBench](https://github.com/AndyGrant/OpenBench) build and test Volatile. [docs/OPENBENCH.md](docs/OPENBENCH.md) explains how to run a server and tune search parameters with SPSA.
+The bench node count changes exactly when a commit changes how the engine plays, so every commit message records it as `Bench: <nodes>`. Together with the `Makefile` and the engine configuration in [docs/openbench/Volatile.json](docs/openbench/Volatile.json), it lets [OpenBench](https://github.com/AndyGrant/OpenBench) build and test Volatile. `python3 scripts/openbench.py sprt <branch>` runs the STC and LTC tests of a pushed branch on a private OpenBench instance; [docs/OPENBENCH.md](docs/OPENBENCH.md) explains the setup, the pull request checks and SPSA tuning.
 
 ## Tuning and training data
 

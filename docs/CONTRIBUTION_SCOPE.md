@@ -12,4 +12,4 @@ If you’re new to Volatile, start with a position you can explain. A FEN, the m
 | Testing infrastructure | Existing regressions cover search, move generation, evaluation and Texel traces. Tablebase edge cases, multi-thread correctness and distributed match testing are useful places to extend coverage. |
 | Books and data | Include the origin, permitted uses and collection method with contributed openings or training positions. Keep held-out games separate from fitting data. |
 
-The [contributor instructions](AGENTS.md) cover build checks, match testing and commit format.
+[CONTRIBUTING.md](../CONTRIBUTING.md) explains how to build, test and submit a change, and the [conventions](AGENTS.md) give the details of code style, testing and commit format.

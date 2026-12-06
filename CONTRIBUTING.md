@@ -1,0 +1,241 @@
+# Contributing to Volatile
+
+Thanks for helping. This guide walks through everything a change needs, from the first build to
+a merged pull request. For testing playing strength, [docs/OPENBENCH.md](docs/OPENBENCH.md) is
+the detailed reference; this page tells you when and how to use it.
+
+Before working on something large, open an issue or a discussion so we can agree on the
+approach. [docs/CONTRIBUTION_SCOPE.md](docs/CONTRIBUTION_SCOPE.md) lists work that would help.
+
+## The short version
+
+1. Fork and clone the repository, and create a branch for your change.
+2. Build the engine in Release mode and run the tests.
+3. Commit with the `Bench:` line from `./Volatile bench` and a sign-off, and push the branch.
+4. If the bench differs from `main`'s, your change affects how the engine plays: run the STC and
+   LTC SPRTs, and add the results to the commit message.
+5. Open a pull request with the results in its description. The template and CI tell you if
+   anything is missing.
+
+The sections below explain each step.
+
+## 1. Get the code and the tools
+
+You need Linux (WSL works), `git`, CMake 3.13 or newer, `make`, a C++17 compiler (`g++` or
+`clang++`) and `python3` with `venv`. The Texel tuner needs a C++20 compiler.
+
+```sh
+git clone https://github.com/<you>/Volatile
+cd Volatile
+./setup.sh        # optional: checks the tools and creates .venv for the Python utilities
+```
+
+The clone is large (about 1.5 GB), because it includes the 3-4-5 piece Syzygy tablebases
+(`syzgy345/`), opening books (`uho/`) and data files used for testing.
+
+## 2. Build
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF
+cmake --build build --parallel
+```
+
+The engine is `build/Volatile`. `make` in the repository root does the same and copies it to
+`./Volatile`.
+
+- **Always build Release.** CMake remembers the build type per directory, and a Debug engine is
+  several times slower. The configure step prints a warning when a directory is set to Debug.
+- **`-DNATIVE_ARCH=OFF`** builds an engine that runs on any x86-64 CPU, for sharing binaries. The
+  default uses every instruction your CPU has.
+- **`-DUSE_NNUE=ON`** builds the experimental NNUE version. Its network loader and forward pass
+  are placeholders, so it is only for development; the handcrafted evaluation (HCE) is the
+  real engine.
+
+## 3. Run it
+
+Volatile speaks UCI, so any chess GUI (Cute Chess, Arena, En Croissant, ...) can load
+`build/Volatile`. To try it in the terminal, start it and type:
+
+```text
+uci
+isready
+position startpos moves e2e4 e7e5
+go depth 12
+quit
+```
+
+The `uci` reply lists the options: `Threads`, `Hash` (MiB), `SyzygyPath`, `BookPath` (Polyglot)
+and `Move Overhead`.
+
+## 4. Test
+
+```sh
+cmake -S . -B build_tests -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TESTING=ON
+cmake --build build_tests --parallel
+ctest --test-dir build_tests --output-on-failure
+```
+
+The regression tests cover move generation, search and evaluation. When you change engine code,
+also check that the NNUE build still compiles and passes, in its own directory:
+
+```sh
+cmake -S . -B build_nnue_tests -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=ON -DBUILD_TESTING=ON
+cmake --build build_nnue_tests --parallel && ctest --test-dir build_nnue_tests
+```
+
+## 5. Bench
+
+```sh
+./build/Volatile bench
+```
+
+`bench` searches 26 fixed positions to a fixed depth and ends with `<nodes> nodes <nps> nps`. The
+node count is a fingerprint of how the engine plays:
+
+- **Same number as `main`:** play is unchanged (a refactor, a speed-up, documentation). No SPRT
+  is needed.
+- **Different number:** the engine plays differently, and the change must prove itself in an
+  SPRT before it is merged.
+
+Every commit message ends with this number as `Bench: <nodes>` (see step 8). It is the same on
+every x86-64 CPU, so CI recomputes it and compares.
+
+## 6. Measure strength with an SPRT
+
+An SPRT plays games between your version and `main` until it is statistically sure whether your
+change gains Elo (*H1 accepted*) or not (*H0 accepted*). Volatile runs two stages: STC at 10+0.1,
+then LTC at 20+1, both with bounds `[0, 5]`. Only a change that passes both is merged. A change
+that only has to not lose, such as a simplification, uses the non-regression bounds `[-5, 0]`.
+
+**On OpenBench (recommended).** Push your branch, then:
+
+```sh
+python3 scripts/openbench.py setup            # once
+python3 scripts/openbench.py sprt <branch>    # STC, then LTC; prints the results
+```
+
+`setup` installs a private OpenBench server beside the repository and creates your account.
+`sprt` starts everything, runs both stages, waits, and prints a block to paste into your pull
+request. It takes from under an hour to several hours, depending on how close the result is.
+`--non-regression` uses the `[-5, 0]` bounds. [docs/OPENBENCH.md](docs/OPENBENCH.md) explains the
+other commands, the settings and what to do when something goes wrong.
+
+**Locally, without OpenBench.** `tests/RunSPRT.cpp` plays both stages with fastchess:
+
+1. Build fastchess so that it sits at `../fastchess/fastchess`, next to this repository.
+2. Build the unmodified `main` into `build_base/` and your change into `build/`, both Release,
+   with the same compiler and options.
+3. Build `build_tests/` as in step 4, then run `./build_tests/run_sprt` from the repository root.
+4. Read the verdict at the end of each log in `build_tests/sprt_results/`.
+
+Either way, stop other heavy work while it runs. The OpenBench worker uses all but two CPU
+threads and `run_sprt` plays 10 games at once; games that compete for a core lose time and add
+noise.
+
+## 7. Tuning
+
+**Evaluation weights (Texel).** The HCE weights are fitted to labelled positions with
+[Gediminas Masaitis's texel-tuner](https://github.com/GediminasMasaitis/texel-tuner):
+
+1. Clone texel-tuner next to this repository (`../texel-tuner`), or set its path in
+   `tune/config.h`.
+2. Put the Ethereal training positions (`Ethereal_10M_part*.epd`, `quiet-labeled.epd`) in
+   `uho/Texel-tuning/`, then run `python3 scripts/generate_tuning_data.py`, which writes the
+   `tune/tuning_dataset_*.epd` chunks. The data is not in git because of its size.
+3. `python3 scripts/extract_params.py` writes the current weights to `tune/input_params.yml`.
+4. Build and run the tuner. With no arguments it reads every `.epd` file in `tune/`:
+
+   ```sh
+   cmake -S . -B build_tuner -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TUNING=ON
+   cmake --build build_tuner --parallel
+   ./build_tuner/run_texel_tuner
+   ```
+
+   It writes `tune/output_params.yml`. `--validate heldout.epd <K>` scores the compiled weights
+   on positions the tuner has not seen.
+5. `python3 scripts/apply_params.py` writes the tuned weights into
+   `src/eval/hce/EvaluateConstants.cpp`. Rebuild, bench, and SPRT the result like any change.
+
+The Python scripts need the packages in `requirements.txt` (`./setup.sh` installs them).
+
+**Search and time parameters (SPSA)** are tuned on OpenBench; see the SPSA section of
+[docs/OPENBENCH.md](docs/OPENBENCH.md).
+
+**Self-play data.** `./build/Volatile datagen <openings.epd> <output.bin> <games>` plays games
+and records positions, for future training data.
+
+## 8. Commit
+
+Keep one task per commit. A commit message has a short subject with a type or scope, a blank
+line and bullets that explain what changed and why. It ends with, in this order: the SPRT
+results (only when the bench changed), `Bench: <nodes>`, any `Closes #<issue>` lines, and your
+sign-off:
+
+```text
+search: reduce late quiet moves less when the position is improving
+
+- Lower the LMR reduction by one ply for quiet moves in improving
+  positions, which were pruned too eagerly at high depth.
+
+STC 10.0+0.10, bounds [0.00, 5.00]: H1 accepted
+Elo: 4.52 +/- 2.61, Games: 21000, Wins: 5242, Losses: 4969, Draws: 10789
+Ptnml(0-2): [180, 2381, 5106, 2652, 181], LLR: 2.95 (-2.94, 2.94)
+
+LTC 20.0+1.00, bounds [0.00, 5.00]: H1 accepted
+...
+
+Bench: 1234567
+
+Closes #12
+Signed-off-by: Your Name <you@example.com>
+```
+
+- Paste the SPRT results exactly as `sprt` printed them, or the two final result blocks of
+  `run_sprt`. Leave them out when the bench did not change.
+- OpenBench tests a pushed commit, so the results come after it: once both stages pass, add them
+  with `git commit --amend`, then `git push --force-with-lease`. Only the message changes; the
+  code and the bench stay the same. A local `run_sprt` tests your build before you commit, so
+  you can include its results right away.
+- `Closes #<issue>` closes the issue when the change reaches `main`.
+- `git commit -s` adds the `Signed-off-by` line from your git name and email.
+
+## 9. Open a pull request
+
+Push the branch to your fork and open a pull request against `main`. The template asks for:
+
+- **What it changes** and which issue it closes.
+- **Bench:** the number from step 5.
+- **SPRT:** the same results as in the commit message, when the bench changed.
+
+CI then builds the engine, runs the tests and checks that every commit has a `Bench:` line and
+that it matches the code. If the bench differs from `main`'s, it also requires two accepted SPRT
+results in the description. Editing the description reruns the check.
+
+A maintainer reviews the change and merges it with **Create a merge commit**, putting
+`Bench: <nodes>` in the merge commit's description so that `main`'s newest commit always records
+its bench. A merge commit keeps your commits and their messages as they are; *Rebase and merge*
+would rewrite them with new hashes and *Squash and merge* would fold them into one.
+
+## Code style
+
+- Follow the formatting of the surrounding code and keep unrelated edits out of the change.
+- Keep files under about 700 lines; when splitting, give each file one clear responsibility.
+- Register new source files in the nearest `CMakeLists.txt`.
+- Comment the non-obvious: design decisions, trade-offs and pitfalls, not what a line already
+  says.
+
+[docs/AGENTS.md](docs/AGENTS.md) has the full conventions, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains where each part of the engine lives.
+
+## Where to look
+
+| Document | For |
+|---|---|
+| [README.md](README.md) | What Volatile is, its strength, and the quickest way to build and play |
+| [docs/OPENBENCH.md](docs/OPENBENCH.md) | SPRT testing and SPSA tuning on OpenBench |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is organised |
+| [docs/CONTRIBUTION_SCOPE.md](docs/CONTRIBUTION_SCOPE.md) | Open work and ideas |
+| [docs/AGENTS.md](docs/AGENTS.md) | Detailed code and commit conventions |
+
+By contributing, you agree that your work is released under the project's
+[MIT License](LICENSE).
