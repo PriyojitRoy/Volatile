@@ -24,15 +24,16 @@ Running it again is safe; it reuses what exists and checks your password.
 from the branches' commit messages, runs the STC test (10+0.1) and, if it passes, the LTC test
 (20+1). It shows the progress while it waits and prints the results in the form pull requests and
 commit messages use, then stops the server and worker again. Its exit code is 0 only when both
-stages passed. Ctrl+C stops watching but leaves the test running; `watch <id>` picks it up again.
+stages passed. Ctrl+C stops watching but leaves the test running; `watch <id>` picks it up again,
+and `sprt <branch> --stc <id>` continues the whole run from that STC test, including LTC.
 
 | Command | Does |
 |---|---|
-| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds in both stages, for changes that only must not lose; `--ltc-non-regression` or `--stc-non-regression` uses them in one stage only (see CONTRIBUTING.md, step 6); `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
+| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds in both stages, for changes that only must not lose; `--ltc-non-regression` or `--stc-non-regression` uses them in one stage only (see CONTRIBUTING.md, step 6); `--stc <id>` reuses an STC test that already ran or is running instead of starting a new one; `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
 | `status [id]` | Lists recent tests with their state, games and LLR, or shows one test. |
 | `watch <id>` | Waits for a test to finish and prints its result. |
 | `stop <id>`, `resume <id>`, `delete <id>` | Pause, continue or remove a test. |
-| `test <branch> [--ltc]` | Creates a single test without waiting. `--dry-run` shows it without creating it. |
+| `test <branch> [--ltc]` | Creates a single test without waiting. `--non-regression` uses the `[-5, 0]` bounds; `--dry-run` shows the test without creating it. |
 | `start`, `shutdown` | Start or stop the server and worker in the background. Logs go to `../OpenBench/logs/`. |
 | `server`, `worker` | Run one of them in the current terminal instead. |
 | `import` | Reloads `docs/openbench/Volatile.json` into the server after it changes. |

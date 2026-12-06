@@ -266,8 +266,7 @@ def find_processes(conf):
 
 def server_up(conf):
     try:
-        urllib.request.urlopen(conf['server'], timeout=5)
-        return True
+        return bool(urllib.request.urlopen(conf['server'], timeout=5))
     except OSError:
         return False
 
@@ -348,13 +347,8 @@ def pid_alive(pid):
         return False
 
 
-def is_local(address):
-    host = address.rsplit(':', 1)[0].strip('[]')
-    return host in ('127.0.0.1', 'localhost', '::1')
-
-
 def warn_if_public(address):
-    if not is_local(address):
+    if address.rsplit(':', 1)[0].strip('[]') not in ('127.0.0.1', 'localhost', '::1'):
         print('WARNING: %s can be reached from other machines. OpenBench runs in debug mode with a\n'
               'public secret key, and logins travel unencrypted over HTTP. Only do this on a\n'
               'network you trust, and never on public Wi-Fi.' % address)
@@ -541,7 +535,7 @@ def wait_for(conf, test_id, stage):
 
 def cmd_test(args):
     conf = load_conf() if args.dry_run else ready_conf()
-    presets = ['LTC' if args.ltc else args.preset]
+    presets = ['LTC' if args.ltc else args.preset] + (['Non-regression'] if args.non_regression else [])
     data = test_payload(conf, args.branch, args.base, args.repo, presets)
     print(describe(data, presets[0]))
     if args.dry_run:
@@ -561,9 +555,15 @@ def cmd_sprt(args):
 
     results = []
     for stage, presets in stages:
-        data = test_payload(conf, args.branch, args.base, args.repo, presets)
-        print(describe(data, stage))
-        test_id = create_test(conf, data)
+        if stage == 'STC' and args.stc:   # continue from an STC test that already exists
+            test_id, found = args.stc, get_test(conf, args.stc)
+            if found['dev'] != args.branch or not found['tc'].startswith('10.0+0.1'):
+                fail('test %d is %s at %s, not an STC test of %s' % (test_id, found['dev'], found['tc'], args.branch))
+            print('STC: continuing test %d' % test_id)
+        else:
+            data = test_payload(conf, args.branch, args.base, args.repo, presets)
+            print(describe(data, stage))
+            test_id = create_test(conf, data)
         t = wait_for(conf, test_id, stage)
         results.append((t, stage))
         print(result_block(t, stage), '\n')
@@ -584,8 +584,7 @@ def cmd_sprt(args):
 
 
 def cmd_watch(args):
-    conf = ready_conf()
-    t = wait_for(conf, args.id, 'test')
+    t = wait_for(ready_conf(), args.id, 'test')
     print(result_block(t, 'Test %d' % args.id))
 
 
@@ -655,10 +654,13 @@ def main():
                        help='use the [-5, 0] bounds in the %s stage only' % stage.upper())
     p.add_argument('--keep-running', action='store_true',
                    help='leave the server and worker running afterwards')
+    p.add_argument('--stc', type=int, metavar='ID',
+                   help='continue from STC test ID instead of starting one, e.g. after Ctrl+C')
 
     p = sub.add_parser('test', help='create one SPRT test')
     branch_args(p)
     p.add_argument('--ltc', action='store_true', help='use the LTC preset (20+1)')
+    p.add_argument('--non-regression', action='store_true', help='use the [-5, 0] bounds')
     p.add_argument('--preset', default='STC', help='preset from Volatile.json (default STC)')
     p.add_argument('--dry-run', action='store_true', help='print the request without sending it')
 
