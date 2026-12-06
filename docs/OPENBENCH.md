@@ -20,6 +20,11 @@ saves your settings in `~/.config/volatile/openbench.conf`, readable only by you
 address, your account, worker threads (all cores but two) and the tablebases (`syzgy345`).
 Running it again is safe; it reuses what exists and checks your password.
 
+The worker plays one game per thread. To use fewer or more threads, change `threads = <n>` in
+that file, then run `shutdown` and `start`; a running test continues with the new number. Leave
+at least one or two threads free, because games that compete for a core lose time on the clock
+and add noise. `worker -T <n>` overrides the setting for a worker run in the terminal.
+
 `sprt` does the rest. It starts the server and a worker in the background, reads both benches
 from the branches' commit messages, runs the STC test (10+0.1) and, if it passes, the LTC test
 (20+1). It shows the progress while it waits and prints the results in the form pull requests and
