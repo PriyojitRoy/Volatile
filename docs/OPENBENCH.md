@@ -183,6 +183,8 @@ then `setup` again to save the new one.
   time control by the ratio, so a worker half as fast gets twice the time.
 - **Build:** workers run `make -j EXE=<name> [CXX=<compiler>]` in the repository root. The
   `Makefile` wraps the CMake Release build (Linux, `g++`, POPCNT; BMI2 when the CPU has it).
+  Workers download each tested commit as a zip from GitHub; `.gitattributes` leaves the
+  tablebases, books and data out of it, so the download is about 1 MB instead of 1.2 GB.
 
 After changing `Volatile.json`, load it into the server with `python3 scripts/openbench.py import`.
 

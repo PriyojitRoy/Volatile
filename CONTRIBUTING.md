@@ -32,7 +32,9 @@ cd Volatile
 ```
 
 The clone is large (about 1.5 GB), because it includes the 3-4-5 piece Syzygy tablebases
-(`syzgy345/`), opening books (`uho/`) and data files used for testing.
+(`syzgy345/`), opening books (`uho/`) and data files used for testing. Use `git clone`: GitHub's
+*Download ZIP* leaves these three folders out (see `.gitattributes`), which keeps the downloads
+OpenBench workers build from at about 1 MB.
 
 ## 2. Build
 
