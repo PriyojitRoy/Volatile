@@ -14,7 +14,7 @@ Build and check both evaluation backends when changing engine code. Use distinct
 
 Search and evaluation changes also require an accepted sequential probability ratio test (SPRT) before committing. Build the unmodified main-branch baseline into `build_base/` and the candidate into `build/`. Give both builds the same compiler, Release flags, evaluator and hardware settings. Record both revisions.
 
-Configure and build `build_tests/` with `BUILD_TESTING=ON`. Check the runner, opening book and tablebase paths in [RunSPRT.cpp](../tests/RunSPRT.cpp) for your machine. Run `./build_tests/run_sprt` from the repository root when ready to start the matches. The runner plays at 10+0.1 and 20+1 and writes separate logs. Read the SPRT verdict in each log.
+Configure and build `build_tests/` with `BUILD_TESTING=ON`. Check the runner, opening book and tablebase paths in [RunSPRT.cpp](../tests/RunSPRT.cpp) for your machine. Run `./build_tests/run_sprt` from the repository root when ready to start the matches. The runner plays at 10+0.1 and 20+1 and writes separate logs. Read the SPRT verdict in each log. The same two stages can run on OpenBench instead: `python3 scripts/openbench.py sprt <branch>` runs both and prints the results, as described in [OPENBENCH.md](OPENBENCH.md). A pull request whose bench differs from `main` must include both accepted results in its description; CI checks this and the `Bench:` lines.
 
 ## Commit format
 

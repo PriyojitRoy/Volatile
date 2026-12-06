@@ -1,0 +1,52 @@
+# Builds and tests every pull request and every push to main, checks that the
+# recorded bench matches the code, and requires accepted SPRT results in the pull
+# request description when the bench, and so the engine's play, changes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # "edited" re-runs the check after SPRT results are added to the description.
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Build, test and bench
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Bench the pull request's own commit, not GitHub's trial merge, so the
+          # number is the one its commit message records.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Full history for the Bench lines, without the file contents of old
+          # commits, and without the tablebases, opening books and data (~1.5 GB),
+          # which neither the build nor the tests use.
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/syzgy345/
+            !/uho/
+            !/data/
+
+      # Portable flags: the bench must match on every x86-64 CPU, so CI must not
+      # depend on the runner's instruction set.
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TESTING=ON -DNATIVE_ARCH=OFF
+          cmake --build build --parallel
+
+      - name: Regression tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Bench and SPRT results
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/check_bench.py --binary build/Volatile ${BASE_SHA:+--base "$BASE_SHA"}
