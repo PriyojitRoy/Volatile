@@ -56,6 +56,7 @@ option(ENABLE_SANITIZERS "Enable address and undefined behavior sanitizers" OFF)
 option(USE_NNUE "Build with NNUE evaluation instead of HCE" OFF)
 option(BUILD_TESTING "Build regression tests and match tools" OFF)
 option(BUILD_TUNING "Build HCE tuning tools" OFF)
+option(SPSA_TUNING "Expose search and time parameters as UCI options for SPSA tuning" OFF)
 
 if(BUILD_TUNING AND USE_NNUE)
     message(FATAL_ERROR "HCE tuning tools require USE_NNUE=OFF")
@@ -86,6 +87,9 @@ target_link_libraries(EngineLib PUBLIC VolatileCompileOptions)
 
 if(USE_NNUE)
     target_compile_definitions(EngineLib PUBLIC USE_NNUE)
+endif()
+if(SPSA_TUNING)
+    target_compile_definitions(EngineLib PUBLIC SPSA_TUNING)
 endif()
 
 add_library(ApplicationLib STATIC)

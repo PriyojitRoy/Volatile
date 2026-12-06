@@ -50,13 +50,7 @@ namespace VEngine {
 
     class Datagen {
     public:
-        struct TunableParams {
-            double c1;
-            double c2;
-        };
-
         static void generateData(int gamesToPlay, const std::string& epdFile, const std::string& outputFile);
-        static void runSPSATuner(const std::string& epdFile);
 
     private:
         static std::vector<std::string> loadEPD(const std::string& filename);
@@ -64,9 +58,6 @@ namespace VEngine {
         static uint8_t getPieceAtSquare(const Board& board, int sq);
         static PackedEntry compressPosition(const TrainingEntry& entry);
         static void writeToBinaryFile(const std::vector<TrainingEntry>& gamePositions, const std::string& outputFile);
-
-        static void applyParams(const TunableParams& p);
-        static double playMatch(const Board& board, const TunableParams& whiteParams, const TunableParams& blackParams);
     };
 }
 

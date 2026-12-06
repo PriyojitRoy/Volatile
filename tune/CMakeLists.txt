@@ -76,20 +76,6 @@ volatile_add_executable(run_texel_tuner
         Threads::Threads
 )
 
-get_filename_component(VOLATILE_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-volatile_add_executable(run_spsa_tuner
-    SOURCES "${VOLATILE_SOURCE_ROOT}/tools/tuning/RunSPSA.cpp"
-    DEFS    VENGINE_SOURCE_DIR="${VOLATILE_SOURCE_ROOT}"
-)
-
-# Enable SPSA_TUNING across EngineLib for the tunable UCI engine build
-target_compile_definitions(EngineLib PUBLIC SPSA_TUNING)
-
-volatile_add_executable(Volatile_SPSA
-    SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../src/main.cpp"
-    LIBS    ApplicationLib
-)
-
 volatile_add_executable(run_tuning_trace_tests
     SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../tests/eval/RunTuningTrace.cpp"
     LIBS    TexelAdapterLib

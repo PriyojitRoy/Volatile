@@ -24,4 +24,3 @@
 
 chess>=1.11.0
 PyYAML>=6.0
-optuna>=4.9.0

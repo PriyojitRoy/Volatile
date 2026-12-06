@@ -7,5 +7,11 @@ build_base__/
 build_tests/
 build_tuner/
 build_modes/
+build_make/
 scripts/__pycache__/
-tune/optuna_state.db/
+/Volatile
+
+# Training data and the endgame book are too large for GitHub (100 MB file limit); keep them local.
+uho/Texel-tuning/
+uho/endgames/
+tune/tuning_dataset_*.epd

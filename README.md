@@ -55,6 +55,15 @@ ctest --test-dir build_tests --output-on-failure
 
 CTest covers move generation, search and evaluation. Playing-strength comparisons use a separate match runner. The [contributor instructions](docs/AGENTS.md) explain how to prepare paired Release builds and record the result.
 
+## Bench and OpenBench
+
+```sh
+make                 # Release HCE build at ./Volatile, a wrapper around the CMake build
+./Volatile bench     # fixed search of 26 positions; the last line is "<nodes> nodes <nps> nps"
+```
+
+The bench node count changes exactly when a commit changes how the engine plays, so every commit message records it as `Bench: <nodes>`. Together with the `Makefile` and the engine configuration in [docs/openbench/Volatile.json](docs/openbench/Volatile.json), it lets [OpenBench](https://github.com/AndyGrant/OpenBench) build and test Volatile. [docs/OPENBENCH.md](docs/OPENBENCH.md) explains how to run a server and tune search parameters with SPSA.
+
 ## Tuning and training data
 
 The HCE tuner fits evaluation weights to labelled positions. Set the external Texel tuner checkout in [tune/config.h](tune/config.h), then configure with a C++20-capable compiler:
@@ -64,7 +73,7 @@ cmake -S . -B build_tuner -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TUNI
 cmake --build build_tuner --parallel
 ```
 
-`run_texel_tuner` takes training EPD files as arguments. Its `--validate heldout.epd fitted_K` mode scores compiled weights against a separate dataset. Search and time-management tuning uses self-play and Optuna’s multivariate TPE sampler. The launcher and scripts retain the historical SPSA name. The saved study lives in `tune/optuna_state.db`. Keep a record of the baseline binary and parameter set when comparing trials across engine revisions.
+`run_texel_tuner` takes training EPD files as arguments. Its `--validate heldout.epd fitted_K` mode scores compiled weights against a separate dataset. The training data is not in the repository because of its size. Put the Ethereal training positions (`Ethereal_10M_part*.epd` and `quiet-labeled.epd`) in `uho/Texel-tuning/`, then run `python3 scripts/generate_tuning_data.py` to write the `tune/tuning_dataset_*.epd` chunks listed in [tune/sources.csv](tune/sources.csv). Search and time-management parameters are tuned with SPSA on OpenBench, as described in [docs/OPENBENCH.md](docs/OPENBENCH.md).
 
 For self-play data generation, the engine accepts `Volatile datagen <openings.epd> <output.bin> <games>`. The Python utilities use [requirements.txt](requirements.txt) and [requirements-sys.txt](requirements-sys.txt). The repository also provides [setup.sh](setup.sh) and [setup.bat](setup.bat) for setting up the development environment.
 

@@ -34,6 +34,7 @@
 #include "core/MoveGen.hpp"
 #include "core/Move.hpp"
 #include "uci/Logo.hpp"
+#include "tools/Bench.hpp"
 #include "uci/commands/Commands.hpp"
 #include <iostream>
 #include <cstdlib>
@@ -228,8 +229,8 @@ namespace VEngine {
             "bench [depth]",
             "Search the fixed bench positions and print the total node count and speed",
             [](std::istringstream& ss) {
-                int depth = Bench::DEFAULT_DEPTH;
-                ss >> depth;
+                int depth;
+                if (!(ss >> depth) || depth < 1) depth = Bench::DEFAULT_DEPTH;
                 Bench::run(depth, std::cout);
             }
         };

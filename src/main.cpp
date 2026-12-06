@@ -26,12 +26,15 @@
 
 #include "uci/UCIHandler.hpp"
 #include "core/Board.hpp"
+#include "core/Bitboard.hpp"
 #include "search/TT.hpp"
 #include "search/OpeningBook.hpp"
 #include "tools/Bench.hpp"
 #include "tools/Datagen.hpp"
 
 int main(int argc, char* argv[]) {
+    // The command-line tools below run without UCIHandler, which would otherwise do this.
+    VEngine::Bitboard::init();
     VEngine::Board board;
     board.initZobrist();
 
@@ -60,22 +63,6 @@ int main(int argc, char* argv[]) {
             std::cout << "Number of Games : " << numGames << std::endl;
 
             VEngine::Datagen::generateData(numGames, epdFile, outputFile);
-            
-            return 0; 
-        }
-        else if (command == "tune") {
-            if (argc < 3) {
-                std::cout << "Error: Missing EPD file for tuning." << std::endl;
-                std::cout << "Usage: ./Volatile tune <epd_file>" << std::endl;
-                return 1;
-            }
-
-            std::string epdFile = argv[2];
-            
-            std::cout << "--- Starting Native SPSA Tuning ---" << std::endl;
-            std::cout << "Opening Book : " << epdFile << std::endl;
-
-            VEngine::Datagen::runSPSATuner(epdFile);
             
             return 0; 
         }
