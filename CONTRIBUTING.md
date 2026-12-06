@@ -12,8 +12,9 @@ approach. [docs/CONTRIBUTION_SCOPE.md](docs/CONTRIBUTION_SCOPE.md) lists work th
 1. Fork and clone the repository, and create a branch for your change.
 2. Build the engine in Release mode and run the tests.
 3. Commit with the `Bench:` line from `./Volatile bench` and a sign-off, and push the branch.
-4. If the bench differs from `main`'s, your change affects how the engine plays: run the STC and
-   LTC SPRTs, and add the results to the commit message.
+4. If the bench differs from `main`'s, or the change touches time management or the threaded
+   search, it affects how the engine plays: run the STC and LTC SPRTs, and add the results to the
+   commit message.
 5. Open a pull request with the results in its description. The template and CI tell you if
    anything is missing.
 
@@ -89,13 +90,17 @@ cmake --build build_nnue_tests --parallel && ctest --test-dir build_nnue_tests
 ./build/Volatile bench
 ```
 
-`bench` searches 26 fixed positions to a fixed depth and ends with `<nodes> nodes <nps> nps`. The
-node count is a fingerprint of how the engine plays:
+`bench` searches 26 fixed positions to a fixed depth on one thread and ends with
+`<nodes> nodes <nps> nps`. The node count is a fingerprint of how the engine searches a position:
 
-- **Same number as `main`:** play is unchanged (a refactor, a speed-up, documentation). No SPRT
-  is needed.
+- **Same number as `main`:** the search is unchanged (a refactor, a speed-up, documentation), and
+  no SPRT is needed, except for the time and thread code below.
 - **Different number:** the engine plays differently, and the change must prove itself in an
   SPRT before it is merged.
+- **Time management and threads are the exception.** A fixed-depth, single-thread search cannot
+  see how the engine spends its clock or how its threads work together. A change to
+  `TimeManager`, `TimeManagerConstants`, `Search.cpp`/`Search.hpp` or `CommandGo.cpp` can
+  change play with the same bench, so it always needs an SPRT. CI recognises these files.
 
 Every commit message ends with this number as `Bench: <nodes>` (see step 8). It is the same on
 every x86-64 CPU, so CI recomputes it and compares.
@@ -168,7 +173,7 @@ and records positions, for future training data.
 
 Keep one task per commit. A commit message has a short subject with a type or scope, a blank
 line and bullets that explain what changed and why. It ends with, in this order: the SPRT
-results (only when the bench changed), `Bench: <nodes>`, any `Closes #<issue>` lines, and your
+results (only when an SPRT was needed), `Bench: <nodes>`, any `Closes #<issue>` lines, and your
 sign-off:
 
 ```text
@@ -191,7 +196,7 @@ Signed-off-by: Your Name <you@example.com>
 ```
 
 - Paste the SPRT results exactly as `sprt` printed them, or the two final result blocks of
-  `run_sprt`. Leave them out when the bench did not change.
+  `run_sprt`. Leave them out when no SPRT was needed.
 - OpenBench tests a pushed commit, so the results come after it: once both stages pass, add them
   with `git commit --amend`, then `git push --force-with-lease`. Only the message changes; the
   code and the bench stay the same. A local `run_sprt` tests your build before you commit, so
@@ -205,11 +210,12 @@ Push the branch to your fork and open a pull request against `main`. The templat
 
 - **What it changes** and which issue it closes.
 - **Bench:** the number from step 5.
-- **SPRT:** the same results as in the commit message, when the bench changed.
+- **SPRT:** the same results as in the commit message, when an SPRT was needed.
 
 CI then builds the engine, runs the tests and checks that every commit has a `Bench:` line and
-that it matches the code. If the bench differs from `main`'s, it also requires two accepted SPRT
-results in the description. Editing the description reruns the check.
+that it matches the code. If the bench differs from `main`'s, or the change touches time
+management or the threaded search, it also requires two accepted SPRT results in the
+description. Editing the description reruns the check.
 
 A maintainer reviews the change and merges it with **Create a merge commit**, putting
 `Bench: <nodes>` in the merge commit's description so that `main`'s newest commit always records

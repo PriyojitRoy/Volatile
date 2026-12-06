@@ -62,7 +62,8 @@ worker (`shutdown`) before local matches such as `run_sprt`, since both want eve
    in the merge commit's description. *Rebase and merge* rewrites every commit with new hashes,
    and *Squash and merge* folds them into one and loses their messages.
 
-A change that keeps the bench, such as a refactor, a speed-up or documentation, needs no SPRT.
+A change that keeps the bench, such as a refactor, a speed-up or documentation, needs no SPRT,
+unless it touches time management or the threaded search (see [The bench number](#the-bench-number)).
 
 ### Example: from an idea to a pull request
 
@@ -111,8 +112,9 @@ description.
    regression tests.
 2. `scripts/check_bench.py` compares `./Volatile bench` with the `Bench:` line in the commit
    messages, and requires that line in every commit of the pull request.
-3. If the bench differs from `main`'s, the engine plays differently, and the description must
-   contain two accepted SPRT results ("H1 accepted"): the block from `sprt`, or the two final
+3. If the bench differs from `main`'s, or the pull request changes time management or the
+   threaded search, the engine plays differently, and the description must contain two accepted
+   SPRT results ("H1 accepted"): the block from `sprt`, or the two final
    blocks of the local `run_sprt`. Editing the description runs the check again.
 
 To make the check compulsory, the repository owner turns on branch protection once, under
@@ -129,6 +131,12 @@ with a fresh search per position, and ends with `<nodes> nodes <nps> nps`. The n
 fingerprint of how the engine searches: any change that alters it changes the engine's play;
 refactors, comments and speed-ups that leave play alone keep it. OpenBench rejects a build whose
 bench differs from the one given for the test.
+
+Because the bench searches to a fixed depth on one thread, it cannot see how the engine spends
+its clock or how its threads work together. Changes to `TimeManager`, `TimeManagerConstants`,
+`Search.cpp`/`Search.hpp` or `CommandGo.cpp` can change play while the bench stays the same, so
+they always need SPRTs. `scripts/check_bench.py` lists these files, and CI asks for SPRT results
+whenever a pull request touches one.
 
 Current bench: **8267248**.
 
