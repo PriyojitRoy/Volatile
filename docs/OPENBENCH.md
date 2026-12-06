@@ -28,7 +28,7 @@ stages passed. Ctrl+C stops watching but leaves the test running; `watch <id>` p
 
 | Command | Does |
 |---|---|
-| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds for changes that only must not lose; `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
+| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds in both stages, for changes that only must not lose; `--ltc-non-regression` or `--stc-non-regression` uses them in one stage only (see CONTRIBUTING.md, step 6); `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
 | `status [id]` | Lists recent tests with their state, games and LLR, or shows one test. |
 | `watch <id>` | Waits for a test to finish and prints its result. |
 | `stop <id>`, `resume <id>`, `delete <id>` | Pause, continue or remove a test. |

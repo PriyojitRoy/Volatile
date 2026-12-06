@@ -109,8 +109,15 @@ every x86-64 CPU, so CI recomputes it and compares.
 
 An SPRT plays games between your version and `main` until it is statistically sure whether your
 change gains Elo (*H1 accepted*) or not (*H0 accepted*). Volatile runs two stages: STC at 10+0.1,
-then LTC at 20+1, both with bounds `[0, 5]`. Only a change that passes both is merged. A change
-that only has to not lose, such as a simplification, uses the non-regression bounds `[-5, 0]`.
+then LTC at 20+1. Only a change that passes both is merged. The bounds depend on what the change
+is meant to do:
+
+- **Gain Elo** (the default): `[0, 5]` in both stages.
+- **Only not lose**, such as a simplification or a cleanup that changes the bench: the
+  non-regression bounds `[-5, 0]` in both stages (`--non-regression`).
+- **Gain at short time controls and not lose at long ones**, such as time management aimed at
+  fast games: `[0, 5]` at STC and `[-5, 0]` at LTC (`--ltc-non-regression`). Explain the choice
+  in the pull request. `--stc-non-regression` does the opposite.
 
 **On OpenBench (recommended).** Push your branch, then:
 
@@ -121,8 +128,8 @@ python3 scripts/openbench.py sprt <branch>    # STC, then LTC; prints the result
 
 `setup` installs a private OpenBench server beside the repository and creates your account.
 `sprt` starts everything, runs both stages, waits, and prints a block to paste into your pull
-request. It takes from under an hour to several hours, depending on how close the result is.
-`--non-regression` uses the `[-5, 0]` bounds. [docs/OPENBENCH.md](docs/OPENBENCH.md) explains the
+request. It takes from under an hour for a large gain to a day or more for a change worth only
+a few Elo. [docs/OPENBENCH.md](docs/OPENBENCH.md) explains the
 other commands, the settings and what to do when something goes wrong.
 
 **Locally, without OpenBench.** `tests/RunSPRT.cpp` plays both stages with fastchess:
