@@ -28,7 +28,7 @@ stages passed. Ctrl+C stops watching but leaves the test running; `watch <id>` p
 
 | Command | Does |
 |---|---|
-| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds for changes that only must not lose; `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
+| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds in both stages, for changes that only must not lose; `--ltc-non-regression` or `--stc-non-regression` uses them in one stage only (see CONTRIBUTING.md, step 6); `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
 | `status [id]` | Lists recent tests with their state, games and LLR, or shows one test. |
 | `watch <id>` | Waits for a test to finish and prints its result. |
 | `stop <id>`, `resume <id>`, `delete <id>` | Pause, continue or remove a test. |
@@ -183,6 +183,8 @@ then `setup` again to save the new one.
   time control by the ratio, so a worker half as fast gets twice the time.
 - **Build:** workers run `make -j EXE=<name> [CXX=<compiler>]` in the repository root. The
   `Makefile` wraps the CMake Release build (Linux, `g++`, POPCNT; BMI2 when the CPU has it).
+  Workers download each tested commit as a zip from GitHub; `.gitattributes` leaves the
+  tablebases, books and data out of it, so the download is about 1 MB instead of 1.2 GB.
 
 After changing `Volatile.json`, load it into the server with `python3 scripts/openbench.py import`.
 

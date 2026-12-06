@@ -554,8 +554,9 @@ def cmd_test(args):
 
 def cmd_sprt(args):
     conf = ready_conf()
-    extra = ['Non-regression'] if args.non_regression else []
-    stages = [('STC', ['STC'] + extra), ('LTC', ['LTC'] + extra)]
+    nonreg = lambda stage: ['Non-regression'] if args.non_regression or getattr(
+        args, stage.lower() + '_non_regression') else []
+    stages = [(stage, [stage] + nonreg(stage)) for stage in ('STC', 'LTC')]
     ensure_running(conf)
 
     results = []
@@ -648,7 +649,10 @@ def main():
     p = sub.add_parser('sprt', help='STC, then LTC if it passes; prints the results')
     branch_args(p)
     p.add_argument('--non-regression', action='store_true',
-                   help='use the [-5, 0] bounds, for changes that only must not lose')
+                   help='use the [-5, 0] bounds in both stages, for changes that only must not lose')
+    for stage in ('stc', 'ltc'):
+        p.add_argument('--%s-non-regression' % stage, action='store_true',
+                       help='use the [-5, 0] bounds in the %s stage only' % stage.upper())
     p.add_argument('--keep-running', action='store_true',
                    help='leave the server and worker running afterwards')
 

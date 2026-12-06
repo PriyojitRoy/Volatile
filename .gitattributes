@@ -1,0 +1,6 @@
+# Leave the tablebases, opening books and data out of source archives (GitHub's
+# "Download ZIP" and the zipballs OpenBench workers build from, ~1.2 GB otherwise).
+# Neither building nor testing the engine uses them; clones still get everything.
+syzgy345/ export-ignore
+uho/ export-ignore
+data/ export-ignore
