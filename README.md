@@ -62,7 +62,7 @@ make                 # Release HCE build at ./Volatile, a wrapper around the CMa
 ./Volatile bench     # fixed search of 26 positions; the last line is "<nodes> nodes <nps> nps"
 ```
 
-The bench node count changes exactly when a commit changes how the engine plays, so every commit message records it as `Bench: <nodes>`. Together with the `Makefile` and the engine configuration in [docs/openbench/Volatile.json](docs/openbench/Volatile.json), it lets [OpenBench](https://github.com/AndyGrant/OpenBench) build and test Volatile. `python3 scripts/openbench.py sprt <branch>` runs the STC and LTC tests of a pushed branch on a private OpenBench instance; [docs/OPENBENCH.md](docs/OPENBENCH.md) explains the setup, the pull request checks and SPSA tuning.
+The bench node count changes whenever a commit changes how the engine searches a position, so every commit message records it as `Bench: <nodes>`. Time management and multi-threaded search are invisible to this fixed-depth, single-thread bench, so changes to them need SPRTs even when the number stays the same. Together with the `Makefile` and the engine configuration in [docs/openbench/Volatile.json](docs/openbench/Volatile.json), it lets [OpenBench](https://github.com/AndyGrant/OpenBench) build and test Volatile. `python3 scripts/openbench.py sprt <branch>` runs the STC and LTC tests of a pushed branch on a private OpenBench instance; [docs/OPENBENCH.md](docs/OPENBENCH.md) explains the setup, the pull request checks and SPSA tuning.
 
 ## Tuning and training data
 

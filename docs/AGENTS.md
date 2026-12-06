@@ -12,7 +12,7 @@ Use the existing include-guard style. Register new implementation files in the n
 
 Build and check both evaluation backends when changing engine code. Use distinct build directories for HCE and NNUE. Configure the NNUE regression build with `-DUSE_NNUE=ON -DBUILD_TESTING=ON`. [CONTRIBUTING.md](../CONTRIBUTING.md) gives the HCE, NNUE and tuner commands.
 
-Run `./Volatile bench` on a Release build. A change that keeps `main`'s bench leaves play unchanged and needs no SPRT. A change that alters it, as every search or evaluation change does, needs accepted sequential probability ratio tests (SPRTs) before it is merged: STC at 10+0.1, then LTC at 20+1, with bounds `[0, 5]`, or `[-5, 0]` for a change that only must not lose.
+Run `./Volatile bench` on a Release build. The bench searches to a fixed depth on one thread, so a change that keeps `main`'s bench leaves that search unchanged and needs no SPRT, unless it touches time management or the threaded search (`TimeManager`, `TimeManagerConstants`, `Search.cpp`/`Search.hpp` or `CommandGo.cpp`), which the bench cannot measure. A change that alters the bench, as every search or evaluation change does, or touches those files, needs accepted sequential probability ratio tests (SPRTs) before it is merged: STC at 10+0.1, then LTC at 20+1, with bounds `[0, 5]`, or `[-5, 0]` for a change that only must not lose.
 
 Run them on OpenBench with `python3 scripts/openbench.py sprt <branch>`, as described in [OPENBENCH.md](OPENBENCH.md), or locally. For a local run, build the unmodified `main` into `build_base/` and the candidate into `build/`, with the same compiler, Release flags, evaluator and hardware settings, and record both revisions. Configure and build `build_tests/` with `BUILD_TESTING=ON`, check the runner, opening book and tablebase paths in [RunSPRT.cpp](../tests/RunSPRT.cpp) for your machine, and run `./build_tests/run_sprt` from the repository root. The runner plays both stages and writes a separate log for each; read the verdict at the end of each log.
 
@@ -20,7 +20,7 @@ Run them on OpenBench with `python3 scripts/openbench.py sprt <branch>`, as desc
 
 Keep each task in one cohesive commit after review. Use a short subject with a scope or type (`search: ...`), a blank line, and bullets explaining the changes and their purpose. End the message with, in this order:
 
-1. the accepted SPRT results, only for a change that alters the bench, pasted exactly as `sprt` printed them or as the two final result blocks of `run_sprt`;
+1. the accepted SPRT results, only for a change that needed an SPRT, pasted exactly as `sprt` printed them or as the two final result blocks of `run_sprt`;
 2. `Bench: <nodes>`;
 3. any `Closes #<issue>` lines, followed directly by `Signed-off-by: Name <email>`.
 

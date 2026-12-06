@@ -42,6 +42,18 @@ from bench_history import REPO_ROOT, bench_in_history  # noqa: E402
 
 SPRT_PASSED = re.compile(r'H1 (?:was )?accepted', re.IGNORECASE)
 
+# The bench searches to a fixed depth on one thread, so it cannot see how the engine
+# spends its clock or how search threads work together. Changes to these files can
+# alter play while the bench stays the same, so they always need SPRT results.
+UNBENCHED_FILES = (
+    'include/search/TimeManager.hpp',
+    'include/search/TimeManagerConstants.hpp',
+    'src/search/TimeManager.cpp',
+    'include/search/Search.hpp',            # root search, iterative deepening, Lazy SMP
+    'src/search/Search.cpp',
+    'src/uci/commands/CommandGo.cpp',       # reads the clock from "go"
+)
+
 
 def git(*args):
     return subprocess.run(['git', *args], cwd=REPO_ROOT, check=True,
@@ -83,20 +95,30 @@ def main():
 
         base_bench = bench_in_history(args.base)
         print('Bench of the base branch: %s' % base_bench)
+        changed = git('diff', '--name-only', args.base + '...HEAD').split()
+        unbenched = [f for f in changed if f in UNBENCHED_FILES]
+
+        reasons = []
         if actual != base_bench:
+            reasons.append('the bench changed (%s -> %d)' % (base_bench, actual))
+        if unbenched:
+            reasons.append('it changes time management or the threaded search, which the bench '
+                           'cannot measure (%s)' % ', '.join(unbenched))
+
+        if reasons:
             # The template's instructions sit in HTML comments and mention the phrase too.
             body = re.sub(r'<!--.*?-->', '', os.environ.get('PR_BODY') or '', flags=re.DOTALL)
             accepted = len(SPRT_PASSED.findall(body))
-            print('This changes how the engine plays, so it needs accepted STC and LTC SPRTs; '
-                  'found %d accepted result(s) in the description.' % accepted)
+            print('This needs accepted STC and LTC SPRTs because %s; found %d accepted result(s) '
+                  'in the description.' % (' and '.join(reasons), accepted))
             if accepted < 2:
-                errors.append('The bench changed (%s -> %d), so the description needs both SPRT results '
-                              'with "H1 accepted": the block printed by '
+                errors.append('This changes how the engine plays (%s), so the description needs both '
+                              'SPRT results with "H1 accepted": the block printed by '
                               '"python3 scripts/openbench.py sprt <branch>", or both final blocks of '
                               'the local run_sprt. Edit the description and this check runs again.'
-                              % (base_bench, actual))
+                              % '; '.join(reasons))
         else:
-            print('The bench is unchanged, so this does not change play and needs no SPRT.')
+            print('The bench is unchanged and no time or thread code changed, so this needs no SPRT.')
 
     if errors:
         print('\n' + '\n\n'.join('ERROR: ' + e for e in errors))
