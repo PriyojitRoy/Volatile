@@ -50,10 +50,17 @@ python3 manage.py runserver 0.0.0.0:8000
 `migrate` registers the usual opening books, including `UHO_Lichess_4852_v1.epd`, which the
 presets select.
 
-**2. Account.** Register a normal account at `http://127.0.0.1:8000/register/`. New accounts
-start disabled. Log in to `/admin/` with the superuser, open *Profiles*, and tick `enabled`,
-`approver` and `superuser` on the new account. The superuser from `createsuperuser` is only for
-`/admin/`; tests and workers use the registered account.
+**2. Account.** OpenBench needs two different logins:
+
+| Account | Created with | Used for |
+|---|---|---|
+| Admin | `createsuperuser` | Only the `/admin/` page. It has no OpenBench profile, so it cannot run a worker or create tests. |
+| Normal | `http://127.0.0.1:8000/register/` | Everything else: the website, creating tests, and the worker's `-U`/`-P`. |
+
+New normal accounts start disabled. Log in to `/admin/` with the admin account, open *Profiles*,
+open the normal account, tick `enabled`, `approver` and `superuser`, and save. Usernames are
+case-sensitive. A forgotten password can be reset with
+`python3 manage.py changepassword <user>`.
 
 **3. Worker.** In a second terminal, with `git`, `make`, `g++` and `cmake` installed (the worker
 builds fastchess and every engine itself):
@@ -68,6 +75,11 @@ python3 client.py -U <user> -P <password> -S http://127.0.0.1:8000 -T 10 -N 1 -I
 `-T` is how many threads the worker may use for games and `-N` the number of CPU sockets. On a
 12-thread machine, `-T 10` leaves two threads for the server, fastchess and the desktop, as the
 local `run_sprt` does with concurrency 10; games that compete for a core lose time and add noise.
+
+The first start builds fastchess. A working worker then lists the compilers and CPU flags it found
+and ends with `Requesting Workload from Server...`, which means it is waiting for a test.
+`Looking for Syzygy... [0-Man]` only means no tablebases are installed; both engines play without
+them, so tests stay fair.
 
 Workers download the source of each tested branch from GitHub, so **a branch must be pushed
 before it can be tested**. Use test branches for this; nothing has to go to `main`.
@@ -107,15 +119,42 @@ before running local matches such as `run_sprt`, since both want every core.
 
 2. Push the branch to GitHub.
 3. On the website choose *Create Engine Test*, pick Volatile and the **STC** preset, enter the
-   dev branch (your change) and the base branch, and submit. The bench fields can stay empty:
-   OpenBench reads the last `Bench:` line of each branch's newest commit. The base branch must
+   dev branch (your change) and the base branch, usually `main`, and submit. The bench fields
+   can stay empty: OpenBench reads the last `Bench:` line of each branch's newest commit. If that
+   commit has none, such as a merge commit without one, type the bench in. The base branch must
    already have the `bench` command and the `Makefile`. With an approver account the test is
-   approved at once and the worker picks it up.
+   approved at once, and the worker builds both branches, checks their benches and starts
+   playing. The test page shows the games and the LLR as they come in.
 4. If the STC test passes, create the same test with the **LTC** preset. If it fails, the change
    is rejected and there is no LTC test. Submit one test at a time; tests running together share
    the worker's threads and each takes longer.
 
+5. If both pass, open a pull request and merge it with **Create a merge commit**. Put the STC
+   and LTC results and the `Bench:` line in the merge commit's description, so that `main`'s
+   newest commit carries the bench for the next test. *Rebase and merge* rewrites every commit
+   with new hashes, and *Squash and merge* folds them into one and loses their messages.
+
 This is the same order as the local `run_sprt`, which plays 10+0.1 and then 20+1.
+
+## Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| Worker: `Bad Credentials` | Wrong username or password (case-sensitive), the admin account was used, or the normal account's profile is not `enabled`. See step 2. |
+| Form: `<branch> could not be found` | The branch is not pushed, or GitHub refused OpenBench's request. OpenBench looks branches up through GitHub's API, which allows 60 requests an hour per internet address without a token; a VPN or other shared address can use them up. `curl -s https://api.github.com/rate_limit` shows what is left. Wait for the reset or turn the VPN off. |
+| Form: `Unable to parse a Bench` | The branch's newest commit has no `Bench:` line. Type the bench into the form. |
+| Form: `"Workload Size" is not an Integer` | The server has an old copy of the configuration. Re-run `import_engines` (below), or type 32. |
+| Worker: bench mismatch | The number in the commit message is not what the code produces. Run `./Volatile bench` on that commit and fix the message. |
+
+## Updating the engine configuration
+
+The server keeps its own copy of `docs/openbench/Volatile.json`. After changing that file, load
+it again while the server is stopped or running:
+
+```bash
+cd OpenBench && . venv/bin/activate
+python3 manage.py import_engines /path/to/Volatile/docs/openbench/Volatile.json
+```
 
 ## Presets in `Volatile.json`
 
@@ -123,6 +162,9 @@ This is the same order as the local `run_sprt`, which plays 10+0.1 and then 20+1
   `tests/RunSPRT.cpp`. The `LTC` preset switches to 20+1, matching the long `RunSPRT` stage, and
   `Non-regression` uses `[-5.00, 0.00]` for changes that only need to not lose (refactors that
   change the bench, simplifications).
+- **Workload size:** 32, OpenBench's default. A worker takes 32 game pairs per thread at a time
+  (640 games with `-T 10`) and reports results as it plays, so the size does not change a
+  test's outcome, only how often a worker switches between tests running at the same time.
 - **`nps`:** 700000 is the bench speed on the reference machine (12 threads) while every thread
   runs a bench at once, which is how workers measure themselves. OpenBench scales each worker's
   time control by the ratio, so a worker half as fast gets twice the time. Re-measure it if the
