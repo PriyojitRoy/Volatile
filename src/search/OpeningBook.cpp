@@ -1,3 +1,29 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #include "search/OpeningBook.hpp"
 #include "core/Bitboard.hpp"
 #include "core/MoveGen.hpp"
@@ -204,18 +230,18 @@ namespace VEngine {
             }
         }
     
-        if (board.castlingRights & CastlingWhiteKingSide)  hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[768];
-        if (board.castlingRights & CastlingWhiteQueenSide) hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[769];
-        if (board.castlingRights & CastlingBlackKingSide)  hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[770];
-        if (board.castlingRights & CastlingBlackQueenSide) hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[771];
+        if (board.getCastlingRights() & CastlingWhiteKingSide)  hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[768];
+        if (board.getCastlingRights() & CastlingWhiteQueenSide) hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[769];
+        if (board.getCastlingRights() & CastlingBlackKingSide)  hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[770];
+        if (board.getCastlingRights() & CastlingBlackQueenSide) hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[771];
     
-        if (board.enPassantSq != SqNone) {
-            int epFile = board.enPassantSq % 8;
-            //int epRank = board.enPassantSq / 8;
+        if (board.getEnPassantSq() != SqNone) {
+            int epFile = board.getEnPassantSq() % 8;
+            //int epRank = board.getEnPassantSq() / 8;
             bool canCapture = false;
             
-            int enemyRank = (board.sideToMove == White) ? 4 : 3;
-            auto myPawns = board.getPieces(Pawn, board.sideToMove);
+            int enemyRank = (board.getSideToMove() == White) ? 4 : 3;
+            auto myPawns = board.getPieces(Pawn, board.getSideToMove());
             
             if (epFile > 0 && (myPawns & (1ULL << (enemyRank * 8 + epFile - 1)))) canCapture = true;
             if (epFile < 7 && (myPawns & (1ULL << (enemyRank * 8 + epFile + 1)))) canCapture = true;
@@ -225,7 +251,7 @@ namespace VEngine {
             }
         }
     
-        if (board.sideToMove == White) {
+        if (board.getSideToMove() == White) {
             hash ^= ConstantArrays::PolyglotData::PolyglotRandoms[780];
         }
     

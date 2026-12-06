@@ -1,8 +1,35 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #include "core/Board.hpp"
 #include "core/Constants.hpp"
 #include "core/Move.hpp"
 #include "core/Bitboard.hpp"
 #include "eval/hce/Evaluate.hpp"
+#include "eval/hce/EvaluateConstants.hpp"
 #include "eval/nnue/Network.hpp"
 //#define DEBUG_HASH
 namespace VEngine {
@@ -37,9 +64,8 @@ void Board::initKeys() {
         }
     }
 
-
-
     Board::Board() {
+        state = &rootState;
         reset();
     }
 void Board::reset() {
@@ -55,7 +81,11 @@ void Board::reset() {
         evalState.mg[White] = evalState.mg[Black] = 0;
         evalState.eg[White] = evalState.eg[Black] = 0;
         evalState.phase = 0;
-        history.clear();
+        
+        rootState.previous = nullptr;
+        state = &rootState;
+
+        
         #ifdef USE_NNUE
         accumulator.init(Network::getBiases());
 #endif 
@@ -124,25 +154,6 @@ bool Board::verifyKeys() {
         if (testMajor != majorKey) { std::cout << "MajorKey mismatch!\n"; ok = false; }
         
         return ok;
-    }
-
-void Board::print() {
-        std::cout << "\n";
-        for (int r = 7; r >= 0; r--) {
-            std::cout << r + 1 << "  ";
-            for (int f = 0; f < 8; f++) {
-                int sq = r * 8 + f;
-                int p = getPieceAt(sq);
-                if (p == None) std::cout << ". ";
-                else {
-                    char c = "pnbrqk"[p];
-                    if (occupancy[White] & (1ULL << sq)) std::cout << (char)toupper(c) << " ";
-                    else std::cout << (char)tolower(c) << " ";
-                }
-            }
-            std::cout << "\n";
-        }
-        std::cout << "   a b c d e f g h\n\n";
     }
 
 void Board::parseFen(const std::string& fen) {
@@ -224,6 +235,9 @@ void Board::parseFen(const std::string& fen) {
                 }
             }
         }
+        
+        checkersBB = getCheckers(sideToMove);
+        blockersForKing[sideToMove] = getBlockersForKing(sideToMove);
     }
 
 }

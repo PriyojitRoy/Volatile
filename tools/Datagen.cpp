@@ -1,4 +1,31 @@
-#include "search/Datagen.hpp"
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "core/GameHistory.hpp"
+#include "tools/Datagen.hpp"
 #include "search/Search.hpp"
 #include "core/MoveGen.hpp"
 #include <sys/wait.h>
@@ -23,25 +50,29 @@ namespace VEngine {
         MoveList ml;
         MoveGen::generateAllMoves(board, ml);
         int legalMoves = 0;
+        uint64_t pinned = board.getKingBlockers()[board.getSideToMove()] & board.getOccupancy()[board.getSideToMove()];
+        uint64_t checkers = board.getCheckersBB();
         
         for (int i = 0; i < ml.size(); i++) {
-            if (board.makeMove(ml[i])) {
+            if (board.isLegalFast(ml[i], pinned, checkers)) {
+                GameState st;
+                board.makeMove(ml[i], st); // assume legal
                 legalMoves++;
                 board.unmakeMove(ml[i]);
             }
         }
 
         if (legalMoves == 0) {
-            if (board.isCheck()) return (board.sideToMove == White) ? -1 : 1; 
+            if (board.isCheck()) return (board.getSideToMove() == White) ? -1 : 1; 
             return 0; 
         }
-        if (board.halfMoveClock >= 100 || board.isThreefoldRepetition()) return 0; 
+        if (board.getHalfMoveClock() >= 100 || board.isThreefoldRepetition()) return 0; 
         return -2; 
     }
 
     uint8_t Datagen::getPieceAtSquare(const Board& board, int sq) {
         uint64_t sqMask = 1ULL << sq;
-        if (!(board.occupancy[Both] & sqMask)) return 0; 
+        if (!(board.getOccupancy()[Both] & sqMask)) return 0; 
         
         for (int p = Pawn; p <= King; p++) {
             if (board.getPieces(p, White) & sqMask) return p + 1;       
@@ -54,7 +85,7 @@ namespace VEngine {
         PackedEntry packed;
         packed.score = static_cast<int16_t>(entry.score);
         packed.result = static_cast<int8_t>(entry.result);
-        packed.flags = (entry.board.sideToMove == White) ? 1 : 0;
+        packed.flags = (entry.board.getSideToMove() == White) ? 1 : 0;
         
         for (int i = 0; i < 32; i++) {
             int sq1 = i * 2;
@@ -80,137 +111,6 @@ namespace VEngine {
     }
 
 
-
-    //extern void updateLMRTable(double c1, double c2);
-
-    void Datagen::applyParams(const TunableParams& /*p*/) {
-        //updateLMRTable(p.c1, p.c2);
-    }
-
-    double Datagen::playMatch(Board board, const TunableParams& whiteParams, const TunableParams& blackParams) {
-        int gameResult = -2;
-        Search searcher;
-        int moves = 0;
-
-        while (gameResult == -2 && moves < 200) { 
-            if (board.sideToMove == White) applyParams(whiteParams);
-            else applyParams(blackParams);
-
-            Move bestMove = searcher.getBestMove(board, 50, 50); 
-            
-            if (bestMove.getData() == 0) break; 
-
-            board.makeMove(bestMove);
-            gameResult = checkGameOver(board);
-            moves++;
-        }
-        
-        if (gameResult == -2) return 0.5;
-        if (gameResult == 1) return 1.0;       
-        else if (gameResult == -1) return 0.0; 
-        return 0.5;                            
-    }
-
-    void Datagen::runSPSATuner(const std::string& epdFile) {
-        std::vector<std::string> epdLines = loadEPD(epdFile);
-        if (epdLines.empty()) {
-            std::cout << "Error: Could not load EPD file for tuning!" << std::endl;
-            return;
-        }
-
-        std::cout << "--- Starting LMR Formula SPSA Tuner ---" << std::endl;
-
-        int startIter = 1;
-        
-        TunableParams current = {0.75, 2.25}; 
-        
-        std::ifstream inFile("spsa_state.txt");
-        if (inFile) {
-            inFile >> startIter >> current.c1 >> current.c2;
-            std::cout << "Found save file! Resuming from Iteration " << startIter << std::endl;
-        }
-
-        const double A = 10.0;
-        const double a_lr = 0.05;   
-        const double c_step = 0.05; 
-        const double alpha = 0.602;
-        const double gamma = 0.101;
-        
-        const double scale_c1 = 1.0;  
-        const double scale_c2 = 2.0;  
-
-        const int TOTAL_GAMES_PER_ITER = 20;
-        const int NUM_THREADS = 4;
-        const int GAMES_PER_THREAD = TOTAL_GAMES_PER_ITER / NUM_THREADS;
-
-        std::mt19937 master_rng(12345 + startIter); 
-        std::bernoulli_distribution coinFlip(0.5);
-
-        for (int iter = startIter; iter <= 1000; iter++) {
-            double ak = a_lr / std::pow(iter + A, alpha);
-            double ck = c_step / std::pow(iter, gamma);
-
-            double d_c1 = coinFlip(master_rng) ? 1.0 : -1.0;
-            double d_c2 = coinFlip(master_rng) ? 1.0 : -1.0;
-
-            TunableParams plus = {
-                current.c1 + ck * d_c1 * scale_c1,
-                current.c2 + ck * d_c2 * scale_c2
-            };
-            
-            TunableParams minus = {
-                current.c1 - ck * d_c1 * scale_c1,
-                current.c2 - ck * d_c2 * scale_c2
-            };
-
-            std::mutex scoreMutex;
-            double totalPlusScore = 0;
-            std::vector<std::thread> workers;
-
-            for (int t = 0; t < NUM_THREADS; t++) {
-                workers.emplace_back([&, t]() {
-                    double localPlusScore = 0;
-                    std::mt19937 local_rng(12345 + iter * 100 + t);
-                    std::uniform_int_distribution<int> local_dist(0, epdLines.size() - 1);
-
-                    for (int g = 0; g < GAMES_PER_THREAD; g++) {
-                        int globalGameIdx = t * GAMES_PER_THREAD + g;
-                        Board board;
-                        board.parseFen(epdLines[local_dist(local_rng)]);
-
-                        if (globalGameIdx % 2 == 0) {
-                            localPlusScore += playMatch(board, plus, minus);
-                        } else {
-                            localPlusScore += (1.0 - playMatch(board, minus, plus)); 
-                        }
-                        std::cout << "." << std::flush;
-                    }
-
-                    std::lock_guard<std::mutex> lock(scoreMutex);
-                    totalPlusScore += localPlusScore;
-                });
-            }
-
-            for (auto& worker : workers) {
-                worker.join();
-            }
-
-            double winRate = totalPlusScore / TOTAL_GAMES_PER_ITER; 
-            double gradient = (winRate - 0.5) / 0.5; 
-
-            current.c1 += ak * gradient * d_c1 * scale_c1;
-            current.c2 += ak * gradient * d_c2 * scale_c2;
-
-            std::cout << "\nIteration " << iter << " | Engine Plus WinRate: " << (winRate * 100) << "%" << std::endl;
-            std::cout << "  C1 (Base): " << current.c1 
-                      << " | C2 (Divisor): " << current.c2 << "\n\n";
-
-            std::ofstream outFile("spsa_state.txt");
-            if (outFile) {
-                outFile << (iter + 1) << " " << current.c1 << " " << current.c2 << "\n";
-            }
-        }
-    }
 
     struct StockfishProcess {
         int pipe_in[2];
@@ -311,7 +211,8 @@ namespace VEngine {
         std::vector<TrainingEntry> gamePositions; 
 
         while (gamesCompleted < gamesToPlay) {
-            Board board; 
+            Board board;
+            GameHistory history; 
             std::string startFen = epdLines[dist(rng)];
             board.parseFen(startFen); 
             
@@ -319,7 +220,7 @@ namespace VEngine {
             MoveGen::generateAllMoves(board, ml);
             if (ml.size() > 0) {
                 std::uniform_int_distribution<int> moveDist(0, ml.size() - 1);
-                board.makeMove(ml[moveDist(rng)]);
+                history.makeMove(board, ml[moveDist(rng)]); // assume legal if filtered earlier
             }
 
             std::vector<TrainingEntry> tempPositions;
@@ -327,7 +228,7 @@ namespace VEngine {
             std::string moveHistory = ""; 
             int totalPlies = 0;
 
-            while (gameResult == -2 && board.halfMoveClock < 100 && totalPlies < 400) {
+            while (gameResult == -2 && board.getHalfMoveClock() < 100 && totalPlies < 400) {
                 sf.send("position fen " + startFen + " moves " + moveHistory);
                 
                 sf.send("go nodes 5000"); 
@@ -339,7 +240,7 @@ namespace VEngine {
                 while (true) {
                     std::string line = sf.readLine();
                     if (line.find("info depth") != std::string::npos && line.find("score") != std::string::npos) {
-                        currentScore = parseStockfishEval(line, board.sideToMove);
+                        currentScore = parseStockfishEval(line, board.getSideToMove());
                         scoreFound = true;
                     }
                     if (line.find("bestmove") == 0) {
@@ -371,7 +272,7 @@ namespace VEngine {
                             tempPositions.pop_back();
                         }
 
-                        board.makeMove(ml[i]);
+                        history.makeMove(board, ml[i]); // assume legal
                         moveFound = true;
                         break;
                     }

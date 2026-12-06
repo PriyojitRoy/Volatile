@@ -1,7 +1,17 @@
 .claude/
-.cph-ng/
 .venv/
 .vscode/
 build/
 build_base/
+build_base__/
 build_tests/
+build_tuner/
+build_modes/
+build_make/
+scripts/__pycache__/
+/Volatile
+
+# Training data and the endgame book are too large for GitHub (100 MB file limit); keep them local.
+uho/Texel-tuning/
+uho/endgames/
+tune/tuning_dataset_*.epd

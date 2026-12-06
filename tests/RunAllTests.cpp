@@ -1,28 +1,50 @@
-#include <iostream>
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <string>
+
+static std::string quote(const std::string& value) {
+#ifdef _WIN32
+    return "\"" + value + "\"";
+#else
+    std::string result = "'";
+    for (char c : value) result += c == '\'' ? "'\\''" : std::string(1, c);
+    return result + "'";
+#endif
+}
 
 int main() {
-    std::cout << "========================================" << std::endl;
-    std::cout << " Running All Engine Tests" << std::endl;
-    std::cout << "========================================" << std::endl;
-    
-    std::cout << "\n--- 1. Move Generation Tests ---" << std::endl;
-    if (std::system("./run_movegen") != 0) {
-        std::cerr << "Warning: Move Generation tests failed or threw an error." << std::endl;
+    std::filesystem::current_path(VENGINE_TEST_DIRECTORY);
+    const std::string command = quote(VENGINE_CTEST_COMMAND) + " --output-on-failure";
+    if (std::system(command.c_str()) != 0) {
+        std::cerr << "Regression tests failed.\n";
+        return 1;
     }
-    
-    std::cout << "\n--- 2. Evaluation Position Tests ---" << std::endl;
-    if (std::system("./run_eval") != 0) {
-        std::cerr << "Warning: Evaluation tests failed or threw an error." << std::endl;
-    }
-    
-    std::cout << "\n--- 3. SPRT Match Test ---" << std::endl;
-    if (std::system("./run_sprt") != 0) {
-        std::cerr << "Warning: SPRT tests failed or threw an error." << std::endl;
-    }
-    
-    std::cout << "========================================" << std::endl;
-    std::cout << " All tests executed." << std::endl;
-    std::cout << "========================================" << std::endl;
     return 0;
 }

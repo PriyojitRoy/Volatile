@@ -1,3 +1,29 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #ifndef VENGINE_CONSTANTS_H
 #define VENGINE_CONSTANTS_H
 
@@ -5,7 +31,6 @@
 #include "eval/nnue/Accumulator.hpp"
 
 namespace VEngine {
-    extern const int32_t PSQT[6][64];
     
     enum Color {
         White, Black,  Both
@@ -37,17 +62,23 @@ namespace VEngine {
     };
 
     struct GameState {
-        int castlingRights;
-        int enPassantSq;
-        int halfMoveClock;
+        GameState* previous;
+        
         uint64_t zorbitKey;
-        int capturedPiece; 
-        int movedPiece; 
-        EvalState evalState;
-
         uint64_t pawnKey; 
         uint64_t minorKey;
         uint64_t majorKey;
+
+        uint64_t checkersBB;
+        uint64_t blockers[2];
+
+        EvalState evalState;
+
+        uint32_t castlingRights : 4;
+        uint32_t enPassantSq    : 7;
+        uint32_t halfMoveClock  : 8;
+        uint32_t capturedPiece  : 4; 
+        uint32_t movedPiece     : 4; 
 
 #ifdef USE_NNUE
         // Instantly restores NNUE state when unmaking moves
@@ -71,12 +102,12 @@ namespace VEngine {
     constexpr int CastlingBlackKingSide = 4;
     constexpr int CastlingBlackQueenSide = 8;
 
-    constexpr int ValuePawn = 100;
-    constexpr int ValueKnight = 320;
-    constexpr int ValueBishop = 330;
-    constexpr int ValueRook = 500;
-    constexpr int ValueQueen = 900;
-    constexpr int ValueKing = 20000;
+    constexpr uint64_t notHFile = 0x7F7F7F7F7F7F7F7FULL;
+    constexpr uint64_t notAFile = 0xFEFEFEFEFEFEFEFEULL;
+    constexpr uint64_t notGHFile = 0x3F3F3F3F3F3F3F3FULL;
+    constexpr uint64_t notABFile = 0xFCFCFCFCFCFCFCFCULL;
+
+
 }
 
 #endif // VENGINE_CONSTANTS_H

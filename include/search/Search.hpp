@@ -1,128 +1,140 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #ifndef VENGINE_SEARCH_SEARCH_H
 #define VENGINE_SEARCH_SEARCH_H
 
 #include "common.h"
+#include "search/HistoryTables.hpp"
+#include <memory>
+#include <atomic>
+#include <functional>
+#include <optional>
+#include <thread>
+#include <vector>
 #include "core/Board.hpp"
 #include "core/Move.hpp"
 #include "core/MoveGen.hpp"
 #include "search/TT.hpp"
+#include "search/SearchConstants.hpp"
 
 namespace VEngine {
-
-    // Basic Search Constants
-    const int INF                       =50000;
-    const int MATE_SCORE                =30000;
-    const int MAX_PLY                   =256;
-    const int SCORE_MATE_BOUND         =29000;
-    const int TB_WIN_SCORE             =20000;
-    const int NODE_POLLING_MASK        =2047;
-    const int TIME_MARGIN_MS           =15;
-    const int MIN_ALLOC_TIME           =10;
-   
-   // Time Management
-    const double OPTIMUM_TIME_RATIO       =0.60;
-    const int TIME_STABILITY_DEPTH     =7;
-    const int TIME_STABILITY_MIN       =4;
-   
-   // Aspiration Windows
-    const int ASPIRATION_MIN_DEPTH     =5;
-    const int ASPIRATION_INIT_DELTA    =50;
-    const int ASPIRATION_MAX_FAILS     =3;
-    const int ASPIRATION_MAX_DELTA     =1000;
-   
-   // Pruning Margins & Depth Limits
-    const int IID_MIN_DEPTH            =5;
-    const int RAZOR_MIN_DEPTH          =3;
-    const int RAZOR_BASE_MARGIN        =411;
-    const int RAZOR_DEPTH_MULTIPLIER   =40;
-    const int RFP_MIN_DEPTH            =8;
-    const int RFP_BASE_MARGIN          =144;
-    const int RFP_DEPTH_MULTIPLIER     =30;
-    const int NMP_MIN_DEPTH            =3;
-    const int NMP_BETA_MARGIN          =210;
-    const int PROBCUT_MIN_DEPTH        =5;
-    const int PROBCUT_BETA_MARGIN      =200;
-    const int SE_MIN_DEPTH             =6;
-    const int SE_TT_DEPTH_MARGIN       =3;
-    const int SE_SCORE_MARGIN          =16;
-    const int LMP_MIN_DEPTH            =3;
-    const int LMP_MIN_HISTORY          =2000;
-    const int FUTILITY_MIN_DEPTH       =4;
-    const int FUTILITY_BASE_MARGIN     =89;
-    const int FUTILITY_DEPTH_MARGIN    =100;
-    const int QS_SEE_THRESHOLD         =-105;
-    const int QS_BIG_DELTA             =2000;
-    const int SEE_PRUNING_MAX_DEPTH    =4;
-    const int SEE_PRUNING_MULTIPLIER   =350;
-    
-    // Move Ordering Scores
-    const int HASH_MOVE_SCORE          =2000000;
-    const int BASE_CAPTURE_SCORE       =1000000;
-    const int PROMOTION_BONUS          =900000;
-    const int KILLER_1_SCORE           =900000;
-    const int KILLER_2_SCORE           =800000;
-    const int COUNTER_MOVE_SCORE       =700000;
-    const int GREAT_HISTORY_SCORE      =4000;
-    const int VICTIM_VALUE_MULTIPLIER  =10;
-    const int LAZY_MARGIN              =300;
-    
-    // History & Reductions
-    const int HISTORY_MAX_BONUS        =16384;
-    const int HISTORY_AGE_DIVISOR      =8;
-    const int LMR_MIN_DEPTH_REDUCT     =2;
-    const int LMR_MIN_LEGAL_MOVES      =4;
-    const int LMR_MAX_MOVES_CALC       =63;
-    const int LMR_HISTORY_DIVISOR      =7921;
-    
-    // Evaluation Corrections
-    const int CORR_WEIGHT_PAWN         =202;
-    const int CORR_WEIGHT_NONPAWN      =141;
-    const int CORR_WEIGHT_MINOR        =180;
-    const int CORR_WEIGHT_MAJOR        =151;
-    const int CORR_EVAL_DIVISOR        =2048;
-    const int CORR_HISTORY_DIVISOR     =1024;
-    const int CORR_CLAMP_LIMIT         =256;
-    
-    // Move Flags
-    const int FLAG_CAPTURE_MIN         =4;
-
-    //LMR Table constants
-    const double c1                    =0.75;
-    const double c2                    =2.25;
-
-    
 
     struct Stack {
         Move currentMove;
         Move excludedMove;
-        int staticEval = 0;
+        int staticEval = EVAL_NONE;
         int reduction = 0;
         int movedPieceIndex = 0;
         int capturedPieceIndex = 0;
     };
 
-void getCorrHistKeys(const Board& board, int& pawnK, int& nonPawnK, int& minorK, int& majorK);
+void updateLMRTable();
+    struct SearchIteration {
+        int depth;
+        int score;
+        int elapsed;
+        uint64_t nodes;
+        Move bestMove;
+        std::vector<Move> pv;
+    };
+
+    // Triangular PV table: moves[ply] holds the best line found from that ply.
+    struct PVTable {
+        Move moves[MAX_PLY + 1][MAX_PLY + 1];
+        int length[MAX_PLY + 1] = {};
+    };
 
     class Search {
     public:
+        std::unique_ptr<HistoryTables> tables = std::make_unique<HistoryTables>();
+        std::unique_ptr<PVTable> pvTable = std::make_unique<PVTable>();
+
+        Stack stack[MAX_PLY + 10]{};
+
+    private:
+        TranspositionTable ownTT;           // only used by a search that was not given a shared table
+    public:
+        TranspositionTable& tt;             // shared by all Lazy SMP threads
+        std::function<void(const SearchIteration&)> onIteration;
+
         Search();
+        explicit Search(TranspositionTable& sharedTT);
         ~Search();
+        Search(const Search&) = delete;
+        Search& operator=(const Search&) = delete;
+
+        // Lazy SMP: `count` includes the main thread. Helpers share the TT but keep their own
+        // histories; only the main thread manages time, reports and picks the move.
+        // TODO: measure SMP scaling (all SPRTs so far are single-threaded); no thread voting yet.
+        void setThreads(int count);
+        int threadCount() const { return static_cast<int>(helpers.size()) + 1; }
         std::atomic<bool> stopSearch{false};
         std::atomic<bool> isPondering{false};
-        Move getBestMove(Board& board, int optimumTime, int maximumTime);
+        Move getBestMove(Board& board, int optimumTime, int maximumTime, int maxDepth = MAX_PLY);
         std::chrono::time_point<std::chrono::high_resolution_clock> startTime;
         int lastEvalScore = 0;
         uint64_t maxNodesLimit = 0;
 
-    private:
-        int negamax(Board& board, int depth, int alpha, int beta, int ply, Stack* ss, bool isPV);
+    public:
+        int negamax(Board& board, int depth, int alpha, int beta, int ply, Stack* ss, bool isPV, bool cutNode = false);
         int quiescence(Board& board, int alpha, int beta, int ply, Stack* ss);
-        int see(Board& board, Move move);
-        void orderMoves(Board& board, MoveList& moves, Stack* ss, int ply = 0);
+        // Static eval damped toward 0 as the 50-move counter grows (100% fresh, 50% at the limit).
+        static int staticEvaluate(const Board& board);
 
-        int nodesSearched;
+        uint64_t nodesSearched;
+        // Copy of nodesSearched refreshed at every time poll, so the main thread can sum
+        // node counts without racing on the plain counter.
+        std::atomic<uint64_t> publishedNodes{0};
         int allocatedTime;
-        Board rootBoard;
+        std::vector<uint64_t> rootMoveNodes = std::vector<uint64_t>(65536, 0);
+        uint64_t rootTotalNodes = 0;
+        // Best root move of the current iteration whose search finished; still valid if the
+        // iteration is stopped early.
+        Move rootIterBest;
+        int rootIterScore = 0;
+        int rootDepth = 0;
+        // Null move is disabled below this ply while a null-move verification search runs.
+        int nmpMinPly = 0;
+
+    private:
+        int aspirationSearch(Board& board, int depth, int prevScore, Stack* ss);
+        void helperSearch(Board board, int maxDepth, int helperIndex);
+        void startHelpers(const Board& board, int maxDepth, std::vector<std::thread>& threads);
+        void stopHelpers(std::vector<std::thread>& threads);
+        uint64_t totalNodes() const;
+        void prepareSearchTables();
+
+        // Each returns the node's score when it cuts the node off, otherwise nothing.
+        std::optional<int> nullMovePrune(Board& board, int depth, int beta, int eval, int ply,
+                                         Stack* ss, bool improving, bool cutNode);
+        std::optional<int> probCut(Board& board, int depth, int beta, int ply, Stack* ss,
+                                   Move hashMove, bool cutNode);
+
+        std::vector<std::unique_ptr<Search>> helpers;
     };
 }
 

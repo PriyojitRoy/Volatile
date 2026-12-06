@@ -1,3 +1,29 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #ifndef VENGINE_BITBOARD_H
 #define VENGINE_BITBOARD_H
 
@@ -5,11 +31,11 @@
 #include "core/Constants.hpp"
 #include "core/ConstantArrays.hpp"
 
+#ifdef __BMI2__
+#include <immintrin.h>
+#endif
+
 namespace VEngine {
-
-
-
-
 
     class Bitboard {
     public:
@@ -17,19 +43,36 @@ namespace VEngine {
         static uint64_t bishopTable[64][512];
         static uint64_t knightTable[64];
         static uint64_t kingTable[64];
+        static uint64_t lineBB[64][64];
+        static uint64_t betweenBB[64][64];
 
         static void init();
 
+    private:
+        static void initLineAndBetweenBB();
+        static void initLeaperAttacks();
+        static void initRookAttacks();
+        static void initBishopAttacks();
+
+    public:
         static inline uint64_t getRookAttacks(int sq, uint64_t occupancy) {
+#ifdef __BMI2__
+            return rookTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::rookMasks[sq])];
+#else
             occupancy &= ConstantArrays::BitboardData::rookMasks[sq];
             unsigned idx = (occupancy * ConstantArrays::BitboardData::rookMagics[sq]) >> ConstantArrays::BitboardData::rookShifts[sq];
             return rookTable[sq][idx];
+#endif
         }
 
         static inline uint64_t getBishopAttacks(int sq, uint64_t occupancy) {
+#ifdef __BMI2__
+            return bishopTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::bishopMasks[sq])];
+#else
             occupancy &= ConstantArrays::BitboardData::bishopMasks[sq];
             unsigned idx = (occupancy * ConstantArrays::BitboardData::bishopMagics[sq]) >> ConstantArrays::BitboardData::bishopShifts[sq];
             return bishopTable[sq][idx];
+#endif
         }
 
         static inline uint64_t getQueenAttacks(int sq, uint64_t occupancy) {
@@ -38,16 +81,18 @@ namespace VEngine {
 
         static inline uint64_t getKnightAttacks(int sq) { return knightTable[sq]; }
         static inline uint64_t getKingAttacks(int sq) { return kingTable[sq]; }
-        static inline uint64_t getPawnAttacks(int sq, int color){
-            uint64_t bb = (1ULL << sq);
+        static inline uint64_t getPawnAttacksBB(uint64_t bb, int color){
             if (color == White) {
-                return (((bb << 7) & 0x7F7F7F7F7F7F7F7FULL) | ((bb << 9) & 0xFEFEFEFEFEFEFEFEULL));
+                return (((bb << 7) & notHFile) | ((bb << 9) & notAFile));
             } else {
-                return (((bb >> 7) & 0xFEFEFEFEFEFEFEFEULL) | ((bb >> 9) & 0x7F7F7F7F7F7F7F7FULL));
+                return (((bb >> 7) & notAFile) | ((bb >> 9) & notHFile));
             }
         };
 
-        // Bit manipulation helpers
+        static inline uint64_t getPawnAttacks(int sq, int color) {
+            return getPawnAttacksBB(1ULL << sq, color);
+        }
+
         static inline void setBit(uint64_t& bb, int sq) { bb |= (1ULL << sq); }
         static inline void popBit(uint64_t& bb, int sq) { bb &= ~(1ULL << sq); }
         static inline bool getBit(uint64_t bb, int sq) { return bb & (1ULL << sq); }

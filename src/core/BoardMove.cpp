@@ -1,8 +1,35 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Priyojit Roy
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 #include "core/Board.hpp"
 #include "core/Constants.hpp"
 #include "core/Move.hpp"
 #include "core/Bitboard.hpp"
 #include "eval/hce/Evaluate.hpp"
+#include "eval/hce/EvaluateConstants.hpp"
 //#define DEBUG_HASH
 namespace VEngine {
 
@@ -10,23 +37,26 @@ namespace VEngine {
     extern uint64_t ZOBRIST_SIDE;
     extern uint64_t ZOBRIST_CASTLING[16];
     extern uint64_t ZOBRIST_EP[64];
-void Board::makeNullMove() {
-        GameState st = {
-            castlingRights, 
-            enPassantSq, 
-            halfMoveClock, 
-            zorbitKey, 
-            None, 
-            None,
-            evalState,
-            pawnKey,
-            minorKey,
-            majorKey
-        };
+void Board::makeNullMove(GameState& nextState) {
+        nextState.previous = state;
+        nextState.zorbitKey = zorbitKey;
+        nextState.pawnKey = pawnKey;
+        nextState.minorKey = minorKey;
+        nextState.majorKey = majorKey;
+        nextState.checkersBB = checkersBB;
+        nextState.blockers[0] = blockersForKing[0];
+        nextState.blockers[1] = blockersForKing[1];
+        nextState.evalState = evalState;
+        nextState.castlingRights = castlingRights;
+        nextState.enPassantSq = (enPassantSq == -1) ? 127 : enPassantSq;
+        nextState.halfMoveClock = halfMoveClock;
+        nextState.capturedPiece = None;
+        nextState.movedPiece = None;
+
 #ifdef USE_NNUE
-        st.accumulator = accumulator;
+        nextState.accumulator = accumulator;
 #endif
-        history.push_back(st);
+        state = &nextState;
         
         zorbitKey ^= ZOBRIST_SIDE;
         if (enPassantSq != SqNone) zorbitKey ^= ZOBRIST_EP[enPassantSq];
@@ -35,56 +65,55 @@ void Board::makeNullMove() {
         halfMoveClock++;
         if (sideToMove == Black) fullMoveNumber++;
         sideToMove = 1 - sideToMove;
+
+        checkersBB = getCheckers(sideToMove);
+        blockersForKing[sideToMove] = getBlockersForKing(sideToMove);
     }
 
 void Board::unmakeNullMove() {
-        if (history.empty()) return;
-        GameState state = history.back();
-        history.pop_back();
+        if (!state->previous) return;
+        GameState* oldState = state;
+        state = state->previous;
 
         sideToMove = 1 - sideToMove;
         if (sideToMove == Black) fullMoveNumber--;
 
-        enPassantSq = state.enPassantSq;
-        halfMoveClock = state.halfMoveClock;
-        zorbitKey = state.zorbitKey; 
+        enPassantSq = (oldState->enPassantSq == 127) ? -1 : oldState->enPassantSq;
+        halfMoveClock = oldState->halfMoveClock;
+        zorbitKey = oldState->zorbitKey; 
+
+        checkersBB = oldState->checkersBB;
+        blockersForKing[0] = oldState->blockers[0];
+        blockersForKing[1] = oldState->blockers[1];
     }
 
-bool Board::makeMove(Move move) {
+void Board::makeMove(Move move, GameState& nextState) {
         const int from = move.getFrom();
         const int to = move.getTo();
         const int flags = move.getFlags();
         const int piece = getPieceAt(from);
         
-        if (piece == None) return false;
+        if (piece == None) return;
 
-        if (flags == KingCastle) {
-            if (isSquareAttacked(from, 1 - sideToMove)) return false;
-            int transitSq = (sideToMove == White) ? SqF1 : SqF8;
-            if (isSquareAttacked(transitSq, 1 - sideToMove)) return false;
-        }
-        else if (flags == QueenCastle) {
-            if (isSquareAttacked(from, 1 - sideToMove)) return false;
-            int transitSq = (sideToMove == White) ? SqD1 : SqD8;
-            if (isSquareAttacked(transitSq, 1 - sideToMove)) return false;
-        }
+        nextState.previous = state;
+        nextState.zorbitKey = zorbitKey;
+        nextState.pawnKey = pawnKey;
+        nextState.minorKey = minorKey;
+        nextState.majorKey = majorKey;
+        nextState.checkersBB = checkersBB;
+        nextState.blockers[0] = blockersForKing[0];
+        nextState.blockers[1] = blockersForKing[1];
+        nextState.evalState = evalState;
+        nextState.castlingRights = castlingRights;
+        nextState.enPassantSq = (enPassantSq == -1) ? 127 : enPassantSq;
+        nextState.halfMoveClock = halfMoveClock;
+        nextState.capturedPiece = getPieceAt(to);
+        nextState.movedPiece = piece;
 
-        GameState st = {
-            castlingRights, 
-            enPassantSq, 
-            halfMoveClock, 
-            zorbitKey, 
-            None,
-            piece,
-            evalState, 
-            pawnKey, 
-            minorKey, 
-            majorKey
-        };
 #ifdef USE_NNUE
-        st.accumulator = accumulator;
+        nextState.accumulator = accumulator;
 #endif
-        history.push_back(st);
+        state = &nextState;
 
         int captured = getPieceAt(to);
         int movingColor = sideToMove;
@@ -163,7 +192,7 @@ bool Board::makeMove(Move move) {
             }
         }
 
-        history.back().capturedPiece = captured;
+        nextState.capturedPiece = captured;
 
         int placedPiece = piece;
         if (move.isPromotion()) {
@@ -268,42 +297,43 @@ bool Board::makeMove(Move move) {
         zorbitKey ^= ZOBRIST_CASTLING[castlingRights];
         if (enPassantSq != SqNone) zorbitKey ^= ZOBRIST_EP[enPassantSq];
 
-        if (isSquareAttacked(getKingSquare(movingColor), 1 - movingColor)) {
-            unmakeMove(move);
-            return false;
-        }
+        // Incremental: compute attack info for the new side to move
+        checkersBB = getCheckers(sideToMove);
+        blockersForKing[sideToMove] = getBlockersForKing(sideToMove);
 
         #ifdef DEBUG_HASH
         if (!verifyZobrist()) {
             std::cout << "Zobrist Key mismatch after makeMove!\n";
-            print();
+
         }
         if(!verifyKeys()){
             std::cout << "Major, Minor or Pawn Key mismatch after makeMove!\n";
         }
         #endif
 
-        return true;
     }
 
 void Board::unmakeMove(Move move) {
-        if (history.empty()) return;
+        if (!state->previous) return;
+        GameState* oldState = state;
+        state = state->previous;
 
-        GameState state = history.back();
-        history.pop_back();
-
-        evalState = state.evalState;
+        evalState = oldState->evalState;
 #ifdef USE_NNUE
-        accumulator = state.accumulator;
+        accumulator = oldState->accumulator;
 #endif
-        castlingRights = state.castlingRights;
-        enPassantSq = state.enPassantSq;
-        halfMoveClock = state.halfMoveClock;
-        zorbitKey = state.zorbitKey;
+        castlingRights = oldState->castlingRights;
+        enPassantSq = (oldState->enPassantSq == 127) ? -1 : oldState->enPassantSq;
+        halfMoveClock = oldState->halfMoveClock;
+        zorbitKey = oldState->zorbitKey;
         
-        pawnKey = state.pawnKey;
-        minorKey = state.minorKey;
-        majorKey = state.majorKey;
+        pawnKey = oldState->pawnKey;
+        minorKey = oldState->minorKey;
+        majorKey = oldState->majorKey;
+
+        checkersBB = oldState->checkersBB;
+        blockersForKing[0] = oldState->blockers[0];
+        blockersForKing[1] = oldState->blockers[1];
 
         sideToMove = 1 - sideToMove;
         if (sideToMove == Black) fullMoveNumber--;
@@ -312,7 +342,7 @@ void Board::unmakeMove(Move move) {
         const int to = move.getTo();
         const int flags = move.getFlags();
 
-        int placedPiece = state.movedPiece;
+        int placedPiece = oldState->movedPiece;
         if (move.isPromotion()) {
             if (flags == PromotionKnight || flags == PromotionKnightCapture) placedPiece = Knight;
             else if (flags == PromotionBishop || flags == PromotionBishopCapture) placedPiece = Bishop;
@@ -323,19 +353,19 @@ void Board::unmakeMove(Move move) {
         Bitboard::popBit(pieces[placedPiece], to);
         Bitboard::popBit(occupancy[sideToMove], to);
 
-        Bitboard::setBit(pieces[state.movedPiece], from);
+        Bitboard::setBit(pieces[oldState->movedPiece], from);
         Bitboard::setBit(occupancy[sideToMove], from);
         mailbox[to] = None;
-        mailbox[from] = state.movedPiece;
+        mailbox[from] = oldState->movedPiece;
 
-        if (state.capturedPiece != None) {
+        if (oldState->capturedPiece != None) {
             int capSq = to;
             if (flags == EpCapture)
                 capSq = (sideToMove == White) ? to - 8 : to + 8;
 
-            Bitboard::setBit(pieces[state.capturedPiece], capSq);
+            Bitboard::setBit(pieces[oldState->capturedPiece], capSq);
             Bitboard::setBit(occupancy[1 - sideToMove], capSq);
-            mailbox[capSq] = state.capturedPiece;
+            mailbox[capSq] = oldState->capturedPiece;
         }
 
         if (flags == KingCastle) {
@@ -360,11 +390,11 @@ void Board::unmakeMove(Move move) {
         #ifdef DEBUG_HASH
         if (!verifyZobrist()) {
             std::cout << "Zobrist mismatch after unmakeMove!\n";
-            print();
+
         }
         if (!verifyKeys()) {
             std::cout << "Keys mismatch after unmakeMove!\n";
-            print();
+
         }
         #endif
     }

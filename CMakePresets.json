@@ -2,7 +2,7 @@
   "version": 3,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 19,
+    "minor": 21,
     "patch": 0
   },
   "configurePresets": [
@@ -13,7 +13,68 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "BUILD_TUNING": "OFF"
+      }
+    },
+    {
+      "name": "tests",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_tests",
+      "cacheVariables": {
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "nnue-tests",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_tests/nnue",
+      "cacheVariables": {
+        "BUILD_TESTING": "ON",
+        "USE_NNUE": "ON"
+      }
+    },
+    {
+      "name": "tuning",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_tuner",
+      "cacheVariables": {
+        "BUILD_TUNING": "ON",
+        "USE_NNUE": "OFF"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_modes/debug",
+      "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "sanitizer",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_modes/sanitizer",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ENABLE_SANITIZERS": "ON"
+      }
+    },
+    {
+      "name": "native-release",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_modes/native-release",
+      "cacheVariables": {
+        "NATIVE_ARCH": "ON"
+      }
+    },
+    {
+      "name": "portable-release",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build_modes/portable-release",
+      "cacheVariables": {
+        "NATIVE_ARCH": "OFF"
       }
     }
   ],
@@ -21,6 +82,57 @@
     {
       "name": "default",
       "configurePreset": "default"
+    },
+    {
+      "name": "tests",
+      "configurePreset": "tests"
+    },
+    {
+      "name": "nnue-tests",
+      "configurePreset": "nnue-tests"
+    },
+    {
+      "name": "tuning",
+      "configurePreset": "tuning"
+    },
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "sanitizer",
+      "configurePreset": "sanitizer"
+    },
+    {
+      "name": "native-release",
+      "configurePreset": "native-release"
+    },
+    {
+      "name": "portable-release",
+      "configurePreset": "portable-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "tests",
+      "configurePreset": "tests",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "nnue-tests",
+      "configurePreset": "nnue-tests",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "tuning",
+      "configurePreset": "tuning",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ]
 }
