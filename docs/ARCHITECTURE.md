@@ -25,7 +25,7 @@ The board updates material and piece-square scores incrementally. Pawn structure
 
 A feature visitor identifies a parameter, a colour and a count. In play, the visitor adds the weighted contribution directly to the score. During Texel fitting, the same visitor records a coefficient. For example, the distance from a king to a passer’s stop square is defined once and contributes to both paths. The [piece visitors](../include/eval/hce/PieceFeatures.hpp) include tunable endgame terms. Material-dependent scaling lives in [Endgame.cpp](../src/eval/hce/Endgame.cpp).
 
-When adding a feature, follow it through [ParameterLayout.hpp](../tune/ParameterLayout.hpp), the [tuning adapter](../tune/VolatileEval.cpp) and the [parameter application script](../scripts/apply_params.py). The trace regressions compare runtime evaluation with scores reconstructed from coefficients.
+When adding a feature, follow it through [ParameterLayout.hpp](../tune/ParameterLayout.hpp), the [tuning adapter](../tune/VolatileEval.cpp), and both parameter scripts: [extract_params.py](../scripts/extract_params.py), which writes the current weights for the tuner, and [apply_params.py](../scripts/apply_params.py), which writes the tuned weights back. The tuner reads parameters by position, so a new term goes at the same place in the layout and in both scripts. The trace regressions compare runtime evaluation with scores reconstructed from coefficients.
 
 ## Build boundaries
 

@@ -148,29 +148,36 @@ noise.
 
 ## 7. Tuning
 
-**Evaluation weights (Texel).** The HCE weights are fitted to labelled positions with
-[Gediminas Masaitis's texel-tuner](https://github.com/GediminasMasaitis/texel-tuner):
+**Evaluation weights (Texel).** The HCE weights are fitted to about 10 million labelled
+positions with [Gediminas Masaitis's texel-tuner](https://github.com/GediminasMasaitis/texel-tuner):
 
-1. Clone texel-tuner next to this repository (`../texel-tuner`), or set its path in
-   `tune/config.h`.
-2. Put the Ethereal training positions (`Ethereal_10M_part*.epd`, `quiet-labeled.epd`) in
-   `uho/Texel-tuning/`, then run `python3 scripts/generate_tuning_data.py`, which writes the
-   `tune/tuning_dataset_*.epd` chunks. The data is not in git because of its size.
-3. `python3 scripts/extract_params.py` writes the current weights to `tune/input_params.yml`.
-4. Build and run the tuner. With no arguments it reads every `.epd` file in `tune/`:
+```sh
+python3 scripts/texel.py check      # shows what is in place and what is missing
+python3 scripts/texel.py run        # tunes, then commits the new weights on texel/<date>
+git push -u origin texel/<date>
+python3 scripts/openbench.py sprt texel/<date>
+```
 
-   ```sh
-   cmake -S . -B build_tuner -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TUNING=ON
-   cmake --build build_tuner --parallel
-   ./build_tuner/run_texel_tuner
-   ```
+`run` clones texel-tuner next to the repository (`../texel-tuner`) if it is missing, writes the
+current weights to `tune/input_params.yml`, builds the tuner, fits all 987 weights, writes them
+into `src/eval/hce/EvaluateConstants.cpp`, rebuilds the engine, runs the bench and commits on a
+new branch. Your checkout must have no uncommitted changes. A full run on all the data takes a
+few hours and several GB of memory. It shows its progress, and Ctrl+C stops it cleanly after the
+tuner's next save (every 100 epochs), keeping the values reached so far.
 
-   It writes `tune/output_params.yml`. `--validate heldout.epd <K>` scores the compiled weights
-   on positions the tuner has not seen.
-5. `python3 scripts/apply_params.py` writes the tuned weights into
-   `src/eval/hce/EvaluateConstants.cpp`. Rebuild, bench, and SPRT the result like any change.
+| Option | Does |
+|---|---|
+| `--epochs N` | Stop after N epochs instead of 30,000. |
+| `--data FILE ...` | Tune on these EPD files instead of all of `tune/*.epd`. |
+| `--branch NAME` | Name the new branch, instead of `texel/<date>`. |
+| `--no-commit` | Update the files on the current branch, without a branch or commit. |
 
-The Python scripts need the packages in `requirements.txt` (`./setup.sh` installs them).
+The training data is not in the repository because of its size. Put the Ethereal training
+positions (`Ethereal_10M_part*.epd`, `quiet-labeled.epd`) in `uho/Texel-tuning/`; `run` turns
+them into the chunks `tune/tuning_dataset_*.epd` the tuner reads, and `texel.py data` does only
+that. Underneath, `run` uses `scripts/extract_params.py`, `build_tuner/run_texel_tuner` and
+`scripts/apply_params.py`. `./build_tuner/run_texel_tuner --validate heldout.epd <K>` scores the
+compiled weights on positions the tuner has not seen.
 
 **Search and time parameters (SPSA)** are tuned on OpenBench, with the same setup as the SPRT:
 
@@ -239,6 +246,18 @@ A maintainer reviews the change and merges it with **Create a merge commit**, pu
 `Bench: <nodes>` in the merge commit's description so that `main`'s newest commit always records
 its bench. A merge commit keeps your commits and their messages as they are; *Rebase and merge*
 would rewrite them with new hashes and *Squash and merge* would fold them into one.
+
+## Command-line tools
+
+Each tool lists its commands and options with `-h`, for example
+`python3 scripts/openbench.py -h` or `python3 scripts/texel.py run -h`.
+
+| Tool | For |
+|---|---|
+| `scripts/openbench.py` | SPRT tests and SPSA tunes on a private OpenBench instance (steps 6 and 7) |
+| `scripts/texel.py` | Texel tuning of the evaluation weights (step 7) |
+| `scripts/check_bench.py` | The pull request check CI runs: benches and SPRT results (step 9) |
+| `scripts/bench_history.py` | Prints the bench recorded for a commit or branch |
 
 ## Code style
 

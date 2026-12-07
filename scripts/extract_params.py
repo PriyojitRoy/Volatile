@@ -137,6 +137,25 @@ def extract():
     mg, eg = get_single('rook_pawn_scaling')
     lines.append(f"rook_pawn_scaling {mg} {eg}")
 
+    # The terms added with the passed-pawn and king-safety knowledge. The tuner reads
+    # parameters by position, so they must stay in this order (tune/ParameterLayout.hpp).
+    mg, eg = get_single('tempo')
+    lines.append(f"tempo {mg} {eg}")
+    for name in ('passed_own_king_distance', 'passed_enemy_king_distance', 'passed_free_path',
+                 'passed_safe_advance', 'passed_supported'):
+        add_array(name, 8)
+    add_array('king_safe_checks', 4)
+    for name in ('king_weak_squares', 'king_minor_defenders'):
+        mg, eg = get_single(name)
+        lines.append(f"{name} {mg} {eg}")
+    add_array('backward_pawns', 2)
+    add_array('hanging_side_to_move', 6)
+    for name in ('rook_on_seventh', 'bishop_long_diagonal', 'bishop_rammed_pawns',
+                 'unstoppable_passer', 'king_pawn_distance'):
+        mg, eg = get_single(name)
+        lines.append(f"{name} {mg} {eg}")
+    add_array('candidate_passers', 8)
+
     mg, eg = get_single('endgame_tarrasch_bonus')
     lines.append(f"endgame_tarrasch_bonus {mg} {eg}")
     mg, eg = get_single('endgame_bad_bishop_penalty')

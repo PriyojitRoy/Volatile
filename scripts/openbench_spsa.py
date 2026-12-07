@@ -360,27 +360,14 @@ def cmd_apply(args):
 
 # ------------------------------------------------------------------------ registration
 
-def register(sub, module):
-    """Adds the tuning commands to openbench.py's parser and returns their handlers."""
+def bind(module):
+    """Connects these commands to openbench.py and returns their handlers. Their options and
+    help text are in openbench_cli.py."""
     global ob
     ob = module
-
-    p = sub.add_parser('tune', help='SPSA-tune a parameter set on a pushed branch; waits for the values')
-    p.add_argument('branch', help='the pushed branch to tune')
-    p.add_argument('set', help='a parameter set in tune/spsa (time, search) or a .txt file')
-    p.add_argument('--iterations', type=int, help='SPSA iterations (default from Volatile-SPSA.json)')
-    p.add_argument('--tc', help='time control, e.g. 20.0+1.0 (default 10.0+0.1)')
-    p.add_argument('--repo', help='GitHub repository of the branch (default: your "origin" remote)')
-    p.add_argument('--keep-running', action='store_true', help='leave the server and worker running')
-    p.add_argument('--dry-run', action='store_true', help='show the tune without creating it')
-
-    p = sub.add_parser('tune-watch', help='wait for a tune and print its values')
-    p.add_argument('id', type=int)
-    p.add_argument('--keep-running', action='store_true', help='leave the server and worker running')
-
-    p = sub.add_parser('apply', help='commit the values of a finished tune on a new branch')
-    p.add_argument('id', type=int)
-    p.add_argument('--branch', help='name of the new branch (default tuned/<id>)')
-    p.add_argument('--unfinished', action='store_true', help='apply the values of a tune still running')
-
     return {'tune': cmd_tune, 'tune-watch': cmd_tune_watch, 'apply': cmd_apply}
+
+
+if __name__ == '__main__':
+    sys.exit('This module holds the tune, tune-watch and apply commands of scripts/openbench.py; '
+             'run: python3 scripts/openbench.py tune -h')
