@@ -172,8 +172,17 @@ noise.
 
 The Python scripts need the packages in `requirements.txt` (`./setup.sh` installs them).
 
-**Search and time parameters (SPSA)** are tuned on OpenBench; see the SPSA section of
-[docs/OPENBENCH.md](docs/OPENBENCH.md).
+**Search and time parameters (SPSA)** are tuned on OpenBench, with the same setup as the SPRT:
+
+```sh
+python3 scripts/openbench.py tune <branch> time     # or: search; runs the tune and prints the values
+python3 scripts/openbench.py apply <id>             # commits the tuned values on the branch tuned/<id>
+```
+
+Then push `tuned/<id>` and SPRT it like any change (step 6). A tune takes about 11 hours on 10
+threads. The parameter sets live in `tune/spsa/`, and the
+[SPSA section of docs/OPENBENCH.md](docs/OPENBENCH.md#tuning-parameters-with-spsa) explains them,
+the options and how to write your own set.
 
 **Self-play data.** `./build/Volatile datagen <openings.epd> <output.bin> <games>` plays games
 and records positions, for future training data.
