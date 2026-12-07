@@ -15,6 +15,9 @@ python3 scripts/openbench.py sprt <branch>      # test a pushed branch against m
 python3 scripts/openbench.py tune <branch> time # tune parameters; see "Tuning parameters with SPSA"
 ```
 
+`python3 scripts/openbench.py -h` lists every command, and `<command> -h`, such as
+`python3 scripts/openbench.py sprt -h`, shows its options with examples.
+
 `setup` installs OpenBench next to this repository (`../OpenBench`), loads Volatile's
 configuration and creates your account, already enabled and allowed to approve its own tests. It
 saves your settings in `~/.config/volatile/openbench.conf`, readable only by you: the server

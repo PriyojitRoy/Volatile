@@ -66,14 +66,15 @@ The bench node count changes whenever a commit changes how the engine searches a
 
 ## Tuning and training data
 
-The HCE tuner fits evaluation weights to labelled positions. Set the external Texel tuner checkout in [tune/config.h](tune/config.h), then configure with a C++20-capable compiler:
+Evaluation weights are fitted to labelled positions with the external [texel-tuner](https://github.com/GediminasMasaitis/texel-tuner), and search and time-management parameters are tuned with SPSA on OpenBench. Both end with a commit on a new branch, ready for an SPRT:
 
 ```sh
-cmake -S . -B build_tuner -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TUNING=ON
-cmake --build build_tuner --parallel
+python3 scripts/texel.py run                         # Texel: evaluation weights
+python3 scripts/openbench.py tune <branch> time      # SPSA: time management (or: search)
+python3 scripts/openbench.py apply <id>              # commit a finished SPSA tune
 ```
 
-`run_texel_tuner` takes training EPD files as arguments. Its `--validate heldout.epd fitted_K` mode scores compiled weights against a separate dataset. The training data is not in the repository because of its size. Put the Ethereal training positions (`Ethereal_10M_part*.epd` and `quiet-labeled.epd`) in `uho/Texel-tuning/`, then run `python3 scripts/generate_tuning_data.py` to write the `tune/tuning_dataset_*.epd` chunks listed in [tune/sources.csv](tune/sources.csv). Search and time-management parameters are tuned with SPSA on OpenBench: `python3 scripts/openbench.py tune <branch> time` runs a tune and `apply <id>` commits its values, as described in [docs/OPENBENCH.md](docs/OPENBENCH.md#tuning-parameters-with-spsa).
+Every script explains its commands and options with `-h`. The training data is not in the repository because of its size: put the Ethereal training positions (`Ethereal_10M_part*.epd` and `quiet-labeled.epd`) in `uho/Texel-tuning/`. [CONTRIBUTING.md](CONTRIBUTING.md) (step 7) and [docs/OPENBENCH.md](docs/OPENBENCH.md#tuning-parameters-with-spsa) describe both in detail.
 
 For self-play data generation, the engine accepts `Volatile datagen <openings.epd> <output.bin> <games>`. The Python utilities use [requirements.txt](requirements.txt) and [requirements-sys.txt](requirements-sys.txt). The repository also provides [setup.sh](setup.sh) and [setup.bat](setup.bat) for setting up the development environment.
 

@@ -69,9 +69,21 @@ def engine_bench(binary):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--binary', required=True, help='the engine to bench')
-    parser.add_argument('--base', help='the commit the pull request merges into')
+    parser = argparse.ArgumentParser(
+        prog='check_bench.py', formatter_class=argparse.RawDescriptionHelpFormatter,
+        description='Check that the "Bench:" lines in the commit messages match the engine, and that\n'
+                    'a pull request which changes play carries two accepted SPRT results in its\n'
+                    'description. A change needs SPRTs when its bench differs from the base, or when\n'
+                    'it touches time management or the threaded search, which the bench cannot\n'
+                    'measure. CI runs this on every pull request; it exits with 1 on a problem.',
+        epilog='The pull request description is read from the PR_BODY environment variable.\n\n'
+               'examples:\n'
+               '  python3 scripts/check_bench.py --binary build/Volatile\n'
+               '  python3 scripts/check_bench.py --binary build/Volatile --base origin/main\n'
+               '  PR_BODY="$(cat description.md)" python3 scripts/check_bench.py --binary ./Volatile --base origin/main')
+    parser.add_argument('--binary', required=True, metavar='ENGINE', help='the engine to bench, built from this commit')
+    parser.add_argument('--base', metavar='COMMIT',
+                        help='the commit the pull request merges into; without it, only the bench is checked')
     args = parser.parse_args()
 
     errors = []

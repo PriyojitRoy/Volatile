@@ -22,11 +22,17 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Reads the bench recorded in a commit's history. Shared by openbench.py and check_bench.py."""
+"""Reads the bench recorded in a commit's history. Shared by openbench.py and check_bench.py,
+and usable on its own:
 
+    python3 scripts/bench_history.py [commit]      print the bench recorded for a commit
+"""
+
+import argparse
 import os
 import re
 import subprocess
+import sys
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -47,3 +53,28 @@ def bench_in_history(commit, cwd=REPO_ROOT):
             return None
         commit = parents[1] if len(parents) > 1 else parents[0]
     return None
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog='bench_history.py', formatter_class=argparse.RawDescriptionHelpFormatter,
+        description='Print the bench recorded for a commit: the "Bench:" line of the newest commit\n'
+                    'that has one, following merge commits without one to the branch they merged.\n'
+                    'Exits with 1 if no commit records a bench.',
+        epilog='examples:\n'
+               '  python3 scripts/bench_history.py\n'
+               '  python3 scripts/bench_history.py origin/main\n'
+               '  python3 scripts/bench_history.py pending/time-caps')
+    parser.add_argument('commit', nargs='?', default='HEAD', help='a commit or branch (default: HEAD)')
+    args = parser.parse_args()
+    try:
+        bench = bench_in_history(args.commit)
+    except subprocess.CalledProcessError:
+        sys.exit('bench_history: unknown commit or branch: %s' % args.commit)
+    if bench is None:
+        sys.exit('bench_history: no commit in the history of %s records a bench' % args.commit)
+    print(bench)
+
+
+if __name__ == '__main__':
+    main()

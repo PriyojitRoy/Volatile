@@ -29,11 +29,11 @@
     python3 scripts/openbench.py sprt <branch>         STC, then LTC if it passes; prints the results
     python3 scripts/openbench.py tune <branch> <set>   SPSA tuning, in openbench_spsa.py
 
-Run with --help for the other commands. Settings live in ~/.config/volatile/openbench.conf,
-written by `setup`, readable only by you. Only the standard library is used. See docs/OPENBENCH.md.
+Run with -h for all commands; openbench_cli.py defines them and their help. Settings live in
+~/.config/volatile/openbench.conf, written by `setup`, readable only by you. Only the standard
+library is used. See docs/OPENBENCH.md.
 """
 
-import argparse
 import getpass
 import html
 import http.cookiejar
@@ -49,6 +49,7 @@ import time
 import urllib.parse
 import urllib.request
 
+import openbench_cli
 import openbench_spsa
 from bench_history import bench_in_history
 
@@ -629,56 +630,7 @@ def test_action(action, verb):
 # --------------------------------------------------------------------------- main
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0],
-                                     formatter_class=argparse.RawDescriptionHelpFormatter,
-                                     epilog='\n'.join(__doc__.split('\n')[1:]))
-    sub = parser.add_subparsers(dest='command', required=True)
-
-    def branch_args(p):
-        p.add_argument('branch', help='the pushed branch to test')
-        p.add_argument('base', nargs='?', help='the branch to compare against (default main)')
-        p.add_argument('--repo', help='GitHub repository of the branch, for forks '
-                                      '(default: your "origin" remote)')
-
-    sub.add_parser('setup', help='install OpenBench and create or check your account')
-
-    p = sub.add_parser('sprt', help='STC, then LTC if it passes; prints the results')
-    branch_args(p)
-    p.add_argument('--non-regression', action='store_true',
-                   help='use the [-5, 0] bounds in both stages, for changes that only must not lose')
-    for stage in ('stc', 'ltc'):
-        p.add_argument('--%s-non-regression' % stage, action='store_true',
-                       help='use the [-5, 0] bounds in the %s stage only' % stage.upper())
-    p.add_argument('--keep-running', action='store_true',
-                   help='leave the server and worker running afterwards')
-    p.add_argument('--stc', type=int, metavar='ID',
-                   help='continue from STC test ID instead of starting one, e.g. after Ctrl+C')
-
-    p = sub.add_parser('test', help='create one SPRT test')
-    branch_args(p)
-    p.add_argument('--ltc', action='store_true', help='use the LTC preset (20+1)')
-    p.add_argument('--non-regression', action='store_true', help='use the [-5, 0] bounds')
-    p.add_argument('--preset', default='STC', help='preset from Volatile.json (default STC)')
-    p.add_argument('--dry-run', action='store_true', help='print the request without sending it')
-
-    p = sub.add_parser('status', help='list tests, or show one')
-    p.add_argument('id', nargs='?', type=int)
-    p.add_argument('-n', '--count', type=int, default=10, help='how many tests to list')
-
-    for name, text in (('watch', 'wait for a test to finish'), ('stop', 'pause a test'),
-                       ('resume', 'continue a paused test'), ('delete', 'remove a test')):
-        sub.add_parser(name, help=text).add_argument('id', type=int)
-
-    sub.add_parser('start', help='run the server and a worker in the background')
-    sub.add_parser('shutdown', help='stop the server and the worker')
-    p = sub.add_parser('server', help='run the server in this terminal')
-    p.add_argument('address', nargs='?', help='host:port; 0.0.0.0:8000 lets other machines connect')
-    p = sub.add_parser('worker', help='run a worker in this terminal')
-    p.add_argument('-T', '--threads', help='threads for games (default from the settings file)')
-    sub.add_parser('import', help='reload the engine configurations in docs/openbench into the server')
-    tuning = openbench_spsa.register(sub, sys.modules[__name__])
-
-    args = parser.parse_args()
+    args = openbench_cli.parse(sys.argv[1:])   # the commands, options and help text
     commands = {
         'setup': cmd_setup, 'sprt': cmd_sprt, 'test': cmd_test, 'status': cmd_status,
         'watch': lambda args: print(result_block(wait_for(ready_conf(), args.id, 'test'), 'Test %d' % args.id)),
@@ -686,7 +638,7 @@ def main():
         'resume': test_action('RESTART', 'will continue'), 'delete': test_action('DELETE', 'is deleted'),
         'start': cmd_start, 'shutdown': cmd_shutdown, 'server': cmd_server, 'worker': cmd_worker,
         'import': lambda args: manage(ready_conf(account=False), 'import_engines', ENGINE_DIR),
-        **tuning,
+        **openbench_spsa.bind(sys.modules[__name__]),
     }
     commands[args.command](args)
 
