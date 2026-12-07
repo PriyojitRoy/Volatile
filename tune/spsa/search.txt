@@ -1,0 +1,25 @@
+# Search parameters:  python3 scripts/openbench.py tune <branch> search
+#
+# One parameter per line:  name[, min, max[, c_end]]
+#   min, max  the range SPSA may explore. Whole-number parameters can leave it out and use
+#             the range the engine declares for its UCI option; decimal ones must give it.
+#   c_end     the final step size; leave it out for 1/20 of the range.
+# The start value and the type are read from the branch being tuned, and a parameter that
+# branch does not have is skipped. Text after # is ignored.
+
+# Ranges sit around the current values, inside the limits the engine declares; the declared
+# limits are much wider and would make the first steps too large.
+RFP_BASE_MARGIN,            28,   120
+RFP_DEPTH_MULTIPLIER,       40,   200
+NMP_BASE_REDUCTION,          2,     5
+NMP_DEPTH_DIVISOR,           3,     8
+NMP_EVAL_DIVISOR,          100,   400
+FUTILITY_BASE_MARGIN,       30,   150
+FUTILITY_DEPTH_MARGIN,      60,   300
+SEE_PRUNING_MULTIPLIER,     40,   180
+HISTORY_PRUNING_BASE,      150,   800
+HISTORY_PRUNING_MULTIPLIER, -5,    20
+LMR_HISTORY_DIVISOR,      1584,  8000
+PROBCUT_BASE_MARGIN,       100,   400
+c1,                        0.5,   2.0   # LMR table: reduction = c1 + log(depth) log(moves) / c2
+c2,                        1.0,   4.0

@@ -23,14 +23,14 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Test Volatile on a private OpenBench instance with a few commands.
+"""Test and tune Volatile on a private OpenBench instance with a few commands.
 
-    python3 scripts/openbench.py setup            once: install OpenBench, create an account
-    python3 scripts/openbench.py sprt <branch>    STC, then LTC if it passes; prints the results
+    python3 scripts/openbench.py setup                 once: install OpenBench, create an account
+    python3 scripts/openbench.py sprt <branch>         STC, then LTC if it passes; prints the results
+    python3 scripts/openbench.py tune <branch> <set>   SPSA tuning, in openbench_spsa.py
 
 Run with --help for the other commands. Settings live in ~/.config/volatile/openbench.conf,
-written by `setup` and readable only by you. Only the standard library is used. See
-docs/OPENBENCH.md.
+written by `setup`, readable only by you. Only the standard library is used. See docs/OPENBENCH.md.
 """
 
 import argparse
@@ -49,10 +49,12 @@ import time
 import urllib.parse
 import urllib.request
 
+import openbench_spsa
 from bench_history import bench_in_history
 
 REPO_ROOT   = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-ENGINE_JSON = os.path.join(REPO_ROOT, 'docs', 'openbench', 'Volatile.json')
+ENGINE_DIR  = os.path.join(REPO_ROOT, 'docs', 'openbench')   # Volatile.json and Volatile-SPSA.json
+ENGINE_JSON = os.path.join(ENGINE_DIR, 'Volatile.json')
 ENGINE_NAME = 'Volatile'
 CONF_PATH   = os.path.join(os.environ.get('XDG_CONFIG_HOME', os.path.expanduser('~/.config')),
                            'volatile', 'openbench.conf')
@@ -142,7 +144,8 @@ def row(t):
             'wins': t.wins, 'losses': t.losses, 'draws': t.draws,
             'penta': [t.LL, t.LD, t.DD, t.DW, t.WW], 'llr': t.currentllr,
             'llr_bounds': [t.lowerllr, t.upperllr], 'passed': t.passed, 'failed': t.failed,
-            'finished': t.finished, 'deleted': t.deleted, 'approved': t.approved, 'error': t.error}
+            'finished': t.finished, 'deleted': t.deleted, 'approved': t.approved, 'error': t.error,
+            'tune': t.test_mode == 'SPSA', 'games': t.games}
 def answer(value):
     print('@@' + json.dumps(value))
 '''
@@ -203,7 +206,7 @@ def cmd_setup(args):
             run([venv_python(path), '-m', 'pip', 'install', '-q', *packages], cwd=path)
 
     manage(conf, 'migrate')
-    manage(conf, 'import_engines', ENGINE_JSON)
+    manage(conf, 'import_engines', ENGINE_DIR)
     # The database holds the account's password hash.
     os.chmod(os.path.join(conf['dir'], 'db.sqlite3'), 0o600)
 
@@ -221,10 +224,6 @@ def cmd_setup(args):
     conf['username'], conf['password'] = username, password
     save_conf(conf)
     print('\nDone. Test a pushed branch with:  python3 scripts/openbench.py sprt <branch>')
-
-
-def cmd_import(args):
-    manage(ready_conf(account=False), 'import_engines', ENGINE_JSON)
 
 
 # ------------------------------------------------------------ server and worker
@@ -266,8 +265,7 @@ def find_processes(conf):
 
 def server_up(conf):
     try:
-        urllib.request.urlopen(conf['server'], timeout=5)
-        return True
+        return bool(urllib.request.urlopen(conf['server'], timeout=5))
     except OSError:
         return False
 
@@ -348,13 +346,8 @@ def pid_alive(pid):
         return False
 
 
-def is_local(address):
-    host = address.rsplit(':', 1)[0].strip('[]')
-    return host in ('127.0.0.1', 'localhost', '::1')
-
-
 def warn_if_public(address):
-    if not is_local(address):
+    if address.rsplit(':', 1)[0].strip('[]') not in ('127.0.0.1', 'localhost', '::1'):
         print('WARNING: %s can be reached from other machines. OpenBench runs in debug mode with a\n'
               'public secret key, and logins travel unencrypted over HTTP. Only do this on a\n'
               'network you trust, and never on public Wi-Fi.' % address)
@@ -486,13 +479,16 @@ def state(t):
     if t['deleted']:
         return 'deleted'
     if t['finished']:
-        return 'H1 accepted' if t['passed'] else 'H0 accepted' if t['failed'] else 'stopped'
+        return ('finished' if t['tune'] else 'H1 accepted' if t['passed']
+                else 'H0 accepted' if t['failed'] else 'stopped')
     if t['error']:
         return 'error (see the test page)'
     return 'running' if t['wins'] + t['losses'] + t['draws'] else 'waiting for the worker'
 
 
 def progress(t):
+    if t['tune']:
+        return 'SPSA tune, %d games' % t['games']
     games = t['wins'] + t['losses'] + t['draws']
     text  = 'games %d  W %d  L %d  D %d  LLR %.2f (%.2f, %.2f)' % (
         games, t['wins'], t['losses'], t['draws'], t['llr'], *t['llr_bounds'])
@@ -541,7 +537,7 @@ def wait_for(conf, test_id, stage):
 
 def cmd_test(args):
     conf = load_conf() if args.dry_run else ready_conf()
-    presets = ['LTC' if args.ltc else args.preset]
+    presets = ['LTC' if args.ltc else args.preset] + (['Non-regression'] if args.non_regression else [])
     data = test_payload(conf, args.branch, args.base, args.repo, presets)
     print(describe(data, presets[0]))
     if args.dry_run:
@@ -561,9 +557,15 @@ def cmd_sprt(args):
 
     results = []
     for stage, presets in stages:
-        data = test_payload(conf, args.branch, args.base, args.repo, presets)
-        print(describe(data, stage))
-        test_id = create_test(conf, data)
+        if stage == 'STC' and args.stc:   # continue from an STC test that already exists
+            test_id, found = args.stc, get_test(conf, args.stc)
+            if found['dev'] != args.branch or not found['tc'].startswith('10.0+0.1'):
+                fail('test %d is %s at %s, not an STC test of %s' % (test_id, found['dev'], found['tc'], args.branch))
+            print('STC: continuing test %d' % test_id)
+        else:
+            data = test_payload(conf, args.branch, args.base, args.repo, presets)
+            print(describe(data, stage))
+            test_id = create_test(conf, data)
         t = wait_for(conf, test_id, stage)
         results.append((t, stage))
         print(result_block(t, stage), '\n')
@@ -581,12 +583,6 @@ def cmd_sprt(args):
     if not args.keep_running:
         cmd_shutdown(args)
     sys.exit(0 if passed else 1)
-
-
-def cmd_watch(args):
-    conf = ready_conf()
-    t = wait_for(conf, args.id, 'test')
-    print(result_block(t, 'Test %d' % args.id))
 
 
 def cmd_status(args):
@@ -655,10 +651,13 @@ def main():
                        help='use the [-5, 0] bounds in the %s stage only' % stage.upper())
     p.add_argument('--keep-running', action='store_true',
                    help='leave the server and worker running afterwards')
+    p.add_argument('--stc', type=int, metavar='ID',
+                   help='continue from STC test ID instead of starting one, e.g. after Ctrl+C')
 
     p = sub.add_parser('test', help='create one SPRT test')
     branch_args(p)
     p.add_argument('--ltc', action='store_true', help='use the LTC preset (20+1)')
+    p.add_argument('--non-regression', action='store_true', help='use the [-5, 0] bounds')
     p.add_argument('--preset', default='STC', help='preset from Volatile.json (default STC)')
     p.add_argument('--dry-run', action='store_true', help='print the request without sending it')
 
@@ -676,15 +675,18 @@ def main():
     p.add_argument('address', nargs='?', help='host:port; 0.0.0.0:8000 lets other machines connect')
     p = sub.add_parser('worker', help='run a worker in this terminal')
     p.add_argument('-T', '--threads', help='threads for games (default from the settings file)')
-    sub.add_parser('import', help='reload docs/openbench/Volatile.json into the server')
+    sub.add_parser('import', help='reload the engine configurations in docs/openbench into the server')
+    tuning = openbench_spsa.register(sub, sys.modules[__name__])
 
     args = parser.parse_args()
     commands = {
         'setup': cmd_setup, 'sprt': cmd_sprt, 'test': cmd_test, 'status': cmd_status,
-        'watch': cmd_watch, 'stop': test_action('STOP', 'is paused'),
+        'watch': lambda args: print(result_block(wait_for(ready_conf(), args.id, 'test'), 'Test %d' % args.id)),
+        'stop': test_action('STOP', 'is paused'),
         'resume': test_action('RESTART', 'will continue'), 'delete': test_action('DELETE', 'is deleted'),
         'start': cmd_start, 'shutdown': cmd_shutdown, 'server': cmd_server, 'worker': cmd_worker,
-        'import': cmd_import,
+        'import': lambda args: manage(ready_conf(account=False), 'import_engines', ENGINE_DIR),
+        **tuning,
     }
     commands[args.command](args)
 

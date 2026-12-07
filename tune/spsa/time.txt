@@ -1,0 +1,16 @@
+# Time-management parameters:  python3 scripts/openbench.py tune <branch> time
+#
+# One parameter per line:  name[, min, max[, c_end]]
+#   min, max  the range SPSA may explore. Whole-number parameters can leave it out and use
+#             the range the engine declares for its UCI option; decimal ones must give it.
+#   c_end     the final step size; leave it out for 1/20 of the range.
+# The start value and the type are read from the branch being tuned, and a parameter that
+# branch does not have is skipped. Text after # is ignored.
+
+TM_OPT_CONST_A,          0.003, 0.020
+TM_OPT_MAX,              0.002, 0.008
+TM_STABLE_EXTENSION,     1.0,   3.0
+TM_EARLY_EXIT_REDUCTION, 0.4,   1.0
+TM_MAX_FACTOR,           1.2,   5.0     # the time caps exist only on branches that have them
+TM_SOFT_CAP_FRACTION,    0.03,  0.30
+TM_NEXT_ITER_FRACTION,   0.30,  1.20
