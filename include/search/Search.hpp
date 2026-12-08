@@ -30,6 +30,7 @@
 #include "common.h"
 #include "search/HistoryTables.hpp"
 #include <memory>
+#include <limits>
 #include <atomic>
 #include <functional>
 #include <optional>
@@ -94,7 +95,8 @@ void updateLMRTable();
         int threadCount() const { return static_cast<int>(helpers.size()) + 1; }
         std::atomic<bool> stopSearch{false};
         std::atomic<bool> isPondering{false};
-        Move getBestMove(Board& board, int optimumTime, int maximumTime, int maxDepth = MAX_PLY);
+        Move getBestMove(Board& board, int optimumTime, int maximumTime, int maxDepth = MAX_PLY,
+                         int softCap = std::numeric_limits<int>::max());
         std::chrono::time_point<std::chrono::high_resolution_clock> startTime;
         int lastEvalScore = 0;
         uint64_t maxNodesLimit = 0;

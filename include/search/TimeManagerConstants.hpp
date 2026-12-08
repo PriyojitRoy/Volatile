@@ -47,6 +47,9 @@ namespace VEngine {
     inline double TM_FALLING_EVAL_SCALE = 0.0025;
     inline double TM_FALLING_EVAL_MIN = 0.8;
     inline double TM_FALLING_EVAL_MAX = 1.6;
+    inline double TM_MAX_FACTOR = 2.2;
+    inline double TM_SOFT_CAP_FRACTION = 0.08;
+    inline double TM_NEXT_ITER_FRACTION = 0.65;
 #else
     constexpr double TM_CRISIS_MULT = 1.25379070687893;
     constexpr double TM_STABLE_MOVE_THRESHOLD = 0.5729665787294762;
@@ -66,6 +69,9 @@ namespace VEngine {
     constexpr double TM_FALLING_EVAL_SCALE = 0.0025;   // per eval unit the score fell below its average
     constexpr double TM_FALLING_EVAL_MIN = 0.8;
     constexpr double TM_FALLING_EVAL_MAX = 1.6;
+    constexpr double TM_MAX_FACTOR = 2.2;           // cap on node-share x instability x falling-eval
+    constexpr double TM_SOFT_CAP_FRACTION = 0.08;   // soft time per move <= this share of the clock
+    constexpr double TM_NEXT_ITER_FRACTION = 0.65;  // no new iteration after this share of the soft time
 #endif
 }
 

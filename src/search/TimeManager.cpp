@@ -98,6 +98,7 @@ namespace VEngine {
 
         if (maxTime < optTime) maxTime = optTime;
         baseOpt = optTime;
+        softCap = std::max(baseOpt, (int)(safeTime * TM_SOFT_CAP_FRACTION));
     }
 
     void TimeManager::update(int currentDepth, uint64_t bestMoveNodes, uint64_t totalNodes, bool bestMoveChanged, int score) {
@@ -120,7 +121,9 @@ namespace VEngine {
         else if (nodeFraction < TM_STABLE_MOVE_THRESHOLD) nodeFactor = TM_STABLE_EXTENSION;
 
         const double instability = 1.0 + (TM_CRISIS_MULT - 1.0) * bestMoveChanges;
-        optTime = (int)std::clamp(baseOpt * nodeFactor * instability * falling, 1.0, (double)std::max(1, maxTime));
+        const double factor = std::min(nodeFactor * instability * falling, TM_MAX_FACTOR);
+        const double ceiling = std::max(1.0, (double)std::min(std::max(1, maxTime), softCap));
+        optTime = (int)std::clamp(baseOpt * factor, 1.0, ceiling);
     }
 
     bool TimeManager::softLimitReached(int elapsedMs) const {
