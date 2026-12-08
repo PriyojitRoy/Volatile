@@ -39,14 +39,15 @@ int main() {
     std::unordered_map<std::string, size_t> indices;
     std::string name;
     int mg, eg;
-    while (file >> name >> mg >> eg) indices[name] = indices.size();
-    if (indices.empty()) return 1;
+    while (file >> name >> mg >> eg)
+        indices[name] = indices.size();
+    if (indices.empty())
+        return 1;
     int failures = 0;
     auto check = [&](const std::string& fen, const std::string& parameter, int expected) {
         auto result = Volatile::VolatileEval::get_fen_eval_result(fen);
-        bool ok = result.coefficients.size() == indices.size()
-            && indices.count(parameter)
-            && result.coefficients[indices.at(parameter)] == expected;
+        bool ok = result.coefficients.size() == indices.size() && indices.count(parameter) &&
+                  result.coefficients[indices.at(parameter)] == expected;
         std::cout << (ok ? "PASS " : "FAIL ") << parameter << '\n';
         failures += !ok;
     };
@@ -63,32 +64,27 @@ int main() {
     auto parity = [&](const std::string& fen) {
         auto result = Volatile::VolatileEval::get_fen_eval_result(fen);
         auto endgame = Volatile::runtimeEndgame(fen);
-        double additional = result.score - Volatile::linearScore(result.coefficients, initial,
-                                                                 endgame.phase, result.endgame_scale);
-        double predicted = additional + Volatile::linearScore(result.coefficients, deployed,
-                                                               endgame.phase, result.endgame_scale);
+        double additional =
+            result.score - Volatile::linearScore(result.coefficients, initial, endgame.phase, result.endgame_scale);
+        double predicted =
+            additional + Volatile::linearScore(result.coefficients, deployed, endgame.phase, result.endgame_scale);
         runtime.parseFen(fen);
         int expected = VEngine::Evaluate::evaluate(runtime) * (runtime.getSideToMove() == VEngine::White ? 1 : -1);
         double error = std::abs(predicted - expected);
         worst = std::max(worst, error);
         ++positions;
         if (error >= 2.0) {
-            if (failures < 10) std::cout << "FAIL parity " << predicted << " != " << expected << " " << fen << '\n';
+            if (failures < 10)
+                std::cout << "FAIL parity " << predicted << " != " << expected << " " << fen << '\n';
             ++failures;
         }
     };
-    for (const char* fen : {
-        "7k/8/8/8/8/8/P1P1P1P1/2B4K w - - 0 1",
-        "7k/8/8/8/8/8/P1P1P1P1/3B3K w - - 0 1",
-        "7k/8/8/8/8/8/8/K1B5 w - - 0 1",
-        "7k/8/8/8/8/8/8/K1NN4 b - - 0 1",
-        "7k/8/8/8/8/8/p7/K1B5 w - - 0 1",
-        "7k/P7/8/8/8/8/8/K7 w - - 0 1",
-        "7k/P7/8/8/8/8/8/K7 b - - 0 1",
-        "2b4k/5p2/8/8/8/8/2P5/2B4K w - - 0 1",
-        "2b4k/5p2/8/8/8/8/2P5/2B4K b - - 0 1",
-        "4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1"
-    }) parity(fen);
+    for (const char* fen :
+         {"7k/8/8/8/8/8/P1P1P1P1/2B4K w - - 0 1", "7k/8/8/8/8/8/P1P1P1P1/3B3K w - - 0 1",
+          "7k/8/8/8/8/8/8/K1B5 w - - 0 1", "7k/8/8/8/8/8/8/K1NN4 b - - 0 1", "7k/8/8/8/8/8/p7/K1B5 w - - 0 1",
+          "7k/P7/8/8/8/8/8/K7 w - - 0 1", "7k/P7/8/8/8/8/8/K7 b - - 0 1", "2b4k/5p2/8/8/8/8/2P5/2B4K w - - 0 1",
+          "2b4k/5p2/8/8/8/8/2P5/2B4K b - - 0 1", "4k3/8/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1"})
+        parity(fen);
 
     chess::Board board;
     std::mt19937 rng(117);
@@ -97,9 +93,12 @@ int main() {
         parity(board.getFen());
         chess::Movelist moves;
         chess::movegen::legalmoves(moves, board);
-        if (moves.empty() || n % 150 == 149) board.setFen(chess::constants::STARTPOS);
-        else board.makeMove(moves[rng() % moves.size()]);
+        if (moves.empty() || n % 150 == 149)
+            board.setFen(chess::constants::STARTPOS);
+        else
+            board.makeMove(moves[rng() % moves.size()]);
     }
-    std::cout << (failures ? "FAIL " : "PASS ") << positions << " evaluator parity positions; maximum rounding difference " << worst << '\n';
+    std::cout << (failures ? "FAIL " : "PASS ") << positions
+              << " evaluator parity positions; maximum rounding difference " << worst << '\n';
     return failures ? 1 : 0;
 }

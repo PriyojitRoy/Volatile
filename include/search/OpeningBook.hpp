@@ -33,28 +33,28 @@
 
 namespace VEngine {
 
-    struct PolyglotEntry {
-        uint64_t key;
-        uint16_t move;
-        uint16_t weight;
-        uint32_t learn;
-    };
+struct PolyglotEntry {
+    uint64_t key;
+    uint16_t move;
+    uint16_t weight;
+    uint32_t learn;
+};
 
-    class OpeningBook {
-    public:
-        static void init(const std::string& paths);
-        // Load a .bin file into memory
-        static bool load(const std::vector<std::string>& filenames);        
-        // Query the book for a move matching the current board
-        static Move getBookMove(Board& board);
-        
-        static bool hasBook;
+class OpeningBook {
+public:
+    static void init(const std::string& paths);
+    // Load a .bin file into memory
+    static bool load(const std::vector<std::string>& filenames);
+    // Query the book for a move matching the current board
+    static Move getBookMove(Board& board);
 
-    private:
-        static std::vector<PolyglotEntry> entries;
-        
-        static uint64_t computePolyglotHash(const Board& board);
-    };
-}
+    static bool hasBook;
+
+private:
+    static std::vector<PolyglotEntry> entries;
+
+    static uint64_t computePolyglotHash(const Board& board);
+};
+} // namespace VEngine
 
 #endif // VENGINE_SEARCH_OPENINGBOOK_H

@@ -35,48 +35,46 @@
 #include <limits>
 
 namespace {
-    struct TraceLayout {
-        std::unordered_map<const int32_t*, size_t> indices;
-        std::array<size_t, 6> materialIndices{};
-        size_t size = 0;
+struct TraceLayout {
+    std::unordered_map<const int32_t*, size_t> indices;
+    std::array<size_t, 6> materialIndices{};
+    size_t size = 0;
 
-        void packed(const int32_t& value) {
-            if (!indices.emplace(&value, size++).second)
-                throw std::logic_error("Duplicate evaluation parameter address");
-        }
-
-        void reserved() { ++size; }
-
-        void material(int piece, int, int) {
-            materialIndices[piece] = size++;
-        }
-    };
-
-    const TraceLayout& parameterLayout() {
-        static const TraceLayout layout = [] {
-            TraceLayout result;
-            Volatile::visitParameterLayout(result);
-            return result;
-        }();
-        return layout;
+    void packed(const int32_t& value) {
+        if (!indices.emplace(&value, size++).second)
+            throw std::logic_error("Duplicate evaluation parameter address");
     }
 
-    struct TraceSink {
-        const TraceLayout& layout;
-        coefficients_t& coefficients;
+    void reserved() { ++size; }
 
-        void add(size_t index, int color, int count) {
-            const int value = coefficients[index] + (color == VEngine::White ? count : -count);
-            if (value < std::numeric_limits<int16_t>::min() || value > std::numeric_limits<int16_t>::max())
-                throw std::overflow_error("Evaluation feature coefficient overflow");
-            coefficients[index] = static_cast<int16_t>(value);
-        }
+    void material(int piece, int, int) { materialIndices[piece] = size++; }
+};
 
-        void operator()(const int32_t& parameter, int color, int count) {
-            add(layout.indices.at(&parameter), color, count);
-        }
-    };
+const TraceLayout& parameterLayout() {
+    static const TraceLayout layout = [] {
+        TraceLayout result;
+        Volatile::visitParameterLayout(result);
+        return result;
+    }();
+    return layout;
 }
+
+struct TraceSink {
+    const TraceLayout& layout;
+    coefficients_t& coefficients;
+
+    void add(size_t index, int color, int count) {
+        const int value = coefficients[index] + (color == VEngine::White ? count : -count);
+        if (value < std::numeric_limits<int16_t>::min() || value > std::numeric_limits<int16_t>::max())
+            throw std::overflow_error("Evaluation feature coefficient overflow");
+        coefficients[index] = static_cast<int16_t>(value);
+    }
+
+    void operator()(const int32_t& parameter, int color, int count) {
+        add(layout.indices.at(&parameter), color, count);
+    }
+};
+} // namespace
 
 EvalResult Volatile::VolatileEval::get_fen_eval_result(const std::string& fen) {
     using namespace VEngine;
@@ -84,7 +82,8 @@ EvalResult Volatile::VolatileEval::get_fen_eval_result(const std::string& fen) {
     const auto endgame = runtimeEndgame(board);
     const auto& layout = parameterLayout();
     EvalResult result{coefficients_t(layout.size, 0), 0, endgame.scale / 128.0};
-    if (endgame.drawn) return result;
+    if (endgame.drawn)
+        return result;
 
     TraceSink sink{layout, result.coefficients};
     for (int color = White; color <= Black; ++color) {

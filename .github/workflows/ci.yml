@@ -1,6 +1,7 @@
 # Builds and tests every pull request and every push to main, checks that the
-# recorded bench matches the code, and requires accepted SPRT results in the pull
-# request description when the bench, and so the engine's play, changes.
+# recorded bench matches the code, requires accepted SPRT results in the pull
+# request description when the bench changes, verifies clang-format compliance,
+# and builds/publishes Doxygen API documentation.
 name: CI
 
 on:
@@ -14,6 +15,70 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    name: Code formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/syzgy345/
+            !/uho/
+            !/data/
+
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y clang-format
+
+      - name: Check formatting
+        run: |
+          cmake -S . -B build_format
+          cmake --build build_format --target format-check
+
+  docs:
+    name: API documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/syzgy345/
+            !/uho/
+            !/data/
+
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+
+      - name: Build Doxygen documentation
+        run: |
+          cmake -S . -B build_docs
+          cmake --build build_docs --target docs
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/api/html
+
+  deploy-pages:
+    name: Deploy documentation to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [docs]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
   check:
     name: Build, test and bench
     runs-on: ubuntu-latest
@@ -37,13 +102,19 @@ jobs:
 
       # Portable flags: the bench must match on every x86-64 CPU, so CI must not
       # depend on the runner's instruction set.
-      - name: Build
+      - name: Build (HCE)
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TESTING=ON -DNATIVE_ARCH=OFF
           cmake --build build --parallel
 
-      - name: Regression tests
+      - name: Regression tests (HCE)
         run: ctest --test-dir build --output-on-failure
+
+      - name: Build & test (NNUE)
+        run: |
+          cmake -S . -B build_nnue -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=ON -DBUILD_TESTING=ON -DNATIVE_ARCH=OFF
+          cmake --build build_nnue --parallel
+          ctest --test-dir build_nnue --output-on-failure
 
       - name: Bench and SPRT results
         env:

@@ -8,6 +8,7 @@ build_tests/
 build_tuner/
 build_modes/
 build_make/
+docs/api/
 scripts/__pycache__/
 /Volatile
 

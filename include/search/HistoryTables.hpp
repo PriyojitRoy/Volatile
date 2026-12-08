@@ -40,9 +40,9 @@ struct HistoryTables {
     Move counterMoves[12][64];
     Move plyMoves[MAX_PLY];
     // Indexed [side to move][prev piece][prev to][piece][to].
-    int contHistory[2][6][64][6][64];   // keyed by the opponent's previous move (ply - 1)
-    int contHistory2[2][6][64][6][64];  // keyed by our own previous move (ply - 2)
-    int failHighCount[MAX_PLY+10];
+    int contHistory[2][6][64][6][64];  // keyed by the opponent's previous move (ply - 1)
+    int contHistory2[2][6][64][6][64]; // keyed by our own previous move (ply - 2)
+    int failHighCount[MAX_PLY + 10];
     int pawnCorrHist[2][16384];
     int nonPawnCorrHist[2][16384];
     int minorCorrHist[2][16384];
@@ -53,9 +53,8 @@ struct HistoryTables {
         const int victim = move.isEnPassant() ? Pawn : board.getPieceAt(move.getTo());
         return captureHistory[attacker][victim][move.getTo()];
     }
-
 };
 
-}
+} // namespace VEngine
 
 #endif // VENGINE_SEARCH_HISTORYTABLES_H

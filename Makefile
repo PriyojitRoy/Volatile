@@ -46,13 +46,25 @@ else
     SPSA := OFF
 endif
 
-.PHONY: all clean
+.PHONY: all clean format format-check docs
 
 all:
 	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DSPSA_TUNING=$(SPSA) \
 		-DCMAKE_CXX_COMPILER=$(CXX) -DCMAKE_C_COMPILER=$(CC)
 	env -u MAKEFLAGS -u MFLAGS cmake --build $(BUILD_DIR) --target Volatile --parallel $(JOBS)
 	cp $(BUILD_DIR)/Volatile $(EXE)
+
+format:
+	cmake -S . -B $(BUILD_DIR)
+	cmake --build $(BUILD_DIR) --target format
+
+format-check:
+	cmake -S . -B $(BUILD_DIR)
+	cmake --build $(BUILD_DIR) --target format-check
+
+docs:
+	cmake -S . -B $(BUILD_DIR)
+	cmake --build $(BUILD_DIR) --target docs
 
 clean:
 	rm -rf $(BUILD_DIR)

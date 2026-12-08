@@ -25,7 +25,7 @@
  */
 
 #ifndef CONFIG_H
-#define CONFIG_H 
+#define CONFIG_H
 
 // The path to Gedas's texel-tuner root directory (parsed by CMakeLists.txt)
 #define TEXEL_TUNER_PATH "../../texel-tuner"

@@ -75,6 +75,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerOptions)
 include(LTO)
 include(TargetHelpers)
+include(Format)
+include(Docs)
 
 volatile_configure_lto()
 
@@ -82,12 +84,9 @@ volatile_configure_lto()
 # Core Libraries
 # ==============================================================================
 add_library(EngineLib STATIC)
-target_include_directories(EngineLib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(EngineLib PUBLIC "${PROJECT_SOURCE_DIR}/include")
 target_link_libraries(EngineLib PUBLIC VolatileCompileOptions)
 
-if(USE_NNUE)
-    target_compile_definitions(EngineLib PUBLIC USE_NNUE)
-endif()
 if(SPSA_TUNING)
     target_compile_definitions(EngineLib PUBLIC SPSA_TUNING)
 endif()
@@ -99,6 +98,7 @@ target_link_libraries(ApplicationLib PUBLIC EngineLib)
 # Subdirectories & Main Executable
 # ==============================================================================
 add_subdirectory(src)
+target_link_libraries(EngineLib PUBLIC EvalBackend)
 add_subdirectory(third_party/fathom)
 add_subdirectory(tools)
 

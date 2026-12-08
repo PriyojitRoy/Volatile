@@ -152,6 +152,12 @@ for tool in "${REQUIRED_TOOLS[@]}"; do
     check_tool "$tool" true
 done
 
+# Check Optional Developer Tooling (Formatting & Documentation)
+OPTIONAL_TOOLS=("clang-format" "doxygen")
+for tool in "${OPTIONAL_TOOLS[@]}"; do
+    check_tool "$tool" false
+done
+
 # ==========================================
 # SPRT Testing Notice
 # ==========================================

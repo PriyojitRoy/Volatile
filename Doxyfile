@@ -1,0 +1,35 @@
+# Doxyfile for Volatile Chess Engine
+
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = "Volatile"
+PROJECT_BRIEF          = "UCI Chess Engine"
+OUTPUT_DIRECTORY       = docs/api
+
+# Input configuration
+INPUT                  = include src tools tests
+FILE_PATTERNS          = *.hpp *.h *.cpp
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */third_party/* */build*/*
+
+# Extraction settings
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+BUILTIN_STL_SUPPORT    = YES
+JAVADOC_AUTOBRIEF      = YES
+
+# Output formats
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+
+# Diagnostics
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = YES
+
+# Diagrams
+HAVE_DOT               = NO
