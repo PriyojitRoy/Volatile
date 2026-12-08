@@ -37,13 +37,19 @@ jobs:
 
       # Portable flags: the bench must match on every x86-64 CPU, so CI must not
       # depend on the runner's instruction set.
-      - name: Build
+      - name: Build (HCE)
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=OFF -DBUILD_TESTING=ON -DNATIVE_ARCH=OFF
           cmake --build build --parallel
 
-      - name: Regression tests
+      - name: Regression tests (HCE)
         run: ctest --test-dir build --output-on-failure
+
+      - name: Build & test (NNUE)
+        run: |
+          cmake -S . -B build_nnue -DCMAKE_BUILD_TYPE=Release -DUSE_NNUE=ON -DBUILD_TESTING=ON -DNATIVE_ARCH=OFF
+          cmake --build build_nnue --parallel
+          ctest --test-dir build_nnue --output-on-failure
 
       - name: Bench and SPRT results
         env:

@@ -34,6 +34,7 @@ echo =====================================
 :: ==========================================
 set VENV_DIR=.venv
 set REQUIRED_TOOLS=cmake
+set REQUIRED_CLANG_FORMAT_VERSION=18
 set OPTIONAL_TOOLS=fastchess cutechess-cli
 
 :: 1. Resolve Python (python3 vs python)
@@ -66,7 +67,12 @@ if %ERRORLEVEL% EQU 0 (
 :: Check Required Tools
 for %%T in (%REQUIRED_TOOLS%) do (
     call :CheckTool %%T true
+    if !ERRORLEVEL! NEQ 0 exit /b 1
 )
+
+:: Check pinned clang-format (required for consistent code formatting)
+call :CheckClangFormat
+if %ERRORLEVEL% NEQ 0 exit /b 1
 
 :: ==========================================
 :: SPRT Testing Notice
@@ -112,6 +118,36 @@ if %ERRORLEVEL% EQU 0 (
     )
 )
 exit /b 0
+
+:CheckClangFormat
+set CF_CMD=
+where clang-format-%REQUIRED_CLANG_FORMAT_VERSION% >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+    set CF_CMD=clang-format-%REQUIRED_CLANG_FORMAT_VERSION%
+) else (
+    where clang-format >nul 2>nul
+    if %ERRORLEVEL% EQU 0 (
+        set CF_CMD=clang-format
+    )
+)
+if "%CF_CMD%"=="" (
+    echo [-] Error: Required tool 'clang-format' ^(version %REQUIRED_CLANG_FORMAT_VERSION%.x^) is missing.
+    echo     Install LLVM %REQUIRED_CLANG_FORMAT_VERSION% ^(clang-format^) and re-run setup.bat.
+    exit /b 1
+)
+for /f "tokens=*" %%i in ('%CF_CMD% --version 2^>nul') do (
+    echo %%i | findstr /R "version %REQUIRED_CLANG_FORMAT_VERSION%\." >nul
+    if !ERRORLEVEL! EQU 0 (
+        echo [+] Found clang-format: %%i
+        exit /b 0
+    ) else (
+        echo [-] Error: clang-format version %REQUIRED_CLANG_FORMAT_VERSION%.x is required ^(found: %%i^).
+        echo     Install LLVM %REQUIRED_CLANG_FORMAT_VERSION% so formatting matches CI.
+        exit /b 1
+    )
+)
+echo [-] Error: Could not determine clang-format version.
+exit /b 1
 
 :SetupVenv
 echo -------------------------------------

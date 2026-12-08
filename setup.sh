@@ -34,6 +34,7 @@ echo "====================================="
 # Volatile Setup Configuration
 # ==========================================
 REQUIRED_TOOLS=("cmake" "make")
+REQUIRED_CLANG_FORMAT_VERSION="18"
 # SPRT Testing Requirements
 VENV_DIR=".venv"
 
@@ -151,6 +152,33 @@ setup_venv() {
 for tool in "${REQUIRED_TOOLS[@]}"; do
     check_tool "$tool" true
 done
+
+# Check pinned clang-format (required for consistent code formatting)
+check_clang_format() {
+    local cf_cmd=""
+    if command -v "clang-format-${REQUIRED_CLANG_FORMAT_VERSION}" &> /dev/null; then
+        cf_cmd="clang-format-${REQUIRED_CLANG_FORMAT_VERSION}"
+    elif [ -x "/opt/homebrew/opt/llvm@${REQUIRED_CLANG_FORMAT_VERSION}/bin/clang-format" ]; then
+        cf_cmd="/opt/homebrew/opt/llvm@${REQUIRED_CLANG_FORMAT_VERSION}/bin/clang-format"
+    elif command -v clang-format &> /dev/null; then
+        cf_cmd="clang-format"
+    else
+        echo "[-] Error: Required tool 'clang-format' (version ${REQUIRED_CLANG_FORMAT_VERSION}.x) is missing."
+        echo "    Install clang-format-${REQUIRED_CLANG_FORMAT_VERSION} and re-run setup.sh."
+        exit 1
+    fi
+
+    local cf_version
+    cf_version=$("$cf_cmd" --version 2>&1 | head -n 1 || echo "")
+    if echo "$cf_version" | grep -qE "version ${REQUIRED_CLANG_FORMAT_VERSION}\."; then
+        echo "[+] Found clang-format: $cf_version"
+    else
+        echo "[-] Error: clang-format version ${REQUIRED_CLANG_FORMAT_VERSION}.x is required (found: ${cf_version:-unknown})."
+        echo "    Install clang-format-${REQUIRED_CLANG_FORMAT_VERSION} so formatting matches CI."
+        exit 1
+    fi
+}
+check_clang_format
 
 # ==========================================
 # SPRT Testing Notice

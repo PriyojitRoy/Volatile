@@ -55,6 +55,15 @@ ctest --test-dir build_tests --output-on-failure
 
 CTest covers move generation, search and evaluation. Playing-strength comparisons use a separate match runner. [CONTRIBUTING.md](CONTRIBUTING.md) walks through building, testing, SPRT testing, tuning and opening a pull request, and the [conventions](docs/AGENTS.md) give the details.
 
+### Code formatting
+
+All C++ sources and headers follow [`.clang-format`](.clang-format) (pinned to `clang-format` 18). Always run the formatter before opening a pull request:
+
+```sh
+make format          # or: cmake --build build --target format
+make format-check    # verify formatting without modifying files
+```
+
 ## Bench and OpenBench
 
 ```sh

@@ -22,8 +22,12 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+add_library(EvalBackend INTERFACE)
+
 if(USE_NNUE)
     add_subdirectory(nnue)
+    target_link_libraries(EvalBackend INTERFACE NNUELib)
 else()
     add_subdirectory(hce)
+    target_link_libraries(EvalBackend INTERFACE HCELib)
 endif()

@@ -28,7 +28,9 @@
 #define VENGINE_CONSTANTS_H
 
 #include "common.h"
+#ifdef USE_NNUE
 #include "eval/nnue/Accumulator.hpp"
+#endif
 
 namespace VEngine {
     
