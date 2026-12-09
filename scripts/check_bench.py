@@ -55,9 +55,41 @@ UNBENCHED_FILES = (
 )
 
 
+_TOKEN_OR_WS = re.compile(
+    r'R"([^\s()\\]{0,16})\(.*?\)\1"|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*.*?\*/|\s+',
+    re.DOTALL,
+)
+
+
 def git(*args):
     return subprocess.run(['git', *args], cwd=REPO_ROOT, check=True,
                           capture_output=True, text=True).stdout
+
+
+def git_show_optional(rev, path):
+    res = subprocess.run(['git', 'show', '%s:%s' % (rev, path)], cwd=REPO_ROOT,
+                         capture_output=True, text=True)
+    return res.stdout if res.returncode == 0 else None
+
+
+def strip_comments_and_whitespace(source):
+    # Preserve string and char literals verbatim while stripping comments and
+    # surrounding whitespace, so whitespace changes inside literals are detected.
+    def replace(match):
+        token = match.group(0)
+        if token.startswith(('"', "'", 'R"')):
+            return token
+        return ''
+
+    return _TOKEN_OR_WS.sub(replace, source)
+
+
+def has_substantive_change(merge_base, path):
+    base_src = git_show_optional(merge_base, path)
+    head_src = git_show_optional('HEAD', path)
+    if base_src is None or head_src is None:
+        return True
+    return strip_comments_and_whitespace(base_src) != strip_comments_and_whitespace(head_src)
 
 
 def engine_bench(binary):
@@ -107,8 +139,9 @@ def main():
 
         base_bench = bench_in_history(args.base)
         print('Bench of the base branch: %s' % base_bench)
-        changed = git('diff', '--name-only', args.base + '...HEAD').split()
-        unbenched = [f for f in changed if f in UNBENCHED_FILES]
+        merge_base = git('merge-base', args.base, 'HEAD').strip()
+        changed = git('diff', '--name-only', merge_base, 'HEAD').split()
+        unbenched = [f for f in changed if f in UNBENCHED_FILES and has_substantive_change(merge_base, f)]
 
         reasons = []
         if actual != base_bench:
