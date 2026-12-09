@@ -55,8 +55,8 @@ UNBENCHED_FILES = (
 )
 
 
-_COMMENT_OR_STR = re.compile(
-    r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*.*?\*/',
+_TOKEN_OR_WS = re.compile(
+    r'R"([^\s()\\]{0,16})\(.*?\)\1"|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*.*?\*/|\s+',
     re.DOTALL,
 )
 
@@ -73,13 +73,15 @@ def git_show_optional(rev, path):
 
 
 def strip_comments_and_whitespace(source):
-    # Preserve string/char literals while stripping C/C++ comments and whitespace,
-    # so formatting-only changes (including FixNamespaceComments) do not trigger SPRTs.
+    # Preserve string and char literals verbatim while stripping comments and
+    # surrounding whitespace, so whitespace changes inside literals are detected.
     def replace(match):
         token = match.group(0)
-        return '' if token.startswith('/') else token
+        if token.startswith(('"', "'", 'R"')):
+            return token
+        return ''
 
-    return re.sub(r'\s+', '', _COMMENT_OR_STR.sub(replace, source))
+    return _TOKEN_OR_WS.sub(replace, source)
 
 
 def has_substantive_change(merge_base, path):
