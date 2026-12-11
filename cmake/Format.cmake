@@ -27,16 +27,33 @@
 # ==============================================================================
 include_guard(GLOBAL)
 
-set(VOLATILE_CLANG_FORMAT_VERSION "18")
+# Read pinned clang-format version from requirements-sys.txt
+set(VOLATILE_CLANG_FORMAT_VERSION "18.1.8")
+if(EXISTS "${PROJECT_SOURCE_DIR}/requirements-sys.txt")
+    file(STRINGS "${PROJECT_SOURCE_DIR}/requirements-sys.txt" _VOLATILE_REQ_CF REGEX "^clang-format==")
+    if(_VOLATILE_REQ_CF MATCHES "clang-format==([0-9]+\\.[0-9]+\\.[0-9]+)")
+        set(VOLATILE_CLANG_FORMAT_VERSION "${CMAKE_MATCH_1}")
+    endif()
+endif()
+string(REGEX REPLACE "^([0-9]+)\\..*" "\\1" _VOLATILE_CLANG_FORMAT_MAJOR "${VOLATILE_CLANG_FORMAT_VERSION}")
 
 find_program(CLANG_FORMAT_EXECUTABLE
-    NAMES "clang-format-${VOLATILE_CLANG_FORMAT_VERSION}" clang-format
+    NAMES clang-format "clang-format-${_VOLATILE_CLANG_FORMAT_MAJOR}"
+    PATHS
+        "${PROJECT_SOURCE_DIR}/.venv/bin"
+        "${PROJECT_SOURCE_DIR}/.venv/Scripts"
     HINTS
-        "/opt/homebrew/opt/llvm@${VOLATILE_CLANG_FORMAT_VERSION}/bin"
-        "/usr/local/opt/llvm@${VOLATILE_CLANG_FORMAT_VERSION}/bin"
+        "/opt/homebrew/opt/llvm@${_VOLATILE_CLANG_FORMAT_MAJOR}/bin"
+        "/usr/local/opt/llvm@${_VOLATILE_CLANG_FORMAT_MAJOR}/bin"
         "/opt/homebrew/opt/llvm/bin"
         "/usr/local/opt/llvm/bin"
+    NO_DEFAULT_PATH
 )
+if(NOT CLANG_FORMAT_EXECUTABLE)
+    find_program(CLANG_FORMAT_EXECUTABLE
+        NAMES "clang-format-${_VOLATILE_CLANG_FORMAT_MAJOR}" clang-format
+    )
+endif()
 
 file(GLOB_RECURSE _VOLATILE_FORMAT_FILES
     CONFIGURE_DEPENDS
@@ -61,17 +78,17 @@ if(CLANG_FORMAT_EXECUTABLE)
         ERROR_VARIABLE _VOLATILE_CF_VERSION_OUT
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
-    if(_VOLATILE_CF_VERSION_OUT MATCHES "version ([0-9]+)\\.")
-        set(_VOLATILE_CF_MAJOR "${CMAKE_MATCH_1}")
+    if(_VOLATILE_CF_VERSION_OUT MATCHES "version ([0-9]+\\.[0-9]+\\.[0-9]+)")
+        set(_VOLATILE_CF_VER "${CMAKE_MATCH_1}")
     else()
-        set(_VOLATILE_CF_MAJOR "unknown")
+        set(_VOLATILE_CF_VER "unknown")
     endif()
 
-    if(_VOLATILE_CF_MAJOR STREQUAL VOLATILE_CLANG_FORMAT_VERSION)
+    if(_VOLATILE_CF_VER STREQUAL VOLATILE_CLANG_FORMAT_VERSION)
         set(_VOLATILE_CLANG_FORMAT_OK TRUE)
         message(STATUS "Found clang-format ${VOLATILE_CLANG_FORMAT_VERSION}: ${CLANG_FORMAT_EXECUTABLE}")
     else()
-        message(WARNING "Found clang-format (${_VOLATILE_CF_VERSION_OUT}), but version ${VOLATILE_CLANG_FORMAT_VERSION}.x is required for consistent formatting.")
+        message(WARNING "Found clang-format (${_VOLATILE_CF_VERSION_OUT}), but version ${VOLATILE_CLANG_FORMAT_VERSION} (from requirements-sys.txt) is required for consistent formatting.")
     endif()
 else()
     message(STATUS "clang-format ${VOLATILE_CLANG_FORMAT_VERSION} not found - 'format' and 'format-check' targets will report an error if invoked")
@@ -93,13 +110,13 @@ if(_VOLATILE_CLANG_FORMAT_OK)
     )
 else()
     add_custom_target(format
-        COMMAND "${CMAKE_COMMAND}" -E echo "Error: clang-format ${VOLATILE_CLANG_FORMAT_VERSION}.x is required. Install clang-format-${VOLATILE_CLANG_FORMAT_VERSION} and reconfigure."
+        COMMAND "${CMAKE_COMMAND}" -E echo "Error: clang-format ${VOLATILE_CLANG_FORMAT_VERSION} is required. Run 'pip install -r requirements-sys.txt' and reconfigure."
         COMMAND "${CMAKE_COMMAND}" -E false
         VERBATIM
     )
 
     add_custom_target(format-check
-        COMMAND "${CMAKE_COMMAND}" -E echo "Error: clang-format ${VOLATILE_CLANG_FORMAT_VERSION}.x is required. Install clang-format-${VOLATILE_CLANG_FORMAT_VERSION} and reconfigure."
+        COMMAND "${CMAKE_COMMAND}" -E echo "Error: clang-format ${VOLATILE_CLANG_FORMAT_VERSION} is required. Run 'pip install -r requirements-sys.txt' and reconfigure."
         COMMAND "${CMAKE_COMMAND}" -E false
         VERBATIM
     )

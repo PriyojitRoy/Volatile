@@ -23,7 +23,9 @@ The sections below explain each step.
 ## 1. Get the code and the tools
 
 You need Linux (WSL works), `git`, CMake 3.13 or newer, `make`, a C++17 compiler (`g++` or
-`clang++`), `clang-format` 18, and `python3` with `venv`. The Texel tuner needs a C++20 compiler.
+`clang++`) and `python3` with `venv`. The Texel tuner needs a C++20 compiler. `clang-format` is
+optional for building and is pinned in [`requirements-sys.txt`](requirements-sys.txt) for
+contributors.
 
 ```sh
 git clone https://github.com/<you>/Volatile
@@ -261,7 +263,7 @@ Each tool lists its commands and options with `-h`, for example
 
 ## Code style
 
-- Format all C++ code with `clang-format` 18 using [`.clang-format`](.clang-format) before every pull request:
+- Format all C++ code with the `clang-format` version pinned in [`requirements-sys.txt`](requirements-sys.txt) using [`.clang-format`](.clang-format) before every pull request:
   ```sh
   make format          # or: cmake --build build --target format
   make format-check    # verify formatting without modifying files

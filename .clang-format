@@ -12,6 +12,7 @@ NamespaceIndentation: None
 PointerAlignment: Left
 ReferenceAlignment: Pointer
 AlignOperands: true
+AlignConsecutiveAssignments: Consecutive
 AlignTrailingComments: true
 AllowShortBlocksOnASingleLine: Empty
 AllowShortCaseLabelsOnASingleLine: true

@@ -57,7 +57,7 @@ CTest covers move generation, search and evaluation. Playing-strength comparison
 
 ### Code formatting
 
-All C++ sources and headers follow [`.clang-format`](.clang-format) (pinned to `clang-format` 18). Always run the formatter before opening a pull request:
+All C++ sources and headers follow [`.clang-format`](.clang-format) using the `clang-format` version pinned in [`requirements-sys.txt`](requirements-sys.txt) (optional for building, installed by `setup.sh` / `setup.bat` or `pip install -r requirements-sys.txt`). Always run the formatter before opening a pull request:
 
 ```sh
 make format          # or: cmake --build build --target format
