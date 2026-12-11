@@ -30,7 +30,7 @@
 #include "core/Board.hpp"
 
 namespace VEngine {
-    void printBoard(const Board& board);
+void printBoard(const Board& board);
 }
 
 #endif // VENGINE_UCI_BOARDDISPLAY_H
