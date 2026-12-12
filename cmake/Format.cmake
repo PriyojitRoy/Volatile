@@ -70,6 +70,29 @@ file(GLOB_RECURSE _VOLATILE_FORMAT_FILES
     "${PROJECT_SOURCE_DIR}/tune/*.h"
 )
 
+# License headers come from LICENSE (see LicenseHeader.cmake). They need no
+# clang-format, so these targets always exist and the format targets run them first.
+set(_VOLATILE_FORMAT_LIST "${CMAKE_BINARY_DIR}/volatile_format_files.txt")
+string(REPLACE ";" "\n" _VOLATILE_FORMAT_LINES "${_VOLATILE_FORMAT_FILES}")
+file(WRITE "${_VOLATILE_FORMAT_LIST}" "${_VOLATILE_FORMAT_LINES}\n")
+foreach(_mode IN ITEMS fix check)
+    if(_mode STREQUAL "fix")
+        set(_target license-headers)
+    else()
+        set(_target license-headers-check)
+    endif()
+    add_custom_target(${_target}
+        COMMAND "${CMAKE_COMMAND}"
+            -DMODE=${_mode}
+            "-DLICENSE_FILE=${PROJECT_SOURCE_DIR}/LICENSE"
+            "-DFILE_LIST=${_VOLATILE_FORMAT_LIST}"
+            "-DROOT=${PROJECT_SOURCE_DIR}"
+            -P "${CMAKE_CURRENT_LIST_DIR}/LicenseHeader.cmake"
+        COMMENT "Checking license headers against LICENSE"
+        VERBATIM
+    )
+endforeach()
+
 set(_VOLATILE_CLANG_FORMAT_OK FALSE)
 if(CLANG_FORMAT_EXECUTABLE)
     execute_process(
@@ -122,3 +145,6 @@ else()
         VERBATIM
     )
 endif()
+
+add_dependencies(format license-headers)
+add_dependencies(format-check license-headers-check)

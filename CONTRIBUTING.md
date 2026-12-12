@@ -268,6 +268,7 @@ Each tool lists its commands and options with `-h`, for example
   make format          # or: cmake --build build --target format
   make format-check    # verify formatting without modifying files
   ```
+- New C++ files get the license header from [`LICENSE`](LICENSE) on `make format`; don't copy it in by hand.
 - Keep files under about 700 lines; when splitting, give each file one clear responsibility.
 - Register new source files in the nearest `CMakeLists.txt`.
 - Comment the non-obvious: design decisions, trade-offs and pitfalls, not what a line already
