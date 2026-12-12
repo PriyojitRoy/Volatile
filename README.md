@@ -64,6 +64,8 @@ make format          # or: cmake --build build --target format
 make format-check    # verify formatting without modifying files
 ```
 
+`make format` also gives every C++ file the license header, built from [`LICENSE`](LICENSE), and `make format-check` fails on a missing or outdated one. Edit `LICENSE`, never the headers by hand.
+
 ## Bench and OpenBench
 
 ```sh
