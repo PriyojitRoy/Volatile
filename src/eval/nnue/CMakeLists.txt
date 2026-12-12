@@ -22,7 +22,14 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-target_sources(EngineLib PRIVATE
+add_library(NNUELib STATIC
     Accumulator.cpp
     Network.cpp
+)
+
+target_include_directories(NNUELib PUBLIC "${PROJECT_SOURCE_DIR}/include")
+target_compile_definitions(NNUELib PUBLIC USE_NNUE)
+target_link_libraries(NNUELib
+    PUBLIC  VolatileCompileOptions
+    PRIVATE EngineLib
 )

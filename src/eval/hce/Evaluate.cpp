@@ -49,11 +49,6 @@ namespace VEngine {
     // Per-thread eval cache (Lazy SMP), heap-allocated on first use so threads carry no 16 MB static TLS.
     thread_local std::vector<EvalEntry> evalTable;
 
-#ifdef USE_NNUE
-    bool Evaluate::load(const std::string&) { return true; }
-    const std::vector<float>& Evaluate::getBiases() { static std::vector<float> v; return v; }
-    void Evaluate::computeLayer(float*, float*, float*, float*, int, int, bool) {}
-#endif
     // ================================================================
     // Pawn Structure (Cached in PawnTable — pawn-only data)
     // ================================================================

@@ -22,8 +22,15 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-target_sources(EngineLib PRIVATE
+add_library(HCELib STATIC
     Endgame.cpp
     Evaluate.cpp
     EvaluateConstants.cpp
+)
+
+target_include_directories(HCELib PUBLIC "${PROJECT_SOURCE_DIR}/include")
+target_compile_definitions(HCELib PUBLIC USE_HCE)
+target_link_libraries(HCELib
+    PUBLIC  VolatileCompileOptions
+    PRIVATE EngineLib
 )

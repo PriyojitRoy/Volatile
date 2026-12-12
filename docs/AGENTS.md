@@ -6,7 +6,7 @@
 
 Keep related behaviour together. Use RAII for owned resources and prefer stack storage when its lifetime fits the job. Board mutation belongs in the position and move code. Each search worker owns its stack and heuristics. Keep UCI output outside the recursive search and tuning-only bookkeeping outside the normal HCE path.
 
-Use the existing include-guard style. Register new implementation files in the nearest CMake target and use the existing constant declarations when a value is shared across translation units. Keep files within the project’s 700-line guideline. A split should give each file a clear responsibility. Preserve the formatting of surrounding code and keep unrelated edits out of the patch. Comment design decisions, trade-offs and pitfalls rather than what a line already says, and mark unfinished work with `TODO:`. Project-specific agent skills can live under `.agent/`.
+Use the existing include-guard style. Register new implementation files in the nearest CMake target and use the existing constant declarations when a value is shared across translation units. Keep files within the project’s 700-line guideline. A split should give each file a clear responsibility. Preserve the formatting of surrounding code, keep unrelated edits out of the patch, and run `make format` (using the `clang-format` version pinned in `requirements-sys.txt`) before opening a pull request. Comment design decisions, trade-offs and pitfalls rather than what a line already says, and mark unfinished work with `TODO:`. Project-specific agent skills can live under `.agent/`.
 
 ## Verify a change
 

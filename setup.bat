@@ -66,6 +66,7 @@ if %ERRORLEVEL% EQU 0 (
 :: Check Required Tools
 for %%T in (%REQUIRED_TOOLS%) do (
     call :CheckTool %%T true
+    if !ERRORLEVEL! NEQ 0 exit /b 1
 )
 
 :: ==========================================

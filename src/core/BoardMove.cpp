@@ -28,8 +28,10 @@
 #include "core/Constants.hpp"
 #include "core/Move.hpp"
 #include "core/Bitboard.hpp"
+#ifndef USE_NNUE
 #include "eval/hce/Evaluate.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
+#endif
 //#define DEBUG_HASH
 namespace VEngine {
 

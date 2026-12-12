@@ -25,3 +25,4 @@
 numpy>=1.21.0
 Pillow>=9.0.0
 scipy>=1.15.0
+clang-format==18.1.8

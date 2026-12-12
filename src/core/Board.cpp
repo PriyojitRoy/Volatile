@@ -28,9 +28,12 @@
 #include "core/Constants.hpp"
 #include "core/Move.hpp"
 #include "core/Bitboard.hpp"
+#ifdef USE_NNUE
+#include "eval/nnue/Network.hpp"
+#else
 #include "eval/hce/Evaluate.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
-#include "eval/nnue/Network.hpp"
+#endif
 //#define DEBUG_HASH
 namespace VEngine {
 
