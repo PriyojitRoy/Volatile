@@ -45,26 +45,25 @@ int main(int argc, char* argv[]) {
             const int depth = argc > 2 ? std::stoi(argv[2]) : VEngine::Bench::DEFAULT_DEPTH;
             VEngine::Bench::run(depth, std::cout);
             return 0;
-        }
-        else if (command == "datagen") {
+        } else if (command == "datagen") {
             if (argc < 5) {
                 std::cout << "Error: Missing arguments." << std::endl;
                 std::cout << "Usage: ./Volatile datagen <epd_file> <output_file.bin> <num_games>" << std::endl;
                 return 1;
             }
 
-            std::string epdFile = argv[2];
+            std::string epdFile    = argv[2];
             std::string outputFile = argv[3];
-            int numGames = std::stoi(argv[4]);
-            
+            int numGames           = std::stoi(argv[4]);
+
             std::cout << "--- Starting Data Generation ---" << std::endl;
             std::cout << "Opening Book : " << epdFile << std::endl;
             std::cout << "Output File  : " << outputFile << std::endl;
             std::cout << "Number of Games : " << numGames << std::endl;
 
             VEngine::Datagen::generateData(numGames, epdFile, outputFile);
-            
-            return 0; 
+
+            return 0;
         }
     }
 

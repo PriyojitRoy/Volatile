@@ -34,7 +34,8 @@ static std::string quote(const std::string& value) {
     return "\"" + value + "\"";
 #else
     std::string result = "'";
-    for (char c : value) result += c == '\'' ? "'\\''" : std::string(1, c);
+    for (char c : value)
+        result += c == '\'' ? "'\\''" : std::string(1, c);
     return result + "'";
 #endif
 }

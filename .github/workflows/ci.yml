@@ -1,6 +1,7 @@
 # Builds and tests every pull request and every push to main, checks that the
-# recorded bench matches the code, and requires accepted SPRT results in the pull
-# request description when the bench, and so the engine's play, changes.
+# recorded bench matches the code, requires accepted SPRT results in the pull
+# request description when the bench, and so the engine's play, changes, and
+# verifies clang-format compliance.
 name: CI
 
 on:
@@ -14,6 +15,29 @@ permissions:
   contents: read
 
 jobs:
+  format:
+    name: Code formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/syzgy345/
+            !/uho/
+            !/data/
+
+      - name: Install clang-format from requirements-sys.txt
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements-sys.txt
+
+      - name: Check formatting
+        run: |
+          cmake -S . -B build_format
+          cmake --build build_format --target format-check
+
   check:
     name: Build, test and bench
     runs-on: ubuntu-latest

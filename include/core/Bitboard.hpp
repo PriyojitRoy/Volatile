@@ -37,71 +37,71 @@
 
 namespace VEngine {
 
-    class Bitboard {
-    public:
-        static uint64_t rookTable[64][4096];
-        static uint64_t bishopTable[64][512];
-        static uint64_t knightTable[64];
-        static uint64_t kingTable[64];
-        static uint64_t lineBB[64][64];
-        static uint64_t betweenBB[64][64];
+class Bitboard {
+public:
+    static uint64_t rookTable[64][4096];
+    static uint64_t bishopTable[64][512];
+    static uint64_t knightTable[64];
+    static uint64_t kingTable[64];
+    static uint64_t lineBB[64][64];
+    static uint64_t betweenBB[64][64];
 
-        static void init();
+    static void init();
 
-    private:
-        static void initLineAndBetweenBB();
-        static void initLeaperAttacks();
-        static void initRookAttacks();
-        static void initBishopAttacks();
+private:
+    static void initLineAndBetweenBB();
+    static void initLeaperAttacks();
+    static void initRookAttacks();
+    static void initBishopAttacks();
 
-    public:
-        static inline uint64_t getRookAttacks(int sq, uint64_t occupancy) {
+public:
+    static inline uint64_t getRookAttacks(int sq, uint64_t occupancy) {
 #ifdef __BMI2__
-            return rookTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::rookMasks[sq])];
+        return rookTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::rookMasks[sq])];
 #else
-            occupancy &= ConstantArrays::BitboardData::rookMasks[sq];
-            unsigned idx = (occupancy * ConstantArrays::BitboardData::rookMagics[sq]) >> ConstantArrays::BitboardData::rookShifts[sq];
-            return rookTable[sq][idx];
+        occupancy &= ConstantArrays::BitboardData::rookMasks[sq];
+        unsigned idx =
+            (occupancy * ConstantArrays::BitboardData::rookMagics[sq]) >> ConstantArrays::BitboardData::rookShifts[sq];
+        return rookTable[sq][idx];
 #endif
-        }
+    }
 
-        static inline uint64_t getBishopAttacks(int sq, uint64_t occupancy) {
+    static inline uint64_t getBishopAttacks(int sq, uint64_t occupancy) {
 #ifdef __BMI2__
-            return bishopTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::bishopMasks[sq])];
+        return bishopTable[sq][_pext_u64(occupancy, ConstantArrays::BitboardData::bishopMasks[sq])];
 #else
-            occupancy &= ConstantArrays::BitboardData::bishopMasks[sq];
-            unsigned idx = (occupancy * ConstantArrays::BitboardData::bishopMagics[sq]) >> ConstantArrays::BitboardData::bishopShifts[sq];
-            return bishopTable[sq][idx];
+        occupancy &= ConstantArrays::BitboardData::bishopMasks[sq];
+        unsigned idx = (occupancy * ConstantArrays::BitboardData::bishopMagics[sq]) >>
+                       ConstantArrays::BitboardData::bishopShifts[sq];
+        return bishopTable[sq][idx];
 #endif
+    }
+
+    static inline uint64_t getQueenAttacks(int sq, uint64_t occupancy) {
+        return getRookAttacks(sq, occupancy) | getBishopAttacks(sq, occupancy);
+    }
+
+    static inline uint64_t getKnightAttacks(int sq) { return knightTable[sq]; }
+    static inline uint64_t getKingAttacks(int sq) { return kingTable[sq]; }
+    static inline uint64_t getPawnAttacksBB(uint64_t bb, int color) {
+        if (color == White) {
+            return (((bb << 7) & notHFile) | ((bb << 9) & notAFile));
+        } else {
+            return (((bb >> 7) & notAFile) | ((bb >> 9) & notHFile));
         }
-
-        static inline uint64_t getQueenAttacks(int sq, uint64_t occupancy) {
-            return getRookAttacks(sq, occupancy) | getBishopAttacks(sq, occupancy);
-        }
-
-        static inline uint64_t getKnightAttacks(int sq) { return knightTable[sq]; }
-        static inline uint64_t getKingAttacks(int sq) { return kingTable[sq]; }
-        static inline uint64_t getPawnAttacksBB(uint64_t bb, int color){
-            if (color == White) {
-                return (((bb << 7) & notHFile) | ((bb << 9) & notAFile));
-            } else {
-                return (((bb >> 7) & notAFile) | ((bb >> 9) & notHFile));
-            }
-        };
-
-        static inline uint64_t getPawnAttacks(int sq, int color) {
-            return getPawnAttacksBB(1ULL << sq, color);
-        }
-
-        static inline void setBit(uint64_t& bb, int sq) { bb |= (1ULL << sq); }
-        static inline void popBit(uint64_t& bb, int sq) { bb &= ~(1ULL << sq); }
-        static inline bool getBit(uint64_t bb, int sq) { return bb & (1ULL << sq); }
-        static inline int countBits(uint64_t bb) { return __builtin_popcountll(bb); }
-        static inline int getLsb(uint64_t bb) { return __builtin_ctzll(bb); }
-        static inline void popLsb(uint64_t& bb) { bb &= (bb - 1); }
-
-        static void print(uint64_t bb);
     };
-}
+
+    static inline uint64_t getPawnAttacks(int sq, int color) { return getPawnAttacksBB(1ULL << sq, color); }
+
+    static inline void setBit(uint64_t& bb, int sq) { bb |= (1ULL << sq); }
+    static inline void popBit(uint64_t& bb, int sq) { bb &= ~(1ULL << sq); }
+    static inline bool getBit(uint64_t bb, int sq) { return bb & (1ULL << sq); }
+    static inline int countBits(uint64_t bb) { return __builtin_popcountll(bb); }
+    static inline int getLsb(uint64_t bb) { return __builtin_ctzll(bb); }
+    static inline void popLsb(uint64_t& bb) { bb &= (bb - 1); }
+
+    static void print(uint64_t bb);
+};
+} // namespace VEngine
 
 #endif // VENGINE_BITBOARD_H
