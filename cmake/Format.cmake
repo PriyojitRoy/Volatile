@@ -39,10 +39,10 @@ string(REGEX REPLACE "^([0-9]+)\\..*" "\\1" _VOLATILE_CLANG_FORMAT_MAJOR "${VOLA
 
 find_program(CLANG_FORMAT_EXECUTABLE
     NAMES clang-format "clang-format-${_VOLATILE_CLANG_FORMAT_MAJOR}"
-    PATHS
+    HINTS
         "${PROJECT_SOURCE_DIR}/.venv/bin"
         "${PROJECT_SOURCE_DIR}/.venv/Scripts"
-    HINTS
+    PATHS
         "/opt/homebrew/opt/llvm@${_VOLATILE_CLANG_FORMAT_MAJOR}/bin"
         "/usr/local/opt/llvm@${_VOLATILE_CLANG_FORMAT_MAJOR}/bin"
         "/opt/homebrew/opt/llvm/bin"
