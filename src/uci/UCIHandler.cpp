@@ -44,6 +44,7 @@
 #ifdef USE_NNUE
 #include "eval/nnue/Network.hpp"
 #else
+#include "eval/hce/EvalTrace.hpp"
 #include "eval/hce/Evaluate.hpp"
 #endif
 
@@ -301,14 +302,18 @@ namespace VEngine {
 
         commands["eval"] = {
             "eval", 
-            "Show static evaluation of current position", 
+            "Show the static evaluation; HCE builds break it into a table of terms",
             [this](std::istringstream&) {
 #ifdef USE_NNUE
                 int staticEval = Network::evaluate(board);
 #else
+                EvalTrace::print(board, std::cout);
                 int staticEval = Evaluate::evaluate(board);
 #endif
                 std::cout << "info string Static Evaluation: " << staticEval << " cp" << std::endl;
+                if (board.getHalfMoveClock() > 0)
+                    std::cout << "info string The search uses " << Search::staticEvaluate(board)
+                              << " cp after fifty-move damping" << std::endl;
             }
         };
 

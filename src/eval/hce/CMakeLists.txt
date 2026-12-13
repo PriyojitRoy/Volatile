@@ -24,6 +24,7 @@
 
 add_library(HCELib STATIC
     Endgame.cpp
+    EvalTrace.cpp
     Evaluate.cpp
     EvaluateConstants.cpp
 )
