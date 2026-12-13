@@ -27,6 +27,7 @@
 #ifndef VENGINE_SEARCH_TIMEMANAGER_H
 #define VENGINE_SEARCH_TIMEMANAGER_H
 #include <cstdint>
+#include <limits>
 
 namespace VEngine {
     struct TimeLimits {
@@ -46,6 +47,7 @@ namespace VEngine {
         int optTime;
         int maxTime;
         int baseOpt;
+        int softCap = std::numeric_limits<int>::max();   // clock-based ceiling for the adjusted optTime
         double bestMoveChanges = 0;   // decays by half per iteration, +1 on a change
         double scoreAverage = 0;
         bool haveScore = false;

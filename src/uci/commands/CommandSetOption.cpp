@@ -262,6 +262,15 @@ namespace VEngine {
             else if (name == "LMR_BAD_CAPTURE_REDUCT") {
                 LMR_BAD_CAPTURE_REDUCT = std::stoi(value);
             }
+            else if (name == "TM_MAX_FACTOR") {
+                TM_MAX_FACTOR = std::stod(value);
+            }
+            else if (name == "TM_SOFT_CAP_FRACTION") {
+                TM_SOFT_CAP_FRACTION = std::stod(value);
+            }
+            else if (name == "TM_NEXT_ITER_FRACTION") {
+                TM_NEXT_ITER_FRACTION = std::stod(value);
+            }
             else if (name == "TM_FALLING_EVAL_SCALE") {
                 TM_FALLING_EVAL_SCALE = std::stod(value);
             }
