@@ -76,8 +76,10 @@ namespace VEngine {
     // Side to move
     extern const int32_t tempo;
 
-    extern const int32_t passed_own_king_distance[8];   // per square of own-king distance to the stop square, by relative rank
-    extern const int32_t passed_enemy_king_distance[8];   // per square of enemy-king distance to the stop square, by relative rank
+    // per square of own-king distance to the stop square, by relative rank
+    extern const int32_t passed_own_king_distance[8];
+    // per square of enemy-king distance to the stop square, by relative rank
+    extern const int32_t passed_enemy_king_distance[8];
     extern const int32_t passed_free_path[8];   // every square up to promotion is empty
     extern const int32_t passed_safe_advance[8];   // stop square empty and not attacked by the enemy
     extern const int32_t passed_supported[8];
@@ -85,13 +87,16 @@ namespace VEngine {
     extern const int32_t king_weak_squares;   // king-ring square attacked by the enemy and defended only by the king
     extern const int32_t king_minor_defenders;   // own knight or bishop inside the king zone
     extern const int32_t backward_pawns[2];   // backward pawn: [0] enemy pawn ahead on the file, [1] half-open file
-    extern const int32_t hanging_side_to_move[6];   // relief for hanging pieces of the side to move (they can move away), by piece
-    extern const int32_t rook_on_seventh;   // rook on the relative 7th rank with the enemy king on its back rank or enemy pawns on their 7th
+    // relief for hanging pieces of the side to move (they can move away), by piece
+    extern const int32_t hanging_side_to_move[6];
+    // rook on the relative 7th rank with the enemy king on its back rank or enemy pawns on their 7th
+    extern const int32_t rook_on_seventh;
     extern const int32_t bishop_long_diagonal;   // bishop on a long diagonal seeing two centre squares through pawns
     extern const int32_t bishop_rammed_pawns;   // per own pawn on the bishop's colour that is blocked by an enemy pawn
     extern const int32_t unstoppable_passer;   // pawn that outruns a lone enemy king (rule of the square), endgame only
     extern const int32_t king_pawn_distance;   // per square from the king to its nearest own pawn, endgame
-    extern const int32_t candidate_passers[8];   // pawn with an open file ahead and at least as many helpers as enemy sentries, by relative rank
+    // pawn with an open file ahead and at least as many helpers as enemy sentries, by relative rank
+    extern const int32_t candidate_passers[8];
     // Dynamic Imbalance
     extern const int32_t knight_pawn_scaling;
     extern const int32_t bishop_pawn_scaling;
