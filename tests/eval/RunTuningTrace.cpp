@@ -24,15 +24,13 @@
  * SOFTWARE.
  */
 
+#include "common.h"
 #include "RuntimeEval.hpp"
+#include "VolatileEval.h"
 #include "core/Board.hpp"
+#include "core/Constants.hpp"
 #include "eval/hce/Evaluate.hpp"
 #undef S
-#include <cmath>
-#include <fstream>
-#include <iostream>
-#include <random>
-#include <unordered_map>
 
 int main() {
     std::ifstream file(std::string(TUNE_DIR) + "/input_params.yml");

@@ -24,7 +24,21 @@
  * SOFTWARE.
  */
 
+#include "search/Search.hpp"
+
+#include "common.h"
 #include "Support.hpp"
+#include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/GameHistory.hpp"
+#include "core/Move.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/See.hpp"
+#include "search/TT.hpp"
+#include "search/Tablebase.hpp"
+#include "search/TimeManager.hpp"
+#include "search/TimeManagerConstants.hpp"
 
 void runSearchRegressions(int argc, char** argv) {
     Bitboard::init();

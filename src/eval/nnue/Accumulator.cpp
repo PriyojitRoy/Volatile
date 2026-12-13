@@ -25,7 +25,8 @@
  */
 
 #include "eval/nnue/Accumulator.hpp"
-#include <cstring>
+
+#include "common.h"
 
 namespace VEngine {
     Accumulator::Accumulator() {

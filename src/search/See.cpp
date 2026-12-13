@@ -25,9 +25,12 @@
  */
 
 #include "search/See.hpp"
-#include "core/Board.hpp"
+
+#include "common.h"
 #include "core/Bitboard.hpp"
-#include <algorithm>
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
 
 namespace VEngine {
     int see(const Board& board, Move move) {

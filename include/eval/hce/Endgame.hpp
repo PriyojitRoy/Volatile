@@ -26,7 +26,7 @@
 
 #ifndef VENGINE_EVAL_HCE_ENDGAME_H
 #define VENGINE_EVAL_HCE_ENDGAME_H
-#include "EvalContext.hpp"
+#include "core/Board.hpp"
 
 namespace VEngine {
     class Endgame {

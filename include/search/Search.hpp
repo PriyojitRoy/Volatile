@@ -28,18 +28,11 @@
 #define VENGINE_SEARCH_SEARCH_H
 
 #include "common.h"
-#include "search/HistoryTables.hpp"
-#include <memory>
-#include <atomic>
-#include <functional>
-#include <optional>
-#include <thread>
-#include <vector>
 #include "core/Board.hpp"
 #include "core/Move.hpp"
-#include "core/MoveGen.hpp"
-#include "search/TT.hpp"
+#include "search/HistoryTables.hpp"
 #include "search/SearchConstants.hpp"
+#include "search/TT.hpp"
 
 namespace VEngine {
 

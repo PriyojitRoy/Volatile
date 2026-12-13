@@ -24,16 +24,12 @@
  * SOFTWARE.
  */
 
+#include "common.h"
 #include "ParameterLayout.hpp"
 #include "RuntimeEval.hpp"
-#include "eval/hce/EvaluateConstants.hpp"
-#include <iostream>
-#include <stdexcept>
-#include <algorithm>
+#include "VolatileEval.h"
 using namespace Volatile;
 
-#include <fstream>
-#include <string>
 
 parameters_t VolatileEval::get_initial_parameters() {
     parameters_t parameters;

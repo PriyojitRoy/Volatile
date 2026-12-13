@@ -24,6 +24,7 @@
  * SOFTWARE.
  */
 
+#include "common.h"
 #include "Support.hpp"
 
 int main(int argc, char** argv) {

@@ -29,8 +29,8 @@
 
 #include "common.h"
 #include "core/Bitboard.hpp"
-#include "core/Move.hpp"
 #include "core/Constants.hpp"
+#include "core/Move.hpp"
 #ifdef USE_NNUE
 #include "eval/nnue/Accumulator.hpp"
 #endif

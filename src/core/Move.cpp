@@ -25,7 +25,8 @@
  */
 
 #include "core/Move.hpp"
-#include "core/Constants.hpp"
+
+#include "common.h"
 
 namespace VEngine {
 

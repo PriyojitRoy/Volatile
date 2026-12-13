@@ -27,7 +27,7 @@
 #ifndef VENGINE_UCI_COMMANDS_HPP
 #define VENGINE_UCI_COMMANDS_HPP
 
-#include <sstream>
+#include "common.h"
 
 namespace VEngine {
     class UCIHandler;

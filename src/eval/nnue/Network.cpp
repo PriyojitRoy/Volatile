@@ -25,7 +25,9 @@
  */
 
 #include "eval/nnue/Network.hpp"
-#include <iostream>
+
+#include "common.h"
+#include "core/Board.hpp"
 
 namespace VEngine {
 

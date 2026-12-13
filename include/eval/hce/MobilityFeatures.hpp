@@ -27,7 +27,9 @@
 #ifndef VENGINE_EVAL_HCE_MOBILITYFEATURES_H
 #define VENGINE_EVAL_HCE_MOBILITYFEATURES_H
 
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Constants.hpp"
 
 namespace VEngine {
 

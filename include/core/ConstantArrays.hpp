@@ -27,7 +27,7 @@
 #ifndef VENGINE_CONSTANT_ARRAYS_H
 #define VENGINE_CONSTANT_ARRAYS_H
 
-#include <cstdint>
+#include "common.h"
 
 namespace VEngine {
     class Bitboard;

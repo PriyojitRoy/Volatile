@@ -24,13 +24,12 @@
  * SOFTWARE.
  */
 
-#include "uci/UCIHandler.hpp"
-#include "core/Board.hpp"
+#include "common.h"
 #include "core/Bitboard.hpp"
-#include "search/TT.hpp"
-#include "search/OpeningBook.hpp"
+#include "core/Board.hpp"
 #include "tools/Bench.hpp"
 #include "tools/Datagen.hpp"
+#include "uci/UCIHandler.hpp"
 
 int main(int argc, char* argv[]) {
     // The command-line tools below run without UCIHandler, which would otherwise do this.

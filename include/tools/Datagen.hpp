@@ -26,10 +26,8 @@
 
 #ifndef VENGINE_SEARCH_DATAGEN_H
 #define VENGINE_SEARCH_DATAGEN_H
+#include "common.h"
 #include "core/Board.hpp"
-#include <string>
-#include <vector>
-#include <cstdint>
 
 namespace VEngine {
 

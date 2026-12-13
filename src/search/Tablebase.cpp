@@ -25,8 +25,13 @@
  */
 
 #include "search/Tablebase.hpp"
-#include "core/MoveGen.hpp"
+
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
+#include "core/MoveGen.hpp"
 
 extern "C" {
     #include "../../third_party/fathom/tbprobe.h"

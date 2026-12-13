@@ -27,8 +27,7 @@
 #ifndef VENGINE_TOOLS_BENCH_H
 #define VENGINE_TOOLS_BENCH_H
 
-#include <cstdint>
-#include <ostream>
+#include "common.h"
 
 namespace VEngine::Bench {
 

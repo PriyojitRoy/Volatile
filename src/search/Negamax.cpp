@@ -24,14 +24,17 @@
  * SOFTWARE.
  */
 
-#include "search/Search.hpp"
-#include <algorithm>
-#include <cmath>
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
 #include "search/CorrectionHistory.hpp"
 #include "search/MovePicker.hpp"
-#include "search/Tablebase.hpp"
+#include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
 #include "search/TT.hpp"
+#include "search/Tablebase.hpp"
 
 #ifdef USE_NNUE
 #include "eval/nnue/Network.hpp"

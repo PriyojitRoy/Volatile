@@ -26,8 +26,7 @@
 
 #ifndef VENGINE_EVAL_HCE_EVALUATOR_H
 #define VENGINE_EVAL_HCE_EVALUATOR_H
-#include <string>
-#include <vector>
+#include "common.h"
 #include "core/Board.hpp"
 
 namespace VEngine {

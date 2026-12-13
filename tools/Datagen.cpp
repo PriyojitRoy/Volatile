@@ -24,14 +24,18 @@
  * SOFTWARE.
  */
 
-#include "core/GameHistory.hpp"
 #include "tools/Datagen.hpp"
-#include "search/Search.hpp"
+
+#include "common.h"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/GameHistory.hpp"
 #include "core/MoveGen.hpp"
+
+#include <stdio.h>
+#include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <fstream>
-#include <mutex>
 
 namespace VEngine {
 

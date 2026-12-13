@@ -27,7 +27,7 @@
 #ifndef VENGINE_EVAL_HCE_CONSTANTS_H
 #define VENGINE_EVAL_HCE_CONSTANTS_H
 
-#include <cstdint>
+#include "common.h"
 
 namespace VEngine {
     constexpr int SPACE_MIN_PHASE = 16;

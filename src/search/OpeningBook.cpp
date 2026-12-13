@@ -25,10 +25,13 @@
  */
 
 #include "search/OpeningBook.hpp"
-#include "core/Bitboard.hpp"
-#include "core/MoveGen.hpp"
+
+#include "common.h"
+#include "core/Board.hpp"
 #include "core/ConstantArrays.hpp"
-#include <fstream>
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
+#include "core/MoveGen.hpp"
 #define U64(x) x##ULL
 
 namespace VEngine {

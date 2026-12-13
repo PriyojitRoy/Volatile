@@ -24,10 +24,16 @@
  * SOFTWARE.
  */
 
-#include "uci/commands/Commands.hpp"
-#include "uci/UCIHandler.hpp"
+#include "common.h"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/MoveGen.hpp"
 #include "search/MovePicker.hpp"
-#include <iostream>
+#include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/TT.hpp"
+#include "uci/UCIHandler.hpp"
+#include "uci/commands/Commands.hpp"
 
 namespace VEngine {
 

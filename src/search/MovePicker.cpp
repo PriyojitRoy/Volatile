@@ -25,7 +25,14 @@
  */
 
 #include "search/MovePicker.hpp"
+
+#include "common.h"
+#include "core/Bitboard.hpp"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
+#include "core/MoveGen.hpp"
 #include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
 #include "search/See.hpp"
 
 namespace VEngine {

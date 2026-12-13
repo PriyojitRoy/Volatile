@@ -26,9 +26,9 @@
 
 #ifndef VENGINE_SEARCH_TABLEBASE_H
 #define VENGINE_SEARCH_TABLEBASE_H
+#include "common.h"
 #include "core/Board.hpp"
 #include "core/Move.hpp"
-#include <string>
 
 namespace VEngine {
     class Tablebase {

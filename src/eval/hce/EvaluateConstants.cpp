@@ -28,8 +28,10 @@
 // AUTO-GENERATED do not edit manually
 // Tuned Evaluation Constants
 // ==========================================================
-#include "eval/hce/Evaluate.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
+
+#include "common.h"
+#include "eval/hce/Evaluate.hpp"
 
 namespace VEngine {
     const int32_t PSQT[6][64] = {

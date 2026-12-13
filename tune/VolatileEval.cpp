@@ -25,14 +25,15 @@
  */
 
 #include "VolatileEval.h"
-#include "RuntimeEval.hpp"
+
+#include "common.h"
 #include "ParameterLayout.hpp"
-#include "eval/hce/PieceFeatures.hpp"
+#include "RuntimeEval.hpp"
+#include "core/Bitboard.hpp"
+#include "core/Constants.hpp"
+#include "eval/hce/EvaluateConstants.hpp"
 #include "eval/hce/PawnFeatures.hpp"
-#include <array>
-#include <unordered_map>
-#include <stdexcept>
-#include <limits>
+#include "eval/hce/PieceFeatures.hpp"
 
 namespace {
     struct TraceLayout {

@@ -25,7 +25,9 @@
  */
 
 #include "search/TT.hpp"
-#include <algorithm>
+
+#include "common.h"
+#include "core/Move.hpp"
 
 namespace VEngine {
 

@@ -27,11 +27,13 @@
 #ifndef VENGINE_EVAL_HCE_PIECEFEATURES_H
 #define VENGINE_EVAL_HCE_PIECEFEATURES_H
 
+#include "common.h"
+#include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
 #include "eval/hce/EvalContext.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
 #include "eval/hce/MobilityFeatures.hpp"
-#include <algorithm>
-#include <cstdlib>
 
 namespace VEngine {
 

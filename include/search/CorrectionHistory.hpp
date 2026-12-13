@@ -27,11 +27,10 @@
 #ifndef VENGINE_SEARCH_CORRECTIONHISTORY_H
 #define VENGINE_SEARCH_CORRECTIONHISTORY_H
 
+#include "common.h"
 #include "core/Board.hpp"
 #include "search/HistoryTables.hpp"
-#include <algorithm>
-#include <cstdint>
-#include <cstdlib>
+#include "search/SearchConstants.hpp"
 
 namespace VEngine {
 

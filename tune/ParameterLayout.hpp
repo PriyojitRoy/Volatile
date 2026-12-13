@@ -27,9 +27,9 @@
 #ifndef VOLATILE_PARAMETER_LAYOUT_HPP
 #define VOLATILE_PARAMETER_LAYOUT_HPP
 
-#include "eval/hce/EvaluateConstants.hpp"
+#include "common.h"
 #include "core/Constants.hpp"
-#include <cstddef>
+#include "eval/hce/EvaluateConstants.hpp"
 
 namespace Volatile {
 

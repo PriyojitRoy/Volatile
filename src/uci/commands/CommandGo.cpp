@@ -24,11 +24,13 @@
  * SOFTWARE.
  */
 
-#include "uci/commands/Commands.hpp"
-#include "uci/UCIHandler.hpp"
-#include "search/TimeManager.hpp"
+#include "common.h"
 #include "core/Constants.hpp"
-#include <iostream>
+#include "core/Move.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/TimeManager.hpp"
+#include "uci/UCIHandler.hpp"
+#include "uci/commands/Commands.hpp"
 
 namespace VEngine {
     namespace Commands {

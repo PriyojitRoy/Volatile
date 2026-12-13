@@ -25,10 +25,10 @@
  */
 
 #include "search/TimeManager.hpp"
-#include "search/TimeManagerConstants.hpp"
+
+#include "common.h"
 #include "core/Constants.hpp"
-#include <algorithm>
-#include <cmath>
+#include "search/TimeManagerConstants.hpp"
 
 namespace VEngine {
 

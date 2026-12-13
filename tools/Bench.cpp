@@ -25,11 +25,11 @@
  */
 
 #include "tools/Bench.hpp"
+
+#include "common.h"
 #include "core/Board.hpp"
+#include "core/Move.hpp"
 #include "search/Search.hpp"
-#include <chrono>
-#include <limits>
-#include <memory>
 
 namespace VEngine::Bench {
 

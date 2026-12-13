@@ -30,8 +30,7 @@
 // The path to Gedas's texel-tuner root directory (parsed by CMakeLists.txt)
 #define TEXEL_TUNER_PATH "../../texel-tuner"
 
-#include <cstdint>
-
+#include "common.h"
 #include "VolatileEval.h"
 
 using TuneEval = Volatile::VolatileEval;

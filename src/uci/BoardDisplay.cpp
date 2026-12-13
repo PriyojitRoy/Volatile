@@ -25,8 +25,10 @@
  */
 
 #include "uci/BoardDisplay.hpp"
-#include <iostream>
-#include <cctype>
+
+#include "common.h"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
 
 namespace VEngine {
 

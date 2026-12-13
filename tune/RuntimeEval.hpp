@@ -26,6 +26,7 @@
 
 #ifndef VOLATILE_RUNTIME_EVAL_HPP
 #define VOLATILE_RUNTIME_EVAL_HPP
+#include "common.h"
 #include "VolatileEval.h"
 
 namespace VEngine { class Board; }

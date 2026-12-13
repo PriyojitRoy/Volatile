@@ -27,6 +27,8 @@
 #define U64(x) x##ULL
 #include "core/ConstantArrays.hpp"
 
+#include "common.h"
+
 namespace VEngine {
     const uint64_t ConstantArrays::BitboardData::rookMasks[64] = {
     0x101010101017eULL,

@@ -26,6 +26,7 @@
 
 #ifndef VENGINE_EVAL_HCE_EVALCONTEXT_H
 #define VENGINE_EVAL_HCE_EVALCONTEXT_H
+#include "common.h"
 #include "core/Board.hpp"
 
 namespace VEngine {

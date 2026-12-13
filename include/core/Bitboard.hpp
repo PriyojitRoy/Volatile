@@ -28,8 +28,8 @@
 #define VENGINE_BITBOARD_H
 
 #include "common.h"
-#include "core/Constants.hpp"
 #include "core/ConstantArrays.hpp"
+#include "core/Constants.hpp"
 
 #ifdef __BMI2__
 #include <immintrin.h>

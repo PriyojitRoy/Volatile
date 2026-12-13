@@ -25,8 +25,12 @@
  */
 
 #include "core/MoveGen.hpp"
+
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Board.hpp"
 #include "core/Constants.hpp"
+#include "core/Move.hpp"
 
 namespace VEngine {
 

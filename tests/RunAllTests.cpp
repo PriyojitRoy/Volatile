@@ -24,10 +24,7 @@
  * SOFTWARE.
  */
 
-#include <cstdlib>
-#include <filesystem>
-#include <iostream>
-#include <string>
+#include "common.h"
 
 static std::string quote(const std::string& value) {
 #ifdef _WIN32

@@ -25,11 +25,11 @@
  */
 
 #include "RuntimeEval.hpp"
+
+#include "common.h"
+#include "VolatileEval.h"
 #include "core/Bitboard.hpp"
 #include "eval/hce/Endgame.hpp"
-#include <algorithm>
-#include <mutex>
-#include <stdexcept>
 
 namespace Volatile {
     const VEngine::Board& runtimeBoard(const std::string& fen) {

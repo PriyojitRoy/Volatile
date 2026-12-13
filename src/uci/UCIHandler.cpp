@@ -24,20 +24,23 @@
  * SOFTWARE.
  */
 
-#include "search/TimeManagerConstants.hpp"
 #include "uci/UCIHandler.hpp"
+
+#include "common.h"
 #include "core/Bitboard.hpp"
 #include "core/Constants.hpp"
-#include "search/TT.hpp"
-#include "search/TimeManager.hpp"
-#include "search/Tablebase.hpp"
-#include "core/MoveGen.hpp"
 #include "core/Move.hpp"
-#include "uci/Logo.hpp"
+#include "core/MoveGen.hpp"
+#include "search/HistoryTables.hpp"
+#include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/TT.hpp"
 #include "tools/Bench.hpp"
+#include "uci/Logo.hpp"
 #include "uci/commands/Commands.hpp"
-#include <iostream>
-#include <cstdlib>
+#ifdef SPSA_TUNING
+#include "search/TimeManagerConstants.hpp"
+#endif
 
 // Evaluation backend: USE_NNUE selects NNUE network, default is HCE
 #ifdef USE_NNUE

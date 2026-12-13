@@ -25,9 +25,10 @@
  */
 
 #include "core/Board.hpp"
-#include "core/Constants.hpp"
-#include "core/Move.hpp"
+
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Constants.hpp"
 #ifdef USE_NNUE
 #include "eval/nnue/Network.hpp"
 #else

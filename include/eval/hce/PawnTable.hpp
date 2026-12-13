@@ -26,10 +26,7 @@
 
 #ifndef VENGINE_EVAL_HCE_PAWNTABLE_H
 #define VENGINE_EVAL_HCE_PAWNTABLE_H
-#include <cstdint>
-#include <cstddef>
-#include <algorithm>
-#include <vector>
+#include "common.h"
 
 namespace VEngine {
 

@@ -24,12 +24,12 @@
  * SOFTWARE.
  */
 
-#include "uci/BoardDisplay.hpp"
-#include "uci/commands/Commands.hpp"
-#include "uci/UCIHandler.hpp"
+#include "common.h"
+#include "core/Board.hpp"
 #include "core/Constants.hpp"
-#include <iostream>
-#include <string>
+#include "uci/BoardDisplay.hpp"
+#include "uci/UCIHandler.hpp"
+#include "uci/commands/Commands.hpp"
 
 namespace VEngine {
     namespace Commands {
