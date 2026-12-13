@@ -53,8 +53,8 @@ namespace VEngine {
 
     UCIHandler::UCIHandler() : isRunning(true) {
         searcher.onIteration = [](const SearchIteration& result) {
-            const auto& [depth, score, elapsed, nodesSearched, bestMove, pv] = result;
-            std::cout << "info depth " << depth;
+            const auto& [depth, selDepth, score, elapsed, nodesSearched, bestMove, pv] = result;
+            std::cout << "info depth " << depth << " seldepth " << std::max(depth, selDepth);
 
             if (std::abs(score) > SCORE_MATE_BOUND) {
                 int mateIn = (MATE_SCORE - std::abs(score) + 1) / 2;

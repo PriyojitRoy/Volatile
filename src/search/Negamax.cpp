@@ -239,6 +239,7 @@ namespace VEngine {
         const int originalAlpha = alpha;
 
         nodesSearched++;
+        if (ply > selDepth) selDepth = ply;
         tt.prefetch(board.getZorbitKey());
 
         if (maxNodesLimit > 0 && nodesSearched >= maxNodesLimit) {
