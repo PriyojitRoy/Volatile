@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,17 +22,16 @@
  * SOFTWARE.
  */
 
-#include "eval/hce/PieceFeatures.hpp"
-#include "eval/hce/MobilityFeatures.hpp"
-#include "eval/hce/PawnFeatures.hpp"
-#include "eval/hce/EvalContext.hpp"
-#include "eval/hce/Endgame.hpp"
-#include "eval/hce/EvaluateConstants.hpp"
 #include "eval/hce/Evaluate.hpp"
-#include "core/Bitboard.hpp"
+
+#include "common.h"
 #include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "eval/hce/Endgame.hpp"
+#include "eval/hce/EvalContext.hpp"
+#include "eval/hce/PawnFeatures.hpp"
 #include "eval/hce/PawnTable.hpp"
-#include <vector>
+#include "eval/hce/PieceFeatures.hpp"
 
 namespace VEngine {
 

@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,14 +23,16 @@
  */
 
 #include "search/Search.hpp"
-#include <algorithm>
-#include <limits>
-#include <thread>
-#include "core/MoveGen.hpp"
-#include "search/TT.hpp"
+
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/MoveGen.hpp"
 #include "search/MovePicker.hpp"
 #include "search/OpeningBook.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/TT.hpp"
 #include "search/Tablebase.hpp"
 #include "search/TimeManager.hpp"
 

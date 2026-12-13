@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,8 +24,7 @@
 
 #ifndef VENGINE_EVAL_HCE_EVALUATOR_H
 #define VENGINE_EVAL_HCE_EVALUATOR_H
-#include <string>
-#include <vector>
+#include "common.h"
 #include "core/Board.hpp"
 
 namespace VEngine {

@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,8 +22,11 @@
  * SOFTWARE.
  */
 
-
 #include "core/Bitboard.hpp"
+
+#include "common.h"
+#include "core/ConstantArrays.hpp"
+#include "core/Constants.hpp"
 
 namespace VEngine {
 

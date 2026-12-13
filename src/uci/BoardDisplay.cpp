@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,8 +23,10 @@
  */
 
 #include "uci/BoardDisplay.hpp"
-#include <iostream>
-#include <cctype>
+
+#include "common.h"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
 
 namespace VEngine {
 

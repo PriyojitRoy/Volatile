@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,28 +25,16 @@
 #ifndef VENGINE_TESTS_REGRESSION_SUPPORT_H
 #define VENGINE_TESTS_REGRESSION_SUPPORT_H
 
-#include "core/GameHistory.hpp"
+#include "common.h"
 #include "core/Board.hpp"
-#include "core/Bitboard.hpp"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
 #include "core/MoveGen.hpp"
-#include "search/Search.hpp"
-#include "search/MovePicker.hpp"
 #include "search/See.hpp"
 #ifndef USE_NNUE
+#include "eval/hce/EvalContext.hpp"
 #include "eval/hce/PieceFeatures.hpp"
 #endif
-#include "search/TimeManager.hpp"
-#include "search/TimeManagerConstants.hpp"
-#include "search/Tablebase.hpp"
-#ifndef USE_NNUE
-#include "eval/hce/Evaluate.hpp"
-#include "eval/hce/Endgame.hpp"
-#include "eval/hce/EvaluateConstants.hpp"
-#endif
-#include <iostream>
-#include <set>
-#include <random>
-#include <vector>
 
 using namespace VEngine;
 inline int failures = 0;

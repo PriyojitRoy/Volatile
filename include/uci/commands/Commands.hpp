@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,7 +25,7 @@
 #ifndef VENGINE_UCI_COMMANDS_HPP
 #define VENGINE_UCI_COMMANDS_HPP
 
-#include <sstream>
+#include "common.h"
 
 namespace VEngine {
     class UCIHandler;

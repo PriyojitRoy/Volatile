@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,11 +22,12 @@
  * SOFTWARE.
  */
 
-#include "eval/hce/Evaluate.hpp"
-#include "core/Bitboard.hpp"
 #include "eval/hce/Endgame.hpp"
-#include "eval/hce/EvaluateConstants.hpp"
-#include <algorithm>
+
+#include "common.h"
+#include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
 
 namespace VEngine {
     

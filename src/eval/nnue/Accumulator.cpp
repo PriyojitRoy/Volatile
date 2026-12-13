@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,7 +23,8 @@
  */
 
 #include "eval/nnue/Accumulator.hpp"
-#include <cstring>
+
+#include "common.h"
 
 namespace VEngine {
     Accumulator::Accumulator() {

@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,10 +23,10 @@
  */
 
 #include "search/TimeManager.hpp"
-#include "search/TimeManagerConstants.hpp"
+
+#include "common.h"
 #include "core/Constants.hpp"
-#include <algorithm>
-#include <cmath>
+#include "search/TimeManagerConstants.hpp"
 
 namespace VEngine {
 

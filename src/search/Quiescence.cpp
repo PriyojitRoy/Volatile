@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,9 +22,13 @@
  * SOFTWARE.
  */
 
+#include "common.h"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "search/CorrectionHistory.hpp"
 #include "search/MovePicker.hpp"
 #include "search/Search.hpp"
-#include "search/CorrectionHistory.hpp"
+#include "search/SearchConstants.hpp"
 #include "search/TT.hpp"
 
 #ifdef USE_NNUE

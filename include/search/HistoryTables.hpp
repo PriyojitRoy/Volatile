@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,8 +25,9 @@
 #ifndef VENGINE_SEARCH_HISTORYTABLES_H
 #define VENGINE_SEARCH_HISTORYTABLES_H
 
-#include "core/Move.hpp"
 #include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
 #include "search/SearchConstants.hpp"
 
 namespace VEngine {

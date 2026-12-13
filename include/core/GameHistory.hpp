@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,8 +25,10 @@
 #ifndef VENGINE_CORE_GAMEHISTORY_H
 #define VENGINE_CORE_GAMEHISTORY_H
 
+#include "common.h"
 #include "core/Board.hpp"
-#include <deque>
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
 
 namespace VEngine {
 

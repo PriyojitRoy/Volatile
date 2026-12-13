@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,16 +24,9 @@
 
 //NOTE: This is just a test file I used to see the efficieny of the movegen, I build. 
 //This doesn't need separate testing only if something goes wrong we can see it here.
-#include <iostream>
-#include <string>
-#include <memory>
-#include <stdexcept>
-#include <array>
-#include <regex>
-#include <iomanip>
-#include <cmath>
-#include <thread>
-#include <chrono>
+#include "common.h"
+
+#include <stdio.h>
 
 // Configuration Variables
 const std::string STOCKFISH_PATH = "stockfish";

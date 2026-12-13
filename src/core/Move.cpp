@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,7 +23,8 @@
  */
 
 #include "core/Move.hpp"
-#include "core/Constants.hpp"
+
+#include "common.h"
 
 namespace VEngine {
 

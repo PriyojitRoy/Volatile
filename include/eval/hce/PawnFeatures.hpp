@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,7 +25,9 @@
 #ifndef VENGINE_EVAL_HCE_PAWNFEATURES_H
 #define VENGINE_EVAL_HCE_PAWNFEATURES_H
 
+#include "common.h"
 #include "core/Bitboard.hpp"
+#include "core/Constants.hpp"
 #include "eval/hce/EvaluateConstants.hpp"
 
 namespace VEngine {

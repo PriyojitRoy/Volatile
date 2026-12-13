@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,12 +22,22 @@
  * SOFTWARE.
  */
 
+#include "common.h"
 #include "Support.hpp"
+#include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/GameHistory.hpp"
+#include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
 #ifndef USE_NNUE
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
+#include "core/MoveGen.hpp"
+#include "eval/hce/Endgame.hpp"
+#include "eval/hce/Evaluate.hpp"
+#include "eval/hce/EvaluateConstants.hpp"
 #include "eval/hce/PawnFeatures.hpp"
 #endif
-#include <cctype>
-#include <sstream>
 
 #ifndef USE_NNUE
 // Flip the board vertically and swap colours (including side to move, castling, en passant).

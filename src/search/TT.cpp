@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,7 +23,9 @@
  */
 
 #include "search/TT.hpp"
-#include <algorithm>
+
+#include "common.h"
+#include "core/Move.hpp"
 
 namespace VEngine {
 

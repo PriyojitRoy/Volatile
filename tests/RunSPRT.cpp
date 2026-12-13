@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,18 +22,10 @@
  * SOFTWARE.
  */
 
-#include <iostream>
-#include <string>
-#include <cstdlib>
-#include <filesystem>
-#include <vector>
-#include <sstream>
-#include <chrono>
-#include <cstdio>
-#include <ctime>
-#include <fstream>
-#include <iomanip>
-#include <sys/wait.h>
+#include "common.h"
+
+#include <stdio.h>
+#include <stdlib.h>
 
 namespace fs = std::filesystem;
 

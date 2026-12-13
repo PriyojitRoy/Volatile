@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,7 +24,7 @@
 
 #ifndef VENGINE_SEARCH_TIMEMANAGER_H
 #define VENGINE_SEARCH_TIMEMANAGER_H
-#include <cstdint>
+#include "common.h"
 
 namespace VEngine {
     struct TimeLimits {

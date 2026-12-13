@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,10 +24,9 @@
 
 #ifndef VENGINE_SEARCH_OPENINGBOOK_H
 #define VENGINE_SEARCH_OPENINGBOOK_H
+#include "common.h"
 #include "core/Board.hpp"
 #include "core/Move.hpp"
-#include <string>
-#include <vector>
 
 namespace VEngine {
 

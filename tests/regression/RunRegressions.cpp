@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,6 +22,7 @@
  * SOFTWARE.
  */
 
+#include "common.h"
 #include "Support.hpp"
 
 int main(int argc, char** argv) {

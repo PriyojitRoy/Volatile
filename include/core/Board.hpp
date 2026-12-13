@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -29,8 +27,8 @@
 
 #include "common.h"
 #include "core/Bitboard.hpp"
-#include "core/Move.hpp"
 #include "core/Constants.hpp"
+#include "core/Move.hpp"
 #ifdef USE_NNUE
 #include "eval/nnue/Accumulator.hpp"
 #endif

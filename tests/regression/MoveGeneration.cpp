@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,7 +22,17 @@
  * SOFTWARE.
  */
 
+#include "common.h"
 #include "Support.hpp"
+#include "core/Bitboard.hpp"
+#include "core/Board.hpp"
+#include "core/Constants.hpp"
+#include "core/GameHistory.hpp"
+#include "core/MoveGen.hpp"
+#include "search/MovePicker.hpp"
+#include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/See.hpp"
 
 void runMoveGenerationRegressions() {
     Bitboard::init();

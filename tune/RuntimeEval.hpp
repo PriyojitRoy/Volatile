@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,6 +24,7 @@
 
 #ifndef VOLATILE_RUNTIME_EVAL_HPP
 #define VOLATILE_RUNTIME_EVAL_HPP
+#include "common.h"
 #include "VolatileEval.h"
 
 namespace VEngine { class Board; }

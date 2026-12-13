@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -25,9 +23,11 @@
  */
 
 #include "core/Board.hpp"
+
+#include "common.h"
+#include "core/Bitboard.hpp"
 #include "core/Constants.hpp"
 #include "core/Move.hpp"
-#include "core/Bitboard.hpp"
 #ifndef USE_NNUE
 #include "eval/hce/Evaluate.hpp"
 #include "eval/hce/EvaluateConstants.hpp"

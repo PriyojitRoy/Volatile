@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,6 +24,8 @@
 
 #define U64(x) x##ULL
 #include "core/ConstantArrays.hpp"
+
+#include "common.h"
 
 namespace VEngine {
     const uint64_t ConstantArrays::BitboardData::rookMasks[64] = {

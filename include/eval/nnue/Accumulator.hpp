@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,9 +25,7 @@
 #ifndef VENGINE_EVAL_NNUE_ACCUMULATOR_H
 #define VENGINE_EVAL_NNUE_ACCUMULATOR_H
 
-#include <array>
-#include <vector>
-#include <cstdint>
+#include "common.h"
 
 namespace VEngine {
 

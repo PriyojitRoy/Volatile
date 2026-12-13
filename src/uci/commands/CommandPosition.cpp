@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,9 +22,11 @@
  * SOFTWARE.
  */
 
-#include "uci/commands/Commands.hpp"
+#include "common.h"
+#include "core/Constants.hpp"
+#include "core/Move.hpp"
 #include "uci/UCIHandler.hpp"
-#include <iostream>
+#include "uci/commands/Commands.hpp"
 
 namespace VEngine {
     namespace Commands {

@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,17 +25,10 @@
 #ifndef VENGINE_UCI_UCIHANDLER_H
 #define VENGINE_UCI_UCIHANDLER_H
 
-#include <thread>
-#include <string>
-#include <vector>
-#include <unordered_map>
-#include <functional>
-#include <sstream>
+#include "common.h"
 #include "core/Board.hpp"
 #include "core/GameHistory.hpp"
 #include "core/Move.hpp"
-
-// Include the appropriate search backend
 #include "search/Search.hpp"
 
 namespace VEngine {

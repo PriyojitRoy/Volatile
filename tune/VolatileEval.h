@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -29,12 +27,11 @@
 
 #define TAPERED 1
 
-// Include base types from the texel-tuner framework
-#include "base.h"
-#include "external/chess.hpp"
-
-#include <string>
-#include <vector>
+#include "common.h"
+// texel-tuner types. base.h reads TAPERED, so the tuner files include it only
+// through this header, which re-exports both.
+#include "base.h"             // IWYU pragma: export
+#include "external/chess.hpp" // IWYU pragma: export
 
 namespace Volatile
 {

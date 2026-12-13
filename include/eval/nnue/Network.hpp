@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,10 +25,8 @@
 #ifndef VENGINE_EVAL_NNUE_NETWORK_H
 #define VENGINE_EVAL_NNUE_NETWORK_H
 
-#include <string>
-#include <vector>
+#include "common.h"
 #include "core/Board.hpp"
-#include "eval/nnue/Accumulator.hpp"
 
 namespace VEngine {
     

@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -24,15 +22,17 @@
  * SOFTWARE.
  */
 
-#include "search/SearchConstants.hpp"
-#include "search/TimeManagerConstants.hpp"
-#include "uci/commands/Commands.hpp"
-#include "uci/UCIHandler.hpp"
-#include "search/Tablebase.hpp"
+#include "common.h"
 #include "search/OpeningBook.hpp"
 #include "search/TT.hpp"
-#include <algorithm>
-#include <iostream>
+#include "search/Tablebase.hpp"
+#include "uci/UCIHandler.hpp"
+#include "uci/commands/Commands.hpp"
+#ifdef SPSA_TUNING
+#include "search/Search.hpp"
+#include "search/SearchConstants.hpp"
+#include "search/TimeManagerConstants.hpp"
+#endif
 
 namespace VEngine {
 

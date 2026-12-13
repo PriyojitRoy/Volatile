@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -26,7 +24,7 @@
 
 #ifndef VENGINE_SEARCH_TT_H
 #define VENGINE_SEARCH_TT_H
-#include <cstdint>
+#include "common.h"
 #include "core/Move.hpp"
 #include "search/SearchConstants.hpp"
 

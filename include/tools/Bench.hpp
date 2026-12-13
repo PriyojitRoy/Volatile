@@ -1,6 +1,4 @@
 /*
- * SPDX-License-Identifier: MIT
- *
  * MIT License
  *
  * Copyright (c) 2026 Priyojit Roy
@@ -27,8 +25,7 @@
 #ifndef VENGINE_TOOLS_BENCH_H
 #define VENGINE_TOOLS_BENCH_H
 
-#include <cstdint>
-#include <ostream>
+#include "common.h"
 
 namespace VEngine::Bench {
 
