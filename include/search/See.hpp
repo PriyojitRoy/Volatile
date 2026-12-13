@@ -29,12 +29,12 @@
 #include "core/Move.hpp"
 
 namespace VEngine {
-    class Board;
+class Board;
 
-    // Exchange values indexed by PieceType (Pawn..King, None). SEE thresholds and
-    // MVV-LVA capture ordering both use this scale (pawn = 100), not the eval scale.
-    inline constexpr int SEE_VALUES[7] = {100, 305, 333, 563, 900, 20000, 0};
+// Exchange values indexed by PieceType (Pawn..King, None). SEE thresholds and
+// MVV-LVA capture ordering both use this scale (pawn = 100), not the eval scale.
+inline constexpr int SEE_VALUES[7] = {100, 305, 333, 563, 900, 20000, 0};
 
-    int see(const Board& board, Move move);
-}
+int see(const Board& board, Move move);
+} // namespace VEngine
 #endif

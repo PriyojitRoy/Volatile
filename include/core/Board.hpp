@@ -37,117 +37,113 @@
 
 namespace VEngine {
 
-    class Board {
-    private:
-        uint64_t pieces[6];
-        int mailbox[64];
+class Board {
+private:
+    uint64_t pieces[6];
+    int mailbox[64];
 
-        int sideToMove;
-        int enPassantSq;
-        int castlingRights;
-        int halfMoveClock;
-        int fullMoveNumber;
-        uint64_t zorbitKey;
-        uint64_t pawnKey;
-        uint64_t minorKey;
-        uint64_t majorKey;
-        uint64_t checkersBB;
+    int sideToMove;
+    int enPassantSq;
+    int castlingRights;
+    int halfMoveClock;
+    int fullMoveNumber;
+    uint64_t zorbitKey;
+    uint64_t pawnKey;
+    uint64_t minorKey;
+    uint64_t majorKey;
+    uint64_t checkersBB;
 
-        uint64_t occupancy[3];
+    uint64_t occupancy[3];
 
-        EvalState evalState;
+    EvalState evalState;
 #ifdef USE_NNUE
-        Accumulator accumulator;
+    Accumulator accumulator;
 #endif
 
-        uint64_t blockersForKing[2];
-    public:
-        const uint64_t (&getOccupancy() const)[3] { return occupancy; }
-        const uint64_t (&getKingBlockers() const)[2] { return blockersForKing; }
-        const EvalState& getEvalState() const { return evalState; }
+    uint64_t blockersForKing[2];
+
+public:
+    const uint64_t (&getOccupancy() const)[3] { return occupancy; }
+    const uint64_t (&getKingBlockers() const)[2] { return blockersForKing; }
+    const EvalState& getEvalState() const { return evalState; }
 #ifdef USE_NNUE
-        const Accumulator& getAccumulator() const { return accumulator; }
+    const Accumulator& getAccumulator() const { return accumulator; }
 #endif
 
-        int getSideToMove() const { return sideToMove; }
-        int getEnPassantSq() const { return enPassantSq; }
-        int getCastlingRights() const { return castlingRights; }
-        int getHalfMoveClock() const { return halfMoveClock; }
-        int getFullMoveNumber() const { return fullMoveNumber; }
-        uint64_t getZorbitKey() const { return zorbitKey; }
-        uint64_t getPawnKey() const { return pawnKey; }
-        uint64_t getMinorKey() const { return minorKey; }
-        uint64_t getMajorKey() const { return majorKey; }
-        uint64_t getCheckersBB() const { return checkersBB; }
+    int getSideToMove() const { return sideToMove; }
+    int getEnPassantSq() const { return enPassantSq; }
+    int getCastlingRights() const { return castlingRights; }
+    int getHalfMoveClock() const { return halfMoveClock; }
+    int getFullMoveNumber() const { return fullMoveNumber; }
+    uint64_t getZorbitKey() const { return zorbitKey; }
+    uint64_t getPawnKey() const { return pawnKey; }
+    uint64_t getMinorKey() const { return minorKey; }
+    uint64_t getMajorKey() const { return majorKey; }
+    uint64_t getCheckersBB() const { return checkersBB; }
 
-        void initZobrist();
-        void initKeys();
-        void reset();
+    void initZobrist();
+    void initKeys();
+    void reset();
 
-    private:
-        friend class GameHistory;
+private:
+    friend class GameHistory;
 
-        GameState* state;
-        GameState rootState;
+    GameState* state;
+    GameState rootState;
 
-    public:
+public:
+    Board();
 
-        Board();
+    void parseFen(const std::string& fen);
+    std::string toFen() const;
+    void makeMove(Move move, GameState& nextState);
+    void makeNullMove(GameState& nextState);
 
-        void parseFen(const std::string& fen);
-        std::string toFen() const;
-        void makeMove(Move move, GameState& nextState);
-        void makeNullMove(GameState& nextState);
+    void unmakeMove(Move move);
+    void unmakeNullMove();
+    int getKingSquare(int color) const;
+    uint64_t getPieces(int pieceType, int color) const;
+    int getNonPawnMaterial(const Board& board, int color);
+    bool isSquareAttacked(int sq, int attackerSide) const;
+    bool isSquareAttacked(int sq, int attackerSide, uint64_t occ, uint64_t enemyOcc) const;
+    bool isLegalFast(Move m, uint64_t pinned, uint64_t checkers) const;
+    // `m` must be legal. `discoverers` must come from discoveredCheckCandidates().
+    bool givesCheck(Move m, uint64_t discoverers) const;
+    bool givesCheck(Move m) const { return givesCheck(m, discoveredCheckCandidates()); }
+    // Only blockersForKing[sideToMove] is kept current by makeMove, so the opponent's
+    // blockers are recomputed here.
+    uint64_t discoveredCheckCandidates() const { return getBlockersForKing(1 - sideToMove) & occupancy[sideToMove]; }
 
-        void unmakeMove(Move move);
-        void unmakeNullMove();
-        int getKingSquare(int color) const;
-        uint64_t getPieces(int pieceType, int color) const;
-        int getNonPawnMaterial(const Board& board, int color);
-        bool isSquareAttacked(int sq, int attackerSide) const;
-        bool isSquareAttacked(int sq, int attackerSide, uint64_t occ, uint64_t enemyOcc) const;
-        bool isLegalFast(Move m, uint64_t pinned, uint64_t checkers) const;
-        // `m` must be legal. `discoverers` must come from discoveredCheckCandidates().
-        bool givesCheck(Move m, uint64_t discoverers) const;
-        bool givesCheck(Move m) const { return givesCheck(m, discoveredCheckCandidates()); }
-        // Only blockersForKing[sideToMove] is kept current by makeMove, so the opponent's
-        // blockers are recomputed here.
-        uint64_t discoveredCheckCandidates() const {
-            return getBlockersForKing(1 - sideToMove) & occupancy[sideToMove];
-        }
+    uint64_t getBlockersForKing(int color) const;
+    uint64_t getCheckers(int color) const;
+    bool verifyZobrist();
+    bool verifyKeys();
+    bool isCheck();
+    bool isInsufficientMaterial() const;
+    bool isThreefoldRepetition() const;
+    bool isSearchRepetition(int ply) const;
+    uint64_t getAllPieces() const { return occupancy[Both]; }
 
-        uint64_t getBlockersForKing(int color) const;
-        uint64_t getCheckers(int color) const;
-        bool verifyZobrist();
-        bool verifyKeys();
-        bool isCheck();
-        bool isInsufficientMaterial() const;
-        bool isThreefoldRepetition() const;
-        bool isSearchRepetition(int ply) const;
-        uint64_t getAllPieces() const {
-            return occupancy[Both];
-        }
+    inline int getPieceAt(int sq) const { return mailbox[sq]; }
+    uint64_t getAttackers(int sq, uint64_t occ) const {
+        uint64_t attackers = 0;
 
-        inline int getPieceAt(int sq) const { return mailbox[sq]; }
-        uint64_t getAttackers(int sq, uint64_t occ) const {
-            uint64_t attackers = 0;
+        // We use Bitboard:: prefix to call the fast inline functions
+        attackers |= Bitboard::getKnightAttacks(sq) & getPieces(Knight, Both);
+        attackers |= Bitboard::getKingAttacks(sq) & getPieces(King, Both);
+        attackers |= Bitboard::getBishopAttacks(sq, occ) & (getPieces(Bishop, Both) | getPieces(Queen, Both));
+        attackers |= Bitboard::getRookAttacks(sq, occ) & (getPieces(Rook, Both) | getPieces(Queen, Both));
 
-            // We use Bitboard:: prefix to call the fast inline functions
-            attackers |= Bitboard::getKnightAttacks(sq) & getPieces(Knight, Both);
-            attackers |= Bitboard::getKingAttacks(sq) & getPieces(King, Both);
-            attackers |= Bitboard::getBishopAttacks(sq, occ) & (getPieces(Bishop, Both) | getPieces(Queen, Both));
-            attackers |= Bitboard::getRookAttacks(sq, occ) & (getPieces(Rook, Both) | getPieces(Queen, Both));
+        attackers |= Bitboard::getPawnAttacks(sq, Black) & getPieces(Pawn, White);
+        attackers |= Bitboard::getPawnAttacks(sq, White) & getPieces(Pawn, Black);
 
-            attackers |= Bitboard::getPawnAttacks(sq, Black) & getPieces(Pawn, White);
-            attackers |= Bitboard::getPawnAttacks(sq, White) & getPieces(Pawn, Black);
+        return attackers & occ;
+    }
 
-            return attackers & occ;
-        }
-
-        private:
-        void hashBoard();
-        void updateOccupancy();
-    };
-}
+private:
+    void hashBoard();
+    void updateOccupancy();
+};
+} // namespace VEngine
 
 #endif // VENGINE_BOARD_H

@@ -33,18 +33,16 @@
 
 namespace Volatile {
 
-template<class Sink>
-inline void visitPackedParameters(const int32_t& value, Sink& sink) {
+template <class Sink> inline void visitPackedParameters(const int32_t& value, Sink& sink) {
     sink.packed(value);
 }
 
-template<class T, size_t N, class Sink>
-inline void visitPackedParameters(const T (&values)[N], Sink& sink) {
-    for (const auto& value : values) visitPackedParameters(value, sink);
+template <class T, size_t N, class Sink> inline void visitPackedParameters(const T (&values)[N], Sink& sink) {
+    for (const auto& value : values)
+        visitPackedParameters(value, sink);
 }
 
-template<class Sink>
-inline void visitParameterLayout(Sink& sink) {
+template <class Sink> inline void visitParameterLayout(Sink& sink) {
     using namespace VEngine;
 
     visitPackedParameters(PSQT, sink);
@@ -105,6 +103,6 @@ inline void visitParameterLayout(Sink& sink) {
         sink.material(piece, PieceValueMG[piece], PieceValueEG[piece]);
 }
 
-}
+} // namespace Volatile
 
 #endif // VOLATILE_PARAMETER_LAYOUT_HPP

@@ -41,20 +41,17 @@ inline uint64_t mobilityPawnAttacks(uint64_t pawns, int color) {
     return attacks;
 }
 
-inline uint64_t safeMobilityArea(uint64_t pawns, uint64_t enemyPawnAttacks,
-                                 uint64_t occupancy, int color) {
-    const uint64_t blocked = color == White
-        ? ((pawns << 8) & occupancy) >> 8
-        : ((pawns >> 8) & occupancy) << 8;
+inline uint64_t safeMobilityArea(uint64_t pawns, uint64_t enemyPawnAttacks, uint64_t occupancy, int color) {
+    const uint64_t blocked = color == White ? ((pawns << 8) & occupancy) >> 8 : ((pawns >> 8) & occupancy) << 8;
 
     return ~(pawns | enemyPawnAttacks | blocked);
 }
 
 enum class PieceActivity { Mobility, Restricted, InnerKingZone, OuterKingZone };
 
-template<class Sink>
-inline void visitPieceActivity(int piece, uint64_t attacks, uint64_t mobilityArea,
-                               uint64_t innerRing, uint64_t outerRing, Sink&& sink) {
+template <class Sink>
+inline void visitPieceActivity(int piece, uint64_t attacks, uint64_t mobilityArea, uint64_t innerRing,
+                               uint64_t outerRing, Sink&& sink) {
     const int mobility = Bitboard::countBits(attacks & mobilityArea);
     sink(PieceActivity::Mobility, mobility < 27 ? mobility : 27, 1);
 
@@ -70,6 +67,6 @@ inline void visitPieceActivity(int piece, uint64_t attacks, uint64_t mobilityAre
     }
 }
 
-}
+} // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_MOBILITYFEATURES_H

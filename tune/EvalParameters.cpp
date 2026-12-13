@@ -42,17 +42,18 @@ parameters_t VolatileEval::get_initial_parameters() {
         throw std::runtime_error("Error: Could not open input_params.yml in " + std::string(TUNE_DIR));
     }
 
-    const auto deployed = deployedParameters();
+    const auto deployed  = deployedParameters();
     size_t numParameters = deployed.size();
 
     std::string name;
     int32_t mg, eg;
     while (file >> name >> mg >> eg) {
-        parameters.push_back({ static_cast<tune_t>(mg), static_cast<tune_t>(eg) });
+        parameters.push_back({static_cast<tune_t>(mg), static_cast<tune_t>(eg)});
     }
 
     if (parameters.size() != numParameters) {
-        throw std::runtime_error("Error: Expected" + std::to_string(numParameters) + "parameters in input_params.yml, got " + std::to_string(parameters.size()));
+        throw std::runtime_error("Error: Expected" + std::to_string(numParameters) +
+                                 "parameters in input_params.yml, got " + std::to_string(parameters.size()));
     }
 
     return parameters;
@@ -72,7 +73,8 @@ void VolatileEval::print_parameters(const parameters_t& parameters) {
     uint32_t idx = 0;
 
     while (in_file >> name >> old_mg >> old_eg) {
-        if (idx >= parameters.size()) break;
+        if (idx >= parameters.size())
+            break;
         int tuned_mg = static_cast<int>(parameters[idx][0]);
         int tuned_eg = static_cast<int>(parameters[idx][1]);
         out_file << name << " " << tuned_mg << " " << tuned_eg << "\n";
@@ -83,21 +85,18 @@ void VolatileEval::print_parameters(const parameters_t& parameters) {
 }
 
 namespace {
-    struct ParameterValues {
-        parameters_t values;
+struct ParameterValues {
+    parameters_t values;
 
-        void packed(const int32_t& value) {
-            values.push_back({(tune_t)(int16_t)(value & 0xffff),
-                              (tune_t)(int16_t)((uint32_t)value >> 16)});
-        }
+    void packed(const int32_t& value) {
+        values.push_back({(tune_t)(int16_t)(value & 0xffff), (tune_t)(int16_t)((uint32_t)value >> 16)});
+    }
 
-        void reserved() { values.push_back({0, 0}); }
+    void reserved() { values.push_back({0, 0}); }
 
-        void material(int, int mg, int eg) {
-            values.push_back({(tune_t)mg, (tune_t)eg});
-        }
-    };
-}
+    void material(int, int mg, int eg) { values.push_back({(tune_t)mg, (tune_t)eg}); }
+};
+} // namespace
 
 parameters_t Volatile::deployedParameters() {
     ParameterValues parameters;

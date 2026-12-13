@@ -58,13 +58,18 @@ static void check(bool ok, const char* name) {
 }
 static uint64_t perft(Board& b, int depth) {
 
-    if (!depth) return 1;
-    MoveList list; MoveGen::generateAllMoves(b, list);
+    if (!depth)
+        return 1;
+    MoveList list;
+    MoveGen::generateAllMoves(b, list);
     uint64_t count = 0;
     for (int i = 0; i < list.size(); ++i) {
         Move m = list[i];
-        if (!b.isLegalFast(m, b.getKingBlockers()[b.getSideToMove()] & b.getOccupancy()[b.getSideToMove()], b.getCheckersBB())) continue;
-        GameState st; b.makeMove(m, st);
+        if (!b.isLegalFast(m, b.getKingBlockers()[b.getSideToMove()] & b.getOccupancy()[b.getSideToMove()],
+                           b.getCheckersBB()))
+            continue;
+        GameState st;
+        b.makeMove(m, st);
         count += perft(b, depth - 1);
         b.unmakeMove(m);
     }
@@ -74,9 +79,10 @@ static uint64_t perft(Board& b, int depth) {
 // White-minus-Black count with which `param` is emitted by the piece-feature visitors.
 static int featureCount(Board& b, const int32_t& param) {
     EvalContext ctx = initContext(b);
-    int total = 0;
-    auto sink = [&](const int32_t& p, int color, int count) {
-        if (&p == &param) total += color == White ? count : -count;
+    int total       = 0;
+    auto sink       = [&](const int32_t& p, int color, int count) {
+        if (&p == &param)
+            total += color == White ? count : -count;
     };
     visitPieceFeatures(ctx, sink);
     return total;

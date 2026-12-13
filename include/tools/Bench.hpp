@@ -32,15 +32,15 @@
 
 namespace VEngine::Bench {
 
-    constexpr int DEFAULT_DEPTH = 13;
+constexpr int DEFAULT_DEPTH = 13;
 
-    // Searches a fixed set of positions to `depth` on one thread, each with a fresh search,
-    // and returns the total node count. The count is a fingerprint of the search behaviour:
-    // any change that alters it changes how the engine plays. OpenBench runs "Volatile bench"
-    // and reads the last "<nodes> nodes <nps> nps" line, so keep that output format.
-    // NOTE: changing the positions or DEFAULT_DEPTH changes every bench number; do it only in a
-    // commit of its own and update the reference nps on the OpenBench server.
-    uint64_t run(int depth, std::ostream& out);
-}
+// Searches a fixed set of positions to `depth` on one thread, each with a fresh search,
+// and returns the total node count. The count is a fingerprint of the search behaviour:
+// any change that alters it changes how the engine plays. OpenBench runs "Volatile bench"
+// and reads the last "<nodes> nodes <nps> nps" line, so keep that output format.
+// NOTE: changing the positions or DEFAULT_DEPTH changes every bench number; do it only in a
+// commit of its own and update the reference nps on the OpenBench server.
+uint64_t run(int depth, std::ostream& out);
+} // namespace VEngine::Bench
 
 #endif // VENGINE_TOOLS_BENCH_H

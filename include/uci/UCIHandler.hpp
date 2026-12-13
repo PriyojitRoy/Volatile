@@ -42,28 +42,28 @@
 
 namespace VEngine {
 
-    struct Command {
-        std::string syntax;
-        std::string description;
-        std::function<void(std::istringstream&)> handler;
-    };
+struct Command {
+    std::string syntax;
+    std::string description;
+    std::function<void(std::istringstream&)> handler;
+};
 
-    class UCIHandler {
-    public:
-        UCIHandler();
-        void loop();
+class UCIHandler {
+public:
+    UCIHandler();
+    void loop();
 
-        Move parseMove(const std::string& moveStr);
-        GameHistory history;
-        Board board;
-        std::thread searchThread;
-        bool isRunning;
-        Search searcher;
-        int moveOverhead = 50;   // ms
-    private:
-        std::unordered_map<std::string, Command> commands;
-        void registerCommands();
-    };
-}
+    Move parseMove(const std::string& moveStr);
+    GameHistory history;
+    Board board;
+    std::thread searchThread;
+    bool isRunning;
+    Search searcher;
+    int moveOverhead = 50; // ms
+private:
+    std::unordered_map<std::string, Command> commands;
+    void registerCommands();
+};
+} // namespace VEngine
 
 #endif // VENGINE_UCI_UCIHANDLER_H

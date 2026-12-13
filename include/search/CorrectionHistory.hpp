@@ -36,8 +36,8 @@
 namespace VEngine {
 
 class CorrectionHistory {
-    constexpr static int Precision = 256;
-    constexpr static int LearningDivisor = 64;
+    constexpr static int Precision        = 256;
+    constexpr static int LearningDivisor  = 64;
     constexpr static int MaxLearningDepth = 16;
 
     int& pawn;
@@ -53,29 +53,27 @@ public:
           major(tables.majorCorrHist[board.getSideToMove()][board.getMajorKey() & 16383]) {}
 
     int value() const {
-        const int64_t sum = int64_t(CORR_WEIGHT_PAWN) * pawn
-                          + int64_t(CORR_WEIGHT_NONPAWN) * nonPawn
-                          + int64_t(CORR_WEIGHT_MINOR) * minor
-                          + int64_t(CORR_WEIGHT_MAJOR) * major;
+        const int64_t sum = int64_t(CORR_WEIGHT_PAWN) * pawn + int64_t(CORR_WEIGHT_NONPAWN) * nonPawn +
+                            int64_t(CORR_WEIGHT_MINOR) * minor + int64_t(CORR_WEIGHT_MAJOR) * major;
 
         return int(sum / (int64_t(std::max(1, CORR_EVAL_DIVISOR)) * Precision));
     }
 
     void update(int residual, int depth) {
-        const int weights[] = {CORR_WEIGHT_PAWN, CORR_WEIGHT_NONPAWN,
-                               CORR_WEIGHT_MINOR, CORR_WEIGHT_MAJOR};
-        int* entries[] = {&pawn, &nonPawn, &minor, &major};
+        const int weights[] = {CORR_WEIGHT_PAWN, CORR_WEIGHT_NONPAWN, CORR_WEIGHT_MINOR, CORR_WEIGHT_MAJOR};
+        int* entries[]      = {&pawn, &nonPawn, &minor, &major};
 
         int64_t weightSquares = 0;
-        for (int weight : weights) weightSquares += int64_t(weight) * weight;
-        if (weightSquares == 0) return;
+        for (int weight : weights)
+            weightSquares += int64_t(weight) * weight;
+        if (weightSquares == 0)
+            return;
 
-        const int error = std::clamp(residual, -CORR_CLAMP_LIMIT, CORR_CLAMP_LIMIT);
-        const int learningDepth = std::clamp(depth, 0, MaxLearningDepth);
-        const int64_t step = int64_t(error) * learningDepth
-                           * std::max(1, CORR_EVAL_DIVISOR) * Precision;
+        const int error           = std::clamp(residual, -CORR_CLAMP_LIMIT, CORR_CLAMP_LIMIT);
+        const int learningDepth   = std::clamp(depth, 0, MaxLearningDepth);
+        const int64_t step        = int64_t(error) * learningDepth * std::max(1, CORR_EVAL_DIVISOR) * Precision;
         const int64_t denominator = LearningDivisor * weightSquares;
-        const int64_t limit = int64_t(CORR_HISTORY_DIVISOR) * Precision;
+        const int64_t limit       = int64_t(CORR_HISTORY_DIVISOR) * Precision;
 
         for (int i = 0; i < 4; ++i) {
             int64_t delta = step * weights[i] / denominator;
@@ -87,6 +85,6 @@ public:
     }
 };
 
-}
+} // namespace VEngine
 
 #endif
