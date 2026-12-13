@@ -104,7 +104,8 @@ cmake --build build_nnue_tests --parallel && ctest --test-dir build_nnue_tests
 - **Time management and threads are the exception.** A fixed-depth, single-thread search cannot
   see how the engine spends its clock or how its threads work together. A change to
   `TimeManager`, `TimeManagerConstants`, `Search.cpp`/`Search.hpp` or `CommandGo.cpp` can
-  change play with the same bench, so it always needs an SPRT. CI recognises these files.
+  change play with the same bench, so it always needs an SPRT. CI recognises these files and
+  ignores changes to their comments, whitespace and `#include` lines.
 
 Every commit message ends with this number as `Bench: <nodes>` (see step 8). It is the same on
 every x86-64 CPU, so CI recomputes it and compares.

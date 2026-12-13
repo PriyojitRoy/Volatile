@@ -71,10 +71,13 @@ def git_show_optional(rev, path):
                          capture_output=True, text=True)
     return res.stdout if res.returncode == 0 else None
 
+_INCLUDE_LINE = re.compile(r'^[ \t]*#[ \t]*include\b[^\n]*$', re.MULTILINE)
 
 def strip_comments_and_whitespace(source):
-    # Preserve string and char literals verbatim while stripping comments and
-    # surrounding whitespace, so whitespace changes inside literals are detected.
+    # Preserve string and char literals verbatim while stripping comments, include
+    # lines and surrounding whitespace, so whitespace changes inside literals are detected.
+    source = _INCLUDE_LINE.sub('', source)
+
     def replace(match):
         token = match.group(0)
         if token.startswith(('"', "'", 'R"')):
