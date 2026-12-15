@@ -44,6 +44,7 @@ constexpr int COUNTER_MOVE_SCORE      = 700000;
 constexpr int VICTIM_VALUE_MULTIPLIER = 10;
 constexpr int LMR_MAX_MOVES_CALC      = 63;
 constexpr int FLAG_CAPTURE_MIN        = 4;
+constexpr int PAWN_HISTORY_SIZE       = 512; // pawn-structure slots in the pawn history
 constexpr double OPTIMUM_TIME_RATIO   = 0.60;
 constexpr int TIME_STABILITY_DEPTH    = 7;
 constexpr int TIME_STABILITY_MIN      = 4;
