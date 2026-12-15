@@ -187,29 +187,6 @@ namespace VEngine {
     uint64_t Board::getPieces(int p, int c) const { return pieces[p] & occupancy[c]; }
 
 
-    uint64_t Board::getBlockersForKing(int color) const {
-        int kingSq = getKingSquare(color);
-        int enemy = 1 - color;
-        uint64_t occ = occupancy[Both];
-        
-        uint64_t blockers = 0ULL;
-        if (kingSq == -1) return 0;
-        
-        uint64_t snipers = (Bitboard::getRookAttacks(kingSq, 0ULL) & (pieces[Rook] | pieces[Queen]) & occupancy[enemy]) |
-                           (Bitboard::getBishopAttacks(kingSq, 0ULL) & (pieces[Bishop] | pieces[Queen]) & occupancy[enemy]);
-                           
-        while (snipers) {
-            int sniperSq = Bitboard::getLsb(snipers);
-            Bitboard::popLsb(snipers);
-            
-            uint64_t b = Bitboard::betweenBB[kingSq][sniperSq] & occ;
-            if (b && !(b & (b - 1))) {
-                blockers |= b;
-            }
-        }
-        return blockers;
-    }
-
     uint64_t Board::getCheckers(int color) const {
         int kingSq = getKingSquare(color);
         if (kingSq == -1) return 0;

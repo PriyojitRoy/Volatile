@@ -35,6 +35,18 @@
 
 namespace VEngine {
 
+    // Pawns of colour `c` with no enemy pawn ahead of them on their own or an adjacent file.
+    inline uint64_t passedPawns(uint64_t ours, uint64_t theirs, int c) {
+        constexpr uint64_t FILE_A = 0x0101010101010101ULL, FILE_H = 0x8080808080808080ULL;
+        // Every square behind an enemy pawn, as seen from that pawn, on its own file...
+        uint64_t span = c == White ? theirs >> 8 : theirs << 8;
+        if (c == White) { span |= span >> 8; span |= span >> 16; span |= span >> 32; }
+        else            { span |= span << 8; span |= span << 16; span |= span << 32; }
+        // ...and on the files next to it.
+        span |= ((span << 1) & ~FILE_A) | ((span >> 1) & ~FILE_H);
+        return ours & ~span;
+    }
+
     inline EvalContext initContext(const Board& board) {
         EvalContext ctx{board, board.getAllPieces(),
                         {{0}}, {{0}}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}};
@@ -47,8 +59,12 @@ namespace VEngine {
         ctx.kingInner[Black] = KING_INNER_RING[ctx.kingSq[Black]];
         ctx.kingOuter[White] = KING_OUTER_RING[ctx.kingSq[White]];
         ctx.kingOuter[Black] = KING_OUTER_RING[ctx.kingSq[Black]];
-        for (int c = White; c <= Black; c++)
-            ctx.pinned[c] = board.getBlockersForKing(c) & board.getOccupancy()[c];
+        // The board keeps the side to move's king blockers current; only the other side's are computed.
+        const int stm = board.getSideToMove();
+        ctx.pinned[stm] = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
+        ctx.pinned[1 - stm] = board.getBlockersForKing(1 - stm) & board.getOccupancy()[1 - stm];
+        ctx.passed[White] = passedPawns(ctx.pieces[White][Pawn], ctx.pieces[Black][Pawn], White);
+        ctx.passed[Black] = passedPawns(ctx.pieces[Black][Pawn], ctx.pieces[White][Pawn], Black);
         return ctx;
     }
 
@@ -355,25 +371,10 @@ namespace VEngine {
                 sink(rook_semi_open[1], c, 1);
             }
 
-            uint64_t pawns = ctx.pieces[c][Pawn];
-            uint64_t enemyPawns = ctx.pieces[them][Pawn];
-            while (pawns) {
-                int sq = Bitboard::getLsb(pawns);
-                Bitboard::popLsb(pawns);
-
-                uint64_t fileMask = 0x0101010101010101ULL << (sq % 8);
-                uint64_t adjMask = ((fileMask << 1) & ~0x0101010101010101ULL) | ((fileMask >> 1) & ~0x8080808080808080ULL);
-                uint64_t forwardMask = (c == White) ? (sq / 8 == 7 ? 0ULL : ~((1ULL << (8 * (sq / 8 + 1))) - 1)) : (1ULL << (8 * (sq / 8))) - 1;
-
-                bool isPassed = (enemyPawns & (fileMask | adjMask) & forwardMask) == 0;
-                if (isPassed) {
-
-                    int frontSq = (c == White) ? sq + 8 : sq - 8;
-                    if (frontSq >= 0 && frontSq < 64 && (ctx.occ & (1ULL << frontSq))) {
-                        sink(blocked_passed_pawn_penalty, c, 1);
-                    }
-                }
-            }
+            // Passed pawns with any piece on the square in front of them.
+            const uint64_t passed = ctx.passed[c];
+            const uint64_t blocked = passed & (c == White ? ctx.occ >> 8 : ctx.occ << 8);
+            if (blocked) sink(blocked_passed_pawn_penalty, c, Bitboard::countBits(blocked));
         }
     }
 
@@ -516,19 +517,6 @@ namespace VEngine {
                           : (1ULL << (8 * rank)) - 1;
     }
 
-    inline uint64_t passedPawns(const EvalContext& ctx, int c) {
-        uint64_t passed = 0, pawns = ctx.pieces[c][Pawn];
-        while (pawns) {
-            const int sq = Bitboard::getLsb(pawns);
-            Bitboard::popLsb(pawns);
-            const uint64_t fileMask = 0x0101010101010101ULL << (sq % 8);
-            const uint64_t adjacent = ((fileMask << 1) & ~0x0101010101010101ULL)
-                                    | ((fileMask >> 1) & ~0x8080808080808080ULL);
-            if (!(ctx.pieces[1 - c][Pawn] & (fileMask | adjacent) & forwardMask(sq, c))) passed |= 1ULL << sq;
-        }
-        return passed;
-    }
-
     inline int squareDistance(int a, int b) {
         return std::max(std::abs(a % 8 - b % 8), std::abs(a / 8 - b / 8));
     }
@@ -538,7 +526,7 @@ namespace VEngine {
     inline void evaluatePassedPawns(EvalContext& ctx, Sink& sink) {
         for (int c = White; c <= Black; c++) {
             const int them = 1 - c;
-            uint64_t pawns = passedPawns(ctx, c);
+            uint64_t pawns = ctx.passed[c];
             while (pawns) {
                 const int sq = Bitboard::getLsb(pawns);
                 Bitboard::popLsb(pawns);
@@ -567,7 +555,7 @@ namespace VEngine {
     template<class Sink>
     inline void evaluateEndgameTerms(EvalContext& ctx, Sink& sink) {
         constexpr uint64_t LIGHT = 0x55AA55AA55AA55AAULL;
-        const uint64_t passers[2] = {passedPawns(ctx, White), passedPawns(ctx, Black)};
+        const uint64_t (&passers)[2] = ctx.passed;
         const int phase = ctx.board.getEvalState().phase;
 
         for (int c = White; c <= Black; c++) {

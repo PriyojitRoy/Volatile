@@ -114,7 +114,23 @@ namespace VEngine {
             return getBlockersForKing(1 - sideToMove) & occupancy[sideToMove];
         }
 
-        uint64_t getBlockersForKing(int color) const;
+        // Pieces of either colour that alone stand between `color`'s king and an enemy slider.
+        // Inline: it runs at every makeMove and every evaluation.
+        uint64_t getBlockersForKing(int color) const {
+            const uint64_t king = pieces[King] & occupancy[color];
+            if (!king) return 0;
+            const int kingSq = Bitboard::getLsb(king);
+            const uint64_t enemy = occupancy[1 - color];
+            uint64_t snipers = ((Bitboard::getRookAttacks(kingSq, 0ULL) & (pieces[Rook] | pieces[Queen]))
+                                | (Bitboard::getBishopAttacks(kingSq, 0ULL) & (pieces[Bishop] | pieces[Queen])))
+                               & enemy;
+            uint64_t blockers = 0;
+            for (; snipers; Bitboard::popLsb(snipers)) {
+                const uint64_t b = Bitboard::betweenBB[kingSq][Bitboard::getLsb(snipers)] & occupancy[Both];
+                if (b && !(b & (b - 1))) blockers |= b;
+            }
+            return blockers;
+        }
         uint64_t getCheckers(int color) const;
         bool verifyZobrist();
         bool verifyKeys();
