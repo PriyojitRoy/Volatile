@@ -64,9 +64,9 @@ namespace VEngine {
         return t.killers[ply][0] == m || t.killers[ply][1] == m;
     }
 
-    // Butterfly history plus both continuation histories, as used for quiet-move pruning and LMR.
-    static int quietHistoryScore(const HistoryTables& t, int stm, Move m, const Stack* ss) {
-        int score = t.history[stm][m.getFrom()][m.getTo()];
+    // Butterfly, pawn and both continuation histories, as used for quiet-move pruning and LMR.
+    static int quietHistoryScore(const HistoryTables& t, const Board& board, int stm, Move m, const Stack* ss) {
+        int score = t.history[stm][m.getFrom()][m.getTo()] + t.pawnEntry(board, m);
         const Move prev = (ss - 1)->currentMove;
         if (prev.getData() != 0)
             score += t.contHistory[stm][(ss - 1)->movedPieceIndex][prev.getTo()][ss->movedPieceIndex][m.getTo()];
@@ -101,12 +101,14 @@ namespace VEngine {
             t.killers[ply][0] = best;
 
             updateHistory(t.history[stm][best.getFrom()][best.getTo()], bonus);
+            updateHistory(t.pawnEntry(board, best), bonus);
             updateContinuations(t, stm, ss, ss->movedPieceIndex, best, bonus);
 
             for (int i = 0; i < quietCount; i++) {
                 const Move quiet = quiets[i];
                 if (quiet.getData() == best.getData()) continue;
                 updateHistory(t.history[stm][quiet.getFrom()][quiet.getTo()], -bonus);
+                updateHistory(t.pawnEntry(board, quiet), -bonus);
                 updateContinuations(t, stm, ss, board.getPieceAt(quiet.getFrom()), quiet, -bonus);
             }
 
@@ -411,7 +413,7 @@ namespace VEngine {
             ss->capturedPieceIndex = m.isEnPassant() ? Pawn : board.getPieceAt(m.getTo());
 
             const bool isQuiet = m.getFlags() < FLAG_CAPTURE_MIN;
-            const int histScore = isQuiet ? quietHistoryScore(*tables, stm, m, ss) : 0;
+            const int histScore = isQuiet ? quietHistoryScore(*tables, board, stm, m, ss) : 0;
             const bool isHash = m.getData() == hashMove.getData() && hashMove.getData() != 0;
             const bool isBadCapture = !isQuiet && !isHash && !mp.seeAtLeast(0);
 
