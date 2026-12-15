@@ -243,7 +243,10 @@ Push the branch to your fork and open a pull request against `main`. The templat
 CI then builds the engine, runs the tests and checks that every commit has a `Bench:` line and
 that it matches the code. If the bench differs from `main`'s, or the change touches time
 management or the threaded search, it also requires two accepted SPRT results in the
-description. Editing the description reruns the check.
+description. Editing the description reruns the check. A change that touches time or thread
+code but keeps the bench and does not change play (a refactor, a log message) can get the
+`no-functional-change` label from a maintainer instead, which waives the SPRT; it never applies
+when the bench changed.
 
 A maintainer reviews the change and merges it with **Create a merge commit**, putting
 `Bench: <nodes>` in the merge commit's description so that `main`'s newest commit always records

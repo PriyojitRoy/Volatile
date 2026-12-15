@@ -28,7 +28,8 @@ changes play carries accepted SPRT results. CI runs this on every pull request.
 
     python3 scripts/check_bench.py --binary build/Volatile [--base <main commit>]
 
-The pull request description is read from the PR_BODY environment variable.
+The pull request description is read from the PR_BODY environment variable, and its
+labels (comma-separated) from PR_LABELS.
 """
 
 import argparse
@@ -53,6 +54,13 @@ UNBENCHED_FILES = (
     'src/search/Search.cpp',
     'src/uci/commands/CommandGo.cpp',       # reads the clock from "go"
 )
+
+
+# A maintainer puts this label on a pull request that touches the files above without
+# changing play (a refactor, a rename, a log message). It waives the SPRT for those files
+# only: a changed bench always needs SPRT results. Only people with triage or write access
+# can label a pull request, so a contributor cannot waive their own SPRT.
+NO_FUNCTIONAL_CHANGE = 'no-functional-change'
 
 
 _TOKEN_OR_WS = re.compile(
@@ -111,11 +119,14 @@ def main():
                     'description. A change needs SPRTs when its bench differs from the base, or when\n'
                     'it touches time management or the threaded search, which the bench cannot\n'
                     'measure. CI runs this on every pull request; it exits with 1 on a problem.',
-        epilog='The pull request description is read from the PR_BODY environment variable.\n\n'
+        epilog='The pull request description is read from the PR_BODY environment variable, and its\n'
+               'labels (comma-separated) from PR_LABELS. The label "%s" waives the SPRT\n'
+               'for time or thread code when the bench is unchanged.\n\n'
                'examples:\n'
                '  python3 scripts/check_bench.py --binary build/Volatile\n'
                '  python3 scripts/check_bench.py --binary build/Volatile --base origin/main\n'
-               '  PR_BODY="$(cat description.md)" python3 scripts/check_bench.py --binary ./Volatile --base origin/main')
+               '  PR_BODY="$(cat description.md)" python3 scripts/check_bench.py --binary ./Volatile --base origin/main'
+               % NO_FUNCTIONAL_CHANGE)
     parser.add_argument('--binary', required=True, metavar='ENGINE', help='the engine to bench, built from this commit')
     parser.add_argument('--base', metavar='COMMIT',
                         help='the commit the pull request merges into; without it, only the bench is checked')
@@ -146,12 +157,22 @@ def main():
         changed = git('diff', '--name-only', merge_base, 'HEAD').split()
         unbenched = [f for f in changed if f in UNBENCHED_FILES and has_substantive_change(merge_base, f)]
 
+        labels = {label.strip() for label in (os.environ.get('PR_LABELS') or '').split(',') if label.strip()}
+        bench_changed = actual != base_bench
+        waived = bool(unbenched) and NO_FUNCTIONAL_CHANGE in labels and not bench_changed
+
         reasons = []
-        if actual != base_bench:
+        if bench_changed:
             reasons.append('the bench changed (%s -> %d)' % (base_bench, actual))
-        if unbenched:
+            if NO_FUNCTIONAL_CHANGE in labels:
+                print('The "%s" label does not apply: the bench changed, so play changed.'
+                      % NO_FUNCTIONAL_CHANGE)
+        if unbenched and not waived:
             reasons.append('it changes time management or the threaded search, which the bench '
                            'cannot measure (%s)' % ', '.join(unbenched))
+        if waived:
+            print('It changes time management or the threaded search (%s), but a maintainer labelled it '
+                  '"%s".' % (', '.join(unbenched), NO_FUNCTIONAL_CHANGE))
 
         if reasons:
             # The template's instructions sit in HTML comments and mention the phrase too.
@@ -165,6 +186,8 @@ def main():
                               '"python3 scripts/openbench.py sprt <branch>", or both final blocks of '
                               'the local run_sprt. Edit the description and this check runs again.'
                               % '; '.join(reasons))
+        elif waived:
+            print('The bench is unchanged, so with the label this needs no SPRT.')
         else:
             print('The bench is unchanged and no time or thread code changed, so this needs no SPRT.')
 

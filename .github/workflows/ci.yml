@@ -7,8 +7,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    # "edited" re-runs the check after SPRT results are added to the description.
-    types: [opened, edited, reopened, synchronize]
+    # "edited" re-runs the check after SPRT results are added to the description;
+    # "labeled"/"unlabeled" after a maintainer adds or removes "no-functional-change".
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -54,5 +55,6 @@ jobs:
       - name: Bench and SPRT results
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/check_bench.py --binary build/Volatile ${BASE_SHA:+--base "$BASE_SHA"}

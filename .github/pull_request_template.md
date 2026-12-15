@@ -18,7 +18,8 @@ Paste the block printed by
     python3 scripts/openbench.py sprt <your-branch>
 
 or, from the local runner (tests/RunSPRT.cpp), both final result blocks. CI looks for
-two "H1 accepted" results. Leave this empty otherwise.
+two "H1 accepted" results. Leave this empty otherwise. If the change touches those files but
+keeps the bench and does not change play, ask a maintainer for the "no-functional-change" label.
 -->
 
 ## Checklist
