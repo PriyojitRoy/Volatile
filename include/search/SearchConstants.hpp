@@ -44,6 +44,8 @@ namespace VEngine {
         constexpr int VICTIM_VALUE_MULTIPLIER = 10;
         constexpr int LMR_MAX_MOVES_CALC     = 63;
         constexpr int FLAG_CAPTURE_MIN       = 4;
+        // LMR: plies less reduction for a quiet move that attacks a more valuable enemy piece.
+        constexpr int LMR_THREAT_REDUCT      = 1;
         constexpr double OPTIMUM_TIME_RATIO = 0.60;
         constexpr int TIME_STABILITY_DEPTH = 7;
         constexpr int TIME_STABILITY_MIN = 4;
