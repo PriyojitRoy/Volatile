@@ -34,6 +34,7 @@
 #include "eval/hce/EvaluateConstants.hpp"
 #include "eval/hce/PawnFeatures.hpp"
 #include "eval/hce/PieceFeatures.hpp"
+#include "uci/Score.hpp"
 
 namespace VEngine {
     namespace {
@@ -195,7 +196,8 @@ namespace VEngine {
         };
         const std::string rule(26 + 14 + 2 + 14 + 2 + 14 + 2 + 7, '-');
 
-        out << "\nTerm                        White MG     EG   Black MG     EG    Diff MG     EG      Net\n"
+        out << "\nAll terms are in internal units; " << NORMALIZE_TO_PAWN << " make 100 cp.\n"
+            << "\nTerm                        White MG     EG   Black MG     EG    Diff MG     EG      Net\n"
             << rule << '\n';
         row("Material", material);
         row("Piece-square tables", psqt);
@@ -219,8 +221,9 @@ namespace VEngine {
 
         out << "\nPhase " << phase << "/24 (24 = full middlegame), endgame scale " << scale << "/128\n";
         if (board.isInsufficientMaterial()) out << "Insufficient material: the evaluation is 0.\n";
-        out << "Final evaluation: " << std::showpos << finalWhite << " cp from White's view, " << finalStm
-            << " cp for the side to move (" << (stm == White ? "White" : "Black") << ")" << std::noshowpos << '\n';
+        out << "Final evaluation: " << std::showpos << toCentipawns(finalWhite) << " cp (" << finalWhite
+            << " internal units) from White's view, " << toCentipawns(finalStm) << " cp (" << finalStm
+            << ") for the side to move (" << (stm == White ? "White" : "Black") << ")" << std::noshowpos << '\n';
 
         const int engineEval = Evaluate::evaluate(board);
         if (engineEval != finalStm)

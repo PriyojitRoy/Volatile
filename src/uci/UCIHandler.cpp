@@ -35,6 +35,7 @@
 #include "search/TT.hpp"
 #include "tools/Bench.hpp"
 #include "uci/Logo.hpp"
+#include "uci/Score.hpp"
 #include "uci/commands/Commands.hpp"
 #ifdef SPSA_TUNING
 #include "search/TimeManagerConstants.hpp"
@@ -61,7 +62,7 @@ namespace VEngine {
                 int mateIn = (MATE_SCORE - std::abs(score) + 1) / 2;
                 std::cout << " score mate " << (score > 0 ? mateIn : -mateIn);
             } else {
-                std::cout << " score cp " << score;
+                std::cout << " score cp " << toCentipawns(score);
             }
 
             std::cout << " time " << elapsed
@@ -310,10 +311,13 @@ namespace VEngine {
                 EvalTrace::print(board, std::cout);
                 int staticEval = Evaluate::evaluate(board);
 #endif
-                std::cout << "info string Static Evaluation: " << staticEval << " cp" << std::endl;
-                if (board.getHalfMoveClock() > 0)
-                    std::cout << "info string The search uses " << Search::staticEvaluate(board)
-                              << " cp after fifty-move damping" << std::endl;
+                std::cout << "info string Static Evaluation: " << toCentipawns(staticEval) << " cp ("
+                          << staticEval << " internal units)" << std::endl;
+                if (board.getHalfMoveClock() > 0) {
+                    int damped = Search::staticEvaluate(board);
+                    std::cout << "info string The search uses " << toCentipawns(damped) << " cp (" << damped
+                              << " internal units) after fifty-move damping" << std::endl;
+                }
             }
         };
 
