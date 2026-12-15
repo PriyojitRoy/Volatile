@@ -69,6 +69,7 @@ static bool isKiller(const HistoryTables& t, int ply, Move m) {
 }
 
 // Butterfly history plus both continuation histories, as used for quiet-move pruning and LMR.
+// The pawn history only orders moves (MovePicker), so these thresholds keep their scale.
 static int quietHistoryScore(const HistoryTables& t, int stm, Move m, const Stack* ss) {
     int score       = t.history[stm][m.getFrom()][m.getTo()];
     const Move prev = (ss - 1)->currentMove;
@@ -104,6 +105,7 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
         t.killers[ply][0] = best;
 
         updateHistory(t.history[stm][best.getFrom()][best.getTo()], bonus);
+        updateHistory(t.pawnEntry(board, best), bonus);
         updateContinuations(t, stm, ss, ss->movedPieceIndex, best, bonus);
 
         for (int i = 0; i < quietCount; i++) {
@@ -111,6 +113,7 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
             if (quiet.getData() == best.getData())
                 continue;
             updateHistory(t.history[stm][quiet.getFrom()][quiet.getTo()], -bonus);
+            updateHistory(t.pawnEntry(board, quiet), -bonus);
             updateContinuations(t, stm, ss, board.getPieceAt(quiet.getFrom()), quiet, -bonus);
         }
 

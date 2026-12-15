@@ -36,6 +36,8 @@ struct HistoryTables {
     Move killers[MAX_PLY][2];
     int history[2][64][64];
     int captureHistory[6][6][64];
+    // Quiet history keyed by the pawn structure: [pawn key slot][side to move][piece][to].
+    int pawnHistory[PAWN_HISTORY_SIZE][2][6][64];
     Move counterMoves[12][64];
     Move plyMoves[MAX_PLY];
     // Indexed [side to move][prev piece][prev to][piece][to].
@@ -46,6 +48,14 @@ struct HistoryTables {
     int nonPawnCorrHist[2][16384];
     int minorCorrHist[2][16384];
     int majorCorrHist[2][16384];
+
+    int& pawnEntry(const Board& board, Move move) {
+        return pawnHistory[board.getPawnKey() % PAWN_HISTORY_SIZE][board.getSideToMove()]
+                          [board.getPieceAt(move.getFrom())][move.getTo()];
+    }
+    int pawnEntry(const Board& board, Move move) const {
+        return const_cast<HistoryTables*>(this)->pawnEntry(board, move);
+    }
 
     int& captureEntry(const Board& board, Move move) {
         const int attacker = board.getPieceAt(move.getFrom());

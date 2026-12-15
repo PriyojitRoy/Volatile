@@ -60,6 +60,7 @@ void Search::prepareSearchTables() {
     std::memset(tables->killers, 0, sizeof(tables->killers));
     std::memset(tables->history, 0, sizeof(tables->history));
     std::memset(tables->captureHistory, 0, sizeof(tables->captureHistory));
+    std::memset(tables->pawnHistory, 0, sizeof(tables->pawnHistory));
     std::memset(tables->contHistory, 0, sizeof(tables->contHistory));
     std::memset(tables->contHistory2, 0, sizeof(tables->contHistory2));
     std::memset(tables->pawnCorrHist, 0, sizeof(tables->pawnCorrHist));
