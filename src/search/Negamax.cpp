@@ -66,7 +66,7 @@ namespace VEngine {
 
     // Butterfly history plus both continuation histories, as used for quiet-move pruning and LMR.
     static int quietHistoryScore(const HistoryTables& t, int stm, Move m, const Stack* ss) {
-        int score = t.quietEntry(stm, ss->threats, m);
+        int score = t.quietEntry(stm, ss->threats.all, m);
         const Move prev = (ss - 1)->currentMove;
         if (prev.getData() != 0)
             score += t.contHistory[stm][(ss - 1)->movedPieceIndex][prev.getTo()][ss->movedPieceIndex][m.getTo()];
@@ -100,13 +100,13 @@ namespace VEngine {
             t.killers[ply][1] = t.killers[ply][0];
             t.killers[ply][0] = best;
 
-            updateHistory(t.quietEntry(stm, ss->threats, best), bonus);
+            updateHistory(t.quietEntry(stm, ss->threats.all, best), bonus);
             updateContinuations(t, stm, ss, ss->movedPieceIndex, best, bonus);
 
             for (int i = 0; i < quietCount; i++) {
                 const Move quiet = quiets[i];
                 if (quiet.getData() == best.getData()) continue;
-                updateHistory(t.quietEntry(stm, ss->threats, quiet), -bonus);
+                updateHistory(t.quietEntry(stm, ss->threats.all, quiet), -bonus);
                 updateContinuations(t, stm, ss, board.getPieceAt(quiet.getFrom()), quiet, -bonus);
             }
 

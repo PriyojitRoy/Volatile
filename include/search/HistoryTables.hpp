@@ -33,20 +33,32 @@
 
 namespace VEngine {
 
-// Squares attacked by the side not to move: the threats the side to move faces.
-inline uint64_t threatenedSquares(const Board& board) {
+// Squares attacked by the side not to move, gathered by attacker type: `pawns` holds the
+// squares its pawns attack, `minors` adds its knights and bishops, `rooks` adds its rooks,
+// and `all` adds its queens and king.
+struct Threats {
+    uint64_t pawns = 0, minors = 0, rooks = 0, all = 0;
+};
+
+inline Threats threatenedSquares(const Board& board) {
     const int them = board.getSideToMove() ^ 1;
     const uint64_t occ = board.getOccupancy()[Both];
-    uint64_t threats = Bitboard::getPawnAttacksBB(board.getPieces(Pawn, them), them);
+    Threats t;
+    t.pawns = Bitboard::getPawnAttacksBB(board.getPieces(Pawn, them), them);
+    t.minors = t.pawns;
     for (uint64_t bb = board.getPieces(Knight, them); bb; Bitboard::popLsb(bb))
-        threats |= Bitboard::getKnightAttacks(Bitboard::getLsb(bb));
-    for (uint64_t bb = board.getPieces(Bishop, them) | board.getPieces(Queen, them); bb; Bitboard::popLsb(bb))
-        threats |= Bitboard::getBishopAttacks(Bitboard::getLsb(bb), occ);
-    for (uint64_t bb = board.getPieces(Rook, them) | board.getPieces(Queen, them); bb; Bitboard::popLsb(bb))
-        threats |= Bitboard::getRookAttacks(Bitboard::getLsb(bb), occ);
+        t.minors |= Bitboard::getKnightAttacks(Bitboard::getLsb(bb));
+    for (uint64_t bb = board.getPieces(Bishop, them); bb; Bitboard::popLsb(bb))
+        t.minors |= Bitboard::getBishopAttacks(Bitboard::getLsb(bb), occ);
+    t.rooks = t.minors;
+    for (uint64_t bb = board.getPieces(Rook, them); bb; Bitboard::popLsb(bb))
+        t.rooks |= Bitboard::getRookAttacks(Bitboard::getLsb(bb), occ);
+    t.all = t.rooks;
+    for (uint64_t bb = board.getPieces(Queen, them); bb; Bitboard::popLsb(bb))
+        t.all |= Bitboard::getQueenAttacks(Bitboard::getLsb(bb), occ);
     for (uint64_t bb = board.getPieces(King, them); bb; Bitboard::popLsb(bb))
-        threats |= Bitboard::getKingAttacks(Bitboard::getLsb(bb));
-    return threats;
+        t.all |= Bitboard::getKingAttacks(Bitboard::getLsb(bb));
+    return t;
 }
 
 struct HistoryTables {
