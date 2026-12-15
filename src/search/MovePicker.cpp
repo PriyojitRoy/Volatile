@@ -173,7 +173,7 @@ namespace VEngine {
         for (int i = currentIndex; i < moves.size(); i++) {
             Move m = moves[i];
             seeScores[i] = INF;
-            int score = tables.history[board.getSideToMove()][m.getFrom()][m.getTo()];
+            int score = tables.history[board.getSideToMove()][m.getFrom()][m.getTo()] + tables.pawnEntry(board, m);
             Move ownPrev = (ss - 2)->currentMove;
             if (ownPrev.getData() != 0)
                 score += tables.contHistory2[board.getSideToMove()][(ss - 2)->movedPieceIndex][ownPrev.getTo()][board.getPieceAt(m.getFrom())][m.getTo()];
