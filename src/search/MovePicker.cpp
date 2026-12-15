@@ -178,7 +178,7 @@ void MovePicker::scoreCaptures() {
         seeScores[i] = INF;
 
         if (inCheck && !m.isCapture() && !m.isPromotion()) {
-            scores[i] = tables.quietEntry(board.getSideToMove(), ss->threats, m);
+            scores[i] = tables.quietEntry(board.getSideToMove(), ss->threats.all, m);
             continue;
         }
 
@@ -208,7 +208,7 @@ void MovePicker::scoreQuiets() {
     for (int i = currentIndex; i < moves.size(); i++) {
         Move m       = moves[i];
         seeScores[i] = INF;
-        int score    = tables.quietEntry(board.getSideToMove(), ss->threats, m);
+        int score    = tables.quietEntry(board.getSideToMove(), ss->threats.all, m);
         Move ownPrev = (ss - 2)->currentMove;
         if (ownPrev.getData() != 0)
             score += tables.contHistory2[board.getSideToMove()][(ss - 2)->movedPieceIndex][ownPrev.getTo()]
