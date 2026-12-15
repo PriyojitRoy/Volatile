@@ -225,10 +225,6 @@ void UCIHandler::registerCommands() {
                       << std::endl;
             std::cout << "option name LMR_KILLER_REDUCT type spin default " << LMR_KILLER_REDUCT << " min -3 max 0"
                       << std::endl;
-            std::cout << "option name LMR_BAD_CAPTURE_HIST_REDUCT type spin default " << LMR_BAD_CAPTURE_HIST_REDUCT
-                      << " min 0 max 3" << std::endl;
-            std::cout << "option name LMR_GOOD_CAPTURE_HIST_REDUCT type spin default " << LMR_GOOD_CAPTURE_HIST_REDUCT
-                      << " min -3 max 0" << std::endl;
             std::cout << "option name LMR_BAD_CAPTURE_REDUCT type spin default " << LMR_BAD_CAPTURE_REDUCT
                       << " min 0 max 3" << std::endl;
 
