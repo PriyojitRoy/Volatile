@@ -25,6 +25,7 @@
 #ifndef VENGINE_SEARCH_HISTORYTABLES_H
 #define VENGINE_SEARCH_HISTORYTABLES_H
 
+#include "core/Bitboard.hpp"
 #include "core/Board.hpp"
 #include "core/Constants.hpp"
 #include "core/Move.hpp"
@@ -32,9 +33,28 @@
 
 namespace VEngine {
 
+// Squares attacked by the side not to move: the threats the side to move faces.
+inline uint64_t threatenedSquares(const Board& board) {
+    const int them = board.getSideToMove() ^ 1;
+    const uint64_t occ = board.getOccupancy()[Both];
+    uint64_t threats = Bitboard::getPawnAttacksBB(board.getPieces(Pawn, them), them);
+    for (uint64_t bb = board.getPieces(Knight, them); bb; Bitboard::popLsb(bb))
+        threats |= Bitboard::getKnightAttacks(Bitboard::getLsb(bb));
+    for (uint64_t bb = board.getPieces(Bishop, them) | board.getPieces(Queen, them); bb; Bitboard::popLsb(bb))
+        threats |= Bitboard::getBishopAttacks(Bitboard::getLsb(bb), occ);
+    for (uint64_t bb = board.getPieces(Rook, them) | board.getPieces(Queen, them); bb; Bitboard::popLsb(bb))
+        threats |= Bitboard::getRookAttacks(Bitboard::getLsb(bb), occ);
+    for (uint64_t bb = board.getPieces(King, them); bb; Bitboard::popLsb(bb))
+        threats |= Bitboard::getKingAttacks(Bitboard::getLsb(bb));
+    return threats;
+}
+
 struct HistoryTables {
     Move killers[MAX_PLY][2];
-    int history[2][64][64];
+    // Butterfly history, indexed [side to move][from attacked][to attacked][from][to], where
+    // "attacked" means the opponent attacks that square, so moving a piece out of (or into)
+    // danger learns its own score.
+    int history[2][2][2][64][64];
     int captureHistory[6][6][64];
     Move counterMoves[12][64];
     Move plyMoves[MAX_PLY];
@@ -47,12 +67,19 @@ struct HistoryTables {
     int minorCorrHist[2][16384];
     int majorCorrHist[2][16384];
 
+    int& quietEntry(int stm, uint64_t threats, Move move) {
+        const int from = move.getFrom(), to = move.getTo();
+        return history[stm][(threats >> from) & 1][(threats >> to) & 1][from][to];
+    }
+    int quietEntry(int stm, uint64_t threats, Move move) const {
+        return const_cast<HistoryTables*>(this)->quietEntry(stm, threats, move);
+    }
+
     int& captureEntry(const Board& board, Move move) {
         const int attacker = board.getPieceAt(move.getFrom());
         const int victim = move.isEnPassant() ? Pawn : board.getPieceAt(move.getTo());
         return captureHistory[attacker][victim][move.getTo()];
     }
-
 };
 
 }

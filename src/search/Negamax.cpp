@@ -66,7 +66,7 @@ namespace VEngine {
 
     // Butterfly history plus both continuation histories, as used for quiet-move pruning and LMR.
     static int quietHistoryScore(const HistoryTables& t, int stm, Move m, const Stack* ss) {
-        int score = t.history[stm][m.getFrom()][m.getTo()];
+        int score = t.quietEntry(stm, ss->threats, m);
         const Move prev = (ss - 1)->currentMove;
         if (prev.getData() != 0)
             score += t.contHistory[stm][(ss - 1)->movedPieceIndex][prev.getTo()][ss->movedPieceIndex][m.getTo()];
@@ -100,13 +100,13 @@ namespace VEngine {
             t.killers[ply][1] = t.killers[ply][0];
             t.killers[ply][0] = best;
 
-            updateHistory(t.history[stm][best.getFrom()][best.getTo()], bonus);
+            updateHistory(t.quietEntry(stm, ss->threats, best), bonus);
             updateContinuations(t, stm, ss, ss->movedPieceIndex, best, bonus);
 
             for (int i = 0; i < quietCount; i++) {
                 const Move quiet = quiets[i];
                 if (quiet.getData() == best.getData()) continue;
-                updateHistory(t.history[stm][quiet.getFrom()][quiet.getTo()], -bonus);
+                updateHistory(t.quietEntry(stm, ss->threats, quiet), -bonus);
                 updateContinuations(t, stm, ss, board.getPieceAt(quiet.getFrom()), quiet, -bonus);
             }
 
@@ -399,6 +399,7 @@ namespace VEngine {
         uint16_t capturesSearched[256];
         int captureCount = 0;
 
+        ss->threats = threatenedSquares(board);
         MovePicker mp(*tables, board, hashMove, ply, ss, false, inCheck);
         const uint64_t pinned = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
         const uint64_t checkers = board.getCheckersBB();

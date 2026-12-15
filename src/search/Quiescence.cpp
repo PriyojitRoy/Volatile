@@ -59,6 +59,7 @@ namespace VEngine {
         if (stopSearch) return 0;
 
         bool inCheck = board.isCheck();
+        if (inCheck) ss->threats = threatenedSquares(board);   // evasions are ordered by history
 
         const int originalAlpha = alpha;
         const bool cacheable = !ss->excludedMove.getData() && board.getHalfMoveClock() < 90;

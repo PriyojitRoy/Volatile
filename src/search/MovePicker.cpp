@@ -143,7 +143,7 @@ namespace VEngine {
             seeScores[i] = INF;
 
             if (inCheck && !m.isCapture() && !m.isPromotion()) {
-                scores[i] = tables.history[board.getSideToMove()][m.getFrom()][m.getTo()];
+                scores[i] = tables.quietEntry(board.getSideToMove(), ss->threats, m);
                 continue;
             }
 
@@ -173,7 +173,7 @@ namespace VEngine {
         for (int i = currentIndex; i < moves.size(); i++) {
             Move m = moves[i];
             seeScores[i] = INF;
-            int score = tables.history[board.getSideToMove()][m.getFrom()][m.getTo()];
+            int score = tables.quietEntry(board.getSideToMove(), ss->threats, m);
             Move ownPrev = (ss - 2)->currentMove;
             if (ownPrev.getData() != 0)
                 score += tables.contHistory2[board.getSideToMove()][(ss - 2)->movedPieceIndex][ownPrev.getTo()][board.getPieceAt(m.getFrom())][m.getTo()];
