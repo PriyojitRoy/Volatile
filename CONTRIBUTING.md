@@ -172,6 +172,7 @@ tuner's next save (every 100 epochs), keeping the values reached so far.
 |---|---|
 | `--epochs N` | Stop after N epochs instead of 30,000. |
 | `--data FILE ...` | Tune on these EPD files instead of all of `tune/*.epd`. |
+| `--selfplay` | Tune on the self-play positions in `tune/selfplay/` (see below). |
 | `--branch NAME` | Name the new branch, instead of `texel/<date>`. |
 | `--no-commit` | Update the files on the current branch, without a branch or commit. |
 
@@ -181,6 +182,27 @@ them into the chunks `tune/tuning_dataset_*.epd` the tuner reads, and `texel.py 
 that. Underneath, `run` uses `scripts/extract_params.py`, `build_tuner/run_texel_tuner` and
 `scripts/apply_params.py`. `./build_tuner/run_texel_tuner --validate heldout.epd <K>` scores the
 compiled weights on positions the tuner has not seen.
+
+**Texel data from self-play.** Instead of the Ethereal positions, the weights can be fitted to
+Volatile's own games:
+
+```sh
+python3 scripts/texel.py selfplay --games 100000                         # about 1M positions
+python3 scripts/texel.py selfplay --games 100000 --stockfish stockfish   # labels blended with Stockfish
+python3 scripts/texel.py run --selfplay
+```
+
+`selfplay` builds the engine and runs `Volatile selfplay`: the engine plays itself at a fixed
+node budget per move (`--nodes`, default 5000, varied by 10% so games do not repeat) from the
+initial position plus `--random` random moves (default 8), or from `--book`. Openings the first
+search scores as lopsided are discarded, and games are adjudicated once the score is decisive or
+dead even. From each game it keeps `--samples` (default 10) quiet positions, not in check and
+with a quiet best move, labelled with the game result, in `tune/selfplay/selfplay_<date>.epd`
+(ignored by git). With `--stockfish PATH`, each label becomes `--weight` (default 0.5) times the
+game result plus the rest times Stockfish's expected score from its win/draw/loss model
+(`--sf-nodes`, default 20000, per position). On 4 threads it plays about 70,000 games an hour;
+Stockfish scores a million positions in about half an hour on 11 threads. `--validate` accepts only
+labels of 0, 0.5 and 1, so it can score plain self-play files but not blended ones.
 
 **Search and time parameters (SPSA)** are tuned on OpenBench, with the same setup as the SPRT:
 
@@ -194,8 +216,9 @@ threads. The parameter sets live in `tune/spsa/`, and the
 [SPSA section of docs/OPENBENCH.md](docs/OPENBENCH.md#tuning-parameters-with-spsa) explains them,
 the options and how to write your own set.
 
-**Self-play data.** `./build/Volatile datagen <openings.epd> <output.bin> <games>` plays games
-and records positions, for future training data.
+**NNUE data.** `./build/Volatile datagen <openings.epd> <output.bin> <games>` has Stockfish play
+itself and records positions in a packed binary format, for future NNUE training. Texel data
+comes from `texel.py selfplay` instead (step 7).
 
 ## 8. Commit
 

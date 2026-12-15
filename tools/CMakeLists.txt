@@ -25,4 +25,5 @@
 target_sources(ApplicationLib PRIVATE
     Bench.cpp
     Datagen.cpp
+    SelfPlay.cpp
 )

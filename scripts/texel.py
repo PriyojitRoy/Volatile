@@ -26,12 +26,14 @@
 """Texel-tune Volatile's evaluation weights with one command.
 
     python3 scripts/texel.py check     see whether everything needed is in place
+    python3 scripts/texel.py selfplay  generate training positions from Volatile's own games
     python3 scripts/texel.py run       tune, apply, build, bench and commit on texel/<date>
 
 Only the standard library is used. See the Texel section of CONTRIBUTING.md.
 """
 
 import argparse
+import concurrent.futures
 import datetime
 import glob
 import os
@@ -45,6 +47,7 @@ import time
 REPO_ROOT  = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 TUNE_DIR   = os.path.join(REPO_ROOT, 'tune')
 RAW_DIR    = os.path.join(REPO_ROOT, 'uho', 'Texel-tuning')
+SELFPLAY_DIR = os.path.join(TUNE_DIR, 'selfplay')
 BUILD_DIR  = os.path.join(REPO_ROOT, 'build_tuner')
 TUNER      = os.path.join(BUILD_DIR, 'run_texel_tuner')
 TEXEL_GIT  = 'https://github.com/GediminasMasaitis/texel-tuner'
@@ -92,6 +95,10 @@ def datasets():
     return sorted(files, key=lambda f: [int(t) if t.isdigit() else t for t in re.split(r'(\d+)', f)])
 
 
+def selfplay_data():
+    return sorted(glob.glob(os.path.join(SELFPLAY_DIR, '*.epd')))
+
+
 def raw_corpus():
     return sorted(glob.glob(os.path.join(RAW_DIR, '**', '*.epd*'), recursive=True))
 
@@ -136,6 +143,9 @@ def checks():
         results.append((bool(raw), 'training data: none in tune/; %d source files in uho/Texel-tuning/' % len(raw),
                         'put the Ethereal training positions (Ethereal_10M_part*.epd, quiet-labeled.epd) '
                         'in uho/Texel-tuning/; "run" then builds the chunks'))
+    own = selfplay_data()
+    results.append((True, 'self-play data: %s' % ('%d files in tune/selfplay/ (%s)' % (len(own), size_text(own))
+                                                   if own else 'none yet ("texel.py selfplay" makes it)'), ''))
     return results
 
 
@@ -166,6 +176,104 @@ def cmd_data(args):
     run([sys.executable, os.path.join('scripts', 'generate_tuning_data.py')])
 
 
+def build_engine():
+    step('Building the engine (make)')
+    run(['make'], quiet=True)
+    return os.path.join(REPO_ROOT, 'Volatile')
+
+
+def stockfish_expectation(stockfish, fens, nodes):
+    """White's expected score (0..1) for each FEN from Stockfish's own win/draw/loss model."""
+    proc = subprocess.Popen([stockfish], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, bufsize=1)
+
+    def send(command):
+        proc.stdin.write(command + '\n')
+        proc.stdin.flush()
+
+    def read_until(prefix):
+        lines = []
+        for line in proc.stdout:
+            lines.append(line)
+            if line.startswith(prefix):
+                return lines
+        fail('Stockfish exited unexpectedly')
+
+    send('uci')
+    read_until('uciok')
+    for option in ('Threads value 1', 'Hash value 16', 'UCI_ShowWDL value true'):
+        send('setoption name ' + option)
+    send('isready')
+    read_until('readyok')
+    scores = []
+    for fen in fens:
+        send('ucinewgame')
+        send('position fen ' + fen)
+        send('go nodes %d' % nodes)
+        wdl = None
+        for line in read_until('bestmove'):
+            if m := re.search(r' wdl (\d+) (\d+) (\d+)', line):
+                wdl = [int(x) for x in m.groups()]
+        if wdl is None:
+            fail('Stockfish gave no "wdl"; it needs to support UCI_ShowWDL (Stockfish 12 or newer)')
+        expected = (wdl[0] + wdl[1] / 2) / sum(wdl)
+        scores.append(expected if fen.split()[1] == 'w' else 1 - expected)
+    send('quit')
+    proc.wait()
+    return scores
+
+
+def label_text(value):
+    """A result the tuner reads: [1.0], or [0.xxxx] (it only parses values starting with 0.)."""
+    return '[1.0]' if round(value, 4) >= 1 else '[%.4f]' % max(0.0, value)
+
+
+def blend_with_stockfish(path, stockfish, nodes, weight, threads):
+    with open(path) as fin:
+        lines = [line.rstrip('\n') for line in fin if line.strip()]
+    fens = [line[:line.rindex('[')].strip() for line in lines]
+    results = [float(line[line.rindex('[') + 1:line.rindex(']')]) for line in lines]
+    step('Scoring %d positions with Stockfish (%d nodes each, %d threads)' % (len(fens), nodes, threads))
+    chunks = [fens[i::threads] for i in range(threads)]
+    with concurrent.futures.ThreadPoolExecutor(threads) as pool:
+        parts = list(pool.map(lambda chunk: stockfish_expectation(stockfish, chunk, nodes), chunks))
+    expected = [None] * len(fens)
+    for i, part in enumerate(parts):
+        expected[i::threads] = part
+    with open(path, 'w') as fout:
+        for fen, result, sf in zip(fens, results, expected):
+            fout.write('%s %s\n' % (fen, label_text(weight * result + (1 - weight) * sf)))
+    print('Each label is now %.2f x game result + %.2f x Stockfish expected score.' % (weight, 1 - weight))
+
+
+def cmd_selfplay(args):
+    if args.stockfish and not shutil.which(args.stockfish) and not os.path.isfile(args.stockfish):
+        fail('no Stockfish at %s' % args.stockfish)
+    engine = build_engine()
+    os.makedirs(SELFPLAY_DIR, exist_ok=True)
+    output = os.path.abspath(args.output or os.path.join(
+        SELFPLAY_DIR, 'selfplay_%s.epd' % datetime.datetime.now().strftime('%Y-%m-%d_%H%M%S')))
+    if os.path.exists(output):
+        fail('%s already exists; choose another --output' % output)
+    command = [engine, 'selfplay', 'output=' + output, 'games=%d' % args.games, 'threads=%d' % args.threads,
+               'nodes=%d' % args.nodes, 'random=%d' % args.random, 'samples=%d' % args.samples]
+    if args.book:
+        command.append('book=' + os.path.abspath(args.book))
+    step('Playing %d self-play games (Ctrl+C stops; the positions written so far are kept)' % args.games)
+    try:
+        run(command)
+    except KeyboardInterrupt:
+        print('\nStopped early.')
+    if not os.path.exists(output) or not os.path.getsize(output):
+        fail('no positions were written')
+    if args.stockfish:
+        blend_with_stockfish(output, args.stockfish, args.sf_nodes, args.weight, args.threads)
+    with open(output) as fin:
+        count = sum(1 for _ in fin)
+    print('\n%d positions in %s. Tune on all self-play files with:\n'
+          '  python3 scripts/texel.py run --selfplay' % (count, os.path.relpath(output, REPO_ROOT)))
+
+
 def ensure_ready(args):
     """Fetches what can be fetched, and stops with a clear message on what cannot."""
     checkout = tuner_checkout()
@@ -173,9 +281,9 @@ def ensure_ready(args):
         step('Cloning texel-tuner into %s' % checkout)
         run(['git', 'clone', '-q', TEXEL_GIT, checkout])
     for ok, what, fix in checks():
-        if not ok and not (args.data and what.startswith('training data')):
+        if not ok and not ((args.data or args.selfplay) and what.startswith('training data')):
             fail('%s is missing; %s ("texel.py check" lists everything)' % (what, fix))
-    if not args.data and not datasets():
+    if not args.data and not args.selfplay and not datasets():
         cmd_data(argparse.Namespace(force=False))
 
 
@@ -247,8 +355,11 @@ def unique_branch(name):
 def cmd_run(args):
     if git('status', '--porcelain', '--untracked-files=no').strip():
         fail('commit or stash your changes first: a run commits its result on a new branch')
+    if args.selfplay and not selfplay_data():
+        fail('no self-play data in tune/selfplay/; make some with: python3 scripts/texel.py selfplay')
     ensure_ready(args)
-    data = [os.path.abspath(p) for p in args.data] if args.data else datasets()
+    data = ([os.path.abspath(p) for p in args.data] if args.data else selfplay_data() if args.selfplay
+            else datasets())
     for path in data:
         if not os.path.isfile(path):
             fail('no such data file: %s' % path)
@@ -280,10 +391,9 @@ def cmd_run(args):
     step('Writing the tuned weights into src/eval/hce/EvaluateConstants.cpp')
     run([sys.executable, os.path.join('scripts', 'apply_params.py')], quiet=True)
 
-    step('Building the engine and running the bench')
-    run(['make'], quiet=True)
-    bench = int(re.findall(r'^(\d+) nodes', run([os.path.join(REPO_ROOT, 'Volatile'), 'bench'], quiet=True).stdout,
-                           re.MULTILINE)[-1])
+    engine = build_engine()
+    step('Running the bench')
+    bench = int(re.findall(r'^(\d+) nodes', run([engine, 'bench'], quiet=True).stdout, re.MULTILINE)[-1])
 
     summary = ('Fit %d evaluation parameters to %d labelled positions (%d file%s) with texel-tuner: '
                'K %.4f, error %.6f -> %.6f after %d epochs.'
@@ -322,12 +432,15 @@ positions, then build, bench and commit the result on a new branch, ready for an
 commands:
   check                 show whether texel-tuner, a C++20 compiler and the training data are there
   data                  build the training chunks in tune/ from uho/Texel-tuning/
+  selfplay              play Volatile against itself and keep labelled quiet positions
   run                   extract, tune, apply, build, bench and commit on texel/<date>
 
 examples:
   python3 scripts/texel.py check
   python3 scripts/texel.py run
   python3 scripts/texel.py run --epochs 3000      stop after 3000 epochs instead of 30000
+  python3 scripts/texel.py selfplay --games 100000 --stockfish stockfish
+  python3 scripts/texel.py run --selfplay         tune on tune/selfplay/*.epd
   python3 scripts/texel.py run -h                 show the options of one command
 
 A run takes from minutes to hours, depending on the data and the epochs; Ctrl+C stops it
@@ -352,6 +465,31 @@ def main():
                        'positions in uho/Texel-tuning/. "run" does this by itself when tune/ has none.')
     p.add_argument('--force', action='store_true', help='rebuild the chunks even if tune/ has some')
 
+    p = sub.add_parser('selfplay', prog='texel.py selfplay', formatter_class=raw, description=
+                       'Build the engine, let it play itself at a fixed node budget per move, and write\n'
+                       'quiet positions (not in check, best move not a capture or promotion) labelled\n'
+                       'with the game result to tune/selfplay/selfplay_<date>.epd. Games start from the\n'
+                       'initial position plus random moves, or from --book; lopsided openings are\n'
+                       'discarded. With --stockfish each label also blends in Stockfish\'s expected score.',
+                       epilog='examples:\n'
+                              '  python3 scripts/texel.py selfplay --games 2000               a quick try\n'
+                              '  python3 scripts/texel.py selfplay --games 100000             about 1M positions\n'
+                              '  python3 scripts/texel.py selfplay --games 100000 --stockfish stockfish --weight 0.5')
+    cores = max(1, (os.cpu_count() or 2) - 1)
+    p.add_argument('--games', type=int, default=10000, metavar='N', help='games to play (default: 10000)')
+    p.add_argument('--threads', type=int, default=cores, metavar='N',
+                   help='games played at once, and Stockfish processes (default: %d)' % cores)
+    p.add_argument('--nodes', type=int, default=5000, metavar='N', help='nodes per move (default: 5000)')
+    p.add_argument('--book', metavar='FILE', help='start from this EPD book instead of the initial position')
+    p.add_argument('--random', type=int, default=8, metavar='N',
+                   help='random moves after the start or book position (default: 8)')
+    p.add_argument('--samples', type=int, default=10, metavar='N', help='positions kept per game (default: 10)')
+    p.add_argument('--output', metavar='FILE', help='output file (default: tune/selfplay/selfplay_<date>.epd)')
+    p.add_argument('--stockfish', metavar='PATH', help='blend in this Stockfish\'s expected score for each position')
+    p.add_argument('--sf-nodes', type=int, default=20000, metavar='N', help='Stockfish nodes per position (default: 20000)')
+    p.add_argument('--weight', type=float, default=0.5, metavar='W',
+                   help='with --stockfish: label = W x game result + (1 - W) x Stockfish (default: 0.5)')
+
     p = sub.add_parser('run', prog='texel.py run', formatter_class=raw, description=
                        'Tune the evaluation from start to finish:\n'
                        '  1. create the branch texel/<date> from the current commit\n'
@@ -367,6 +505,7 @@ def main():
                               '  python3 scripts/texel.py run --data tune/tuning_dataset_1.epd --no-commit')
     p.add_argument('--epochs', type=int, metavar='N', help='stop after N epochs (default: all, set in tune/VolatileEval.h)')
     p.add_argument('--data', nargs='+', metavar='FILE', help='tune on these EPD files instead of all of tune/*.epd')
+    p.add_argument('--selfplay', action='store_true', help='tune on tune/selfplay/*.epd (from "texel.py selfplay")')
     p.add_argument('--branch', metavar='NAME', help='name of the new branch (default: texel/<date>)')
     p.add_argument('--no-commit', action='store_true', help='update the files on the current branch, without a commit')
 
@@ -374,7 +513,7 @@ def main():
     if args.help or not args.command:
         print(HELP, end='')
         sys.exit(0 if args.help else 2)
-    {'check': cmd_check, 'data': cmd_data, 'run': cmd_run}[args.command](args)
+    {'check': cmd_check, 'data': cmd_data, 'selfplay': cmd_selfplay, 'run': cmd_run}[args.command](args)
 
 
 if __name__ == '__main__':
