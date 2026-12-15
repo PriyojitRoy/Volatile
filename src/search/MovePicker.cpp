@@ -204,11 +204,29 @@ void MovePicker::scoreCaptures() {
     }
 }
 
+// Squares where a piece of type `piece` is attacked by a cheaper enemy piece.
+static uint64_t dangerFor(const Threats& threats, int piece) {
+    switch (piece) {
+    case Knight:
+    case Bishop: return threats.pawns;
+    case Rook: return threats.minors;
+    case Queen: return threats.rooks;
+    default: return 0;
+    }
+}
+
 void MovePicker::scoreQuiets() {
     for (int i = currentIndex; i < moves.size(); i++) {
-        Move m       = moves[i];
-        seeScores[i] = INF;
-        int score    = tables.quietEntry(board.getSideToMove(), ss->threats.all, m);
+        Move m          = moves[i];
+        seeScores[i]    = INF;
+        int score       = tables.quietEntry(board.getSideToMove(), ss->threats.all, m);
+        const int piece = board.getPieceAt(m.getFrom());
+        if (const uint64_t danger = dangerFor(ss->threats, piece)) {
+            if (Bitboard::getBit(danger, m.getFrom()))
+                score += THREAT_ESCAPE_BONUS[piece];
+            if (Bitboard::getBit(danger, m.getTo()))
+                score -= THREAT_ESCAPE_BONUS[piece];
+        }
         Move ownPrev = (ss - 2)->currentMove;
         if (ownPrev.getData() != 0)
             score += tables.contHistory2[board.getSideToMove()][(ss - 2)->movedPieceIndex][ownPrev.getTo()]
