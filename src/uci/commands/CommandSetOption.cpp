@@ -253,12 +253,6 @@ namespace VEngine {
             else if (name == "LMR_KILLER_REDUCT") {
                 LMR_KILLER_REDUCT = std::stoi(value);
             }
-            else if (name == "LMR_BAD_CAPTURE_HIST_REDUCT") {
-                LMR_BAD_CAPTURE_HIST_REDUCT = std::stoi(value);
-            }
-            else if (name == "LMR_GOOD_CAPTURE_HIST_REDUCT") {
-                LMR_GOOD_CAPTURE_HIST_REDUCT = std::stoi(value);
-            }
             else if (name == "LMR_BAD_CAPTURE_REDUCT") {
                 LMR_BAD_CAPTURE_REDUCT = std::stoi(value);
             }

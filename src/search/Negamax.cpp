@@ -140,14 +140,12 @@ namespace VEngine {
         if (t.failHighCount[c.ply + 1] >= LMR_FAIL_HIGH_MIN) reduction += LMR_FAIL_HIGH_REDUCT;
         if (isKiller(t, c.ply, m)) reduction += LMR_KILLER_REDUCT;
 
+        // Bad captures are reduced by their capture history on a sliding scale, like quiets.
         if (c.isBadCapture) {
             const int attacker = ss->movedPieceIndex;
             const int victim = ss->capturedPieceIndex;
-            if (attacker != None && victim != None) {
-                const int captureHist = t.captureHistory[attacker][victim][m.getTo()];
-                if (captureHist < 0) reduction += LMR_BAD_CAPTURE_HIST_REDUCT;
-                else if (captureHist > GREAT_HISTORY_SCORE) reduction += LMR_GOOD_CAPTURE_HIST_REDUCT;
-            }
+            if (attacker != None && victim != None)
+                reduction -= t.captureHistory[attacker][victim][m.getTo()] / LMR_CAPTURE_HISTORY_DIVISOR;
             reduction += LMR_BAD_CAPTURE_REDUCT;
         }
 

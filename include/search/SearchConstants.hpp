@@ -44,6 +44,8 @@ namespace VEngine {
         constexpr int VICTIM_VALUE_MULTIPLIER = 10;
         constexpr int LMR_MAX_MOVES_CALC     = 63;
         constexpr int FLAG_CAPTURE_MIN       = 4;
+        // LMR for bad captures: one ply less reduction per this much capture history.
+        constexpr int LMR_CAPTURE_HISTORY_DIVISOR = 2000;
         constexpr double OPTIMUM_TIME_RATIO = 0.60;
         constexpr int TIME_STABILITY_DEPTH = 7;
         constexpr int TIME_STABILITY_MIN = 4;
@@ -115,8 +117,6 @@ namespace VEngine {
         inline int LMR_CUTNODE_REDUCT = 1;
         inline int LMR_FAIL_HIGH_REDUCT = 1;
         inline int LMR_KILLER_REDUCT = -1;
-        inline int LMR_BAD_CAPTURE_HIST_REDUCT = 2;
-        inline int LMR_GOOD_CAPTURE_HIST_REDUCT = -2;
         inline int LMR_BAD_CAPTURE_REDUCT = 1;
 #else
         constexpr int ASPIRATION_MIN_DEPTH   = 5;
@@ -185,8 +185,6 @@ namespace VEngine {
         constexpr int LMR_CUTNODE_REDUCT = 1;
         constexpr int LMR_FAIL_HIGH_REDUCT = 1;
         constexpr int LMR_KILLER_REDUCT = -1;
-        constexpr int LMR_BAD_CAPTURE_HIST_REDUCT = 2;
-        constexpr int LMR_GOOD_CAPTURE_HIST_REDUCT = -2;
         constexpr int LMR_BAD_CAPTURE_REDUCT = 1;
 #endif
 
