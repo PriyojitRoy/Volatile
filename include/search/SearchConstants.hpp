@@ -44,6 +44,7 @@ namespace VEngine {
         constexpr int VICTIM_VALUE_MULTIPLIER = 10;
         constexpr int LMR_MAX_MOVES_CALC     = 63;
         constexpr int FLAG_CAPTURE_MIN       = 4;
+        constexpr int THREAT_ESCAPE_BONUS[6] = {0, 9000, 9000, 15000, 30000, 0};
         constexpr double OPTIMUM_TIME_RATIO = 0.60;
         constexpr int TIME_STABILITY_DEPTH = 7;
         constexpr int TIME_STABILITY_MIN = 4;
