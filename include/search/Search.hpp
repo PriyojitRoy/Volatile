@@ -41,6 +41,7 @@ struct Stack {
     int reduction          = 0;
     int movedPieceIndex    = 0;
     int capturedPieceIndex = 0;
+    uint64_t threats       = 0; // squares the opponent attacks; set before move ordering
 };
 
 void updateLMRTable();

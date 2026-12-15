@@ -158,6 +158,7 @@ static int countRootMoves(Board& board, Search& search, Stack* ss, Move& firstMo
     if (search.tt.probe(board.getZorbitKey(), ttEntry))
         ttMove = ttEntry.move;
 
+    ss->threats = threatenedSquares(board);
     MovePicker mp(*search.tables, board, ttMove, 0, ss, false, board.isCheck());
     const int stm           = board.getSideToMove();
     const uint64_t pinned   = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
@@ -216,9 +217,11 @@ Move Search::getBestMove(Board& board, int optimumTime, int maximumTime, int max
 
     std::memset(tables->killers, 0, sizeof(tables->killers));
     for (auto& side : tables->history)
-        for (auto& from : side)
-            for (int& entry : from)
-                entry /= HISTORY_AGE_DIVISOR;
+        for (auto& fromThreat : side)
+            for (auto& toThreat : fromThreat)
+                for (auto& from : toThreat)
+                    for (int& entry : from)
+                        entry /= HISTORY_AGE_DIVISOR;
 
     Move prevBestMove;
     int prevScore        = 0;
