@@ -134,8 +134,26 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
 
 struct LmrContext {
     int depth, legalMoves, ply, histScore;
-    bool isQuiet, isBadCapture, isPV, improving, cutNode;
+    bool isQuiet, isBadCapture, isPV, improving, cutNode, createsThreat;
 };
+
+// After a quiet move by `us`: whether the moved piece, now on `to`, attacks an enemy
+// piece worth more than itself (a pawn hitting a piece, a minor hitting a rook or queen,
+// a rook hitting a queen).
+static bool attacksBiggerPiece(const Board& board, int piece, int to, int us) {
+    const int them        = us ^ 1;
+    const uint64_t occ    = board.getOccupancy()[Both];
+    const uint64_t majors = board.getPieces(Rook, them) | board.getPieces(Queen, them);
+    switch (piece) {
+    case Pawn:
+        return Bitboard::getPawnAttacks(to, us) &
+               (majors | board.getPieces(Knight, them) | board.getPieces(Bishop, them));
+    case Knight: return Bitboard::getKnightAttacks(to) & majors;
+    case Bishop: return Bitboard::getBishopAttacks(to, occ) & majors;
+    case Rook: return Bitboard::getRookAttacks(to, occ) & board.getPieces(Queen, them);
+    default: return false;
+    }
+}
 
 static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, const LmrContext& c) {
     int reduction = (int)LMRTable[c.depth][std::min(c.legalMoves, LMR_MAX_MOVES_CALC)];
@@ -152,6 +170,8 @@ static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, co
         reduction += LMR_FAIL_HIGH_REDUCT;
     if (isKiller(t, c.ply, m))
         reduction += LMR_KILLER_REDUCT;
+    if (c.createsThreat)
+        reduction -= LMR_THREAT_REDUCT;
 
     if (c.isBadCapture) {
         const int attacker = ss->movedPieceIndex;
@@ -510,10 +530,13 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
         } else {
             int reduction = 0;
             if (depth >= LMR_MIN_DEPTH_REDUCT && !inCheck && !givesCheck && legalMoves > LMR_MIN_LEGAL_MOVES &&
-                (isQuiet || isBadCapture))
-                reduction = lateMoveReduction(
-                    *tables, ss, m,
-                    {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode});
+                (isQuiet || isBadCapture)) {
+                const bool createsThreat = isQuiet && attacksBiggerPiece(board, ss->movedPieceIndex, m.getTo(), stm);
+
+                reduction = lateMoveReduction(*tables, ss, m,
+                                              {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV,
+                                               improving, cutNode, createsThreat});
+            }
 
             score = -negamax(board, newDepth - reduction, -alpha - 1, -alpha, ply + 1, ss + 1, false, true);
             if (score > alpha && reduction > 0)
