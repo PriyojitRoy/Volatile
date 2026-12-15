@@ -182,6 +182,14 @@ static bool hasNonPawnMaterial(const Board& board) {
     return board.getOccupancy()[board.getSideToMove()] & ~(board.getPieces(Pawn, Both) | board.getPieces(King, Both));
 }
 
+// Pieces of the side to move that a cheaper enemy piece attacks: after a null move the
+// opponent would simply take one of them.
+static uint64_t piecesEnPrise(const Board& board, const Threats& threats) {
+    const int us = board.getSideToMove();
+    return ((board.getPieces(Knight, us) | board.getPieces(Bishop, us)) & threats.pawns) |
+           (board.getPieces(Rook, us) & threats.minors) | (board.getPieces(Queen, us) & threats.rooks);
+}
+
 int Search::fiftyMoveDamped(int rawEval, const Board& board) {
     const int halfMoves = std::min(board.getHalfMoveClock(), 100);
     return rawEval * (200 - halfMoves) / 200;
@@ -392,8 +400,11 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
             return (eval + beta) / 2;
     }
 
+    ss->threats = threatenedSquares(board);
+
     if (canPrune && (ss - 1)->currentMove.getData() != 0 && hasNonPawnMaterial(board) &&
-        depth >= std::max(3, NMP_MIN_DEPTH) && ply > 0 && ply >= nmpMinPly && eval >= beta) {
+        depth >= std::max(3, NMP_MIN_DEPTH) && ply > 0 && ply >= nmpMinPly && eval >= beta &&
+        !piecesEnPrise(board, ss->threats)) {
         if (auto score = nullMovePrune(board, depth, beta, eval, ply, ss, improving, cutNode))
             return *score;
     }
@@ -441,7 +452,6 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
     uint16_t capturesSearched[256];
     int captureCount = 0;
 
-    ss->threats = threatenedSquares(board);
     MovePicker mp(*tables, board, hashMove, ply, ss, false, inCheck);
     const uint64_t pinned      = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
     const uint64_t checkers    = board.getCheckersBB();
