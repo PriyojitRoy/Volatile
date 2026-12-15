@@ -111,10 +111,13 @@ int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
             alpha = standPat;
     }
 
-    // NOTE: no delta pruning on purpose. A whole-node delta cut missed mating captures when far
-    // behind, and per-move delta pruning lost about 150 Elo in SPRT with margins too small for
-    // the eval scale. Re-adding it needs checking captures exempted, eval-scale margins and an SPRT.
-    int legalMoves = 0;
+    // Delta pruning: skip a capture that cannot reach alpha even when it wins the captured
+    // piece plus a margin. Checking captures and promotions are never skipped. (An earlier
+    // version lost about 150 Elo: its margins were too small for the eval scale, and a
+    // whole-node cut missed mating captures when far behind.)
+    const bool deltaPrune      = !inCheck && std::abs(alpha) < SCORE_MATE_BOUND;
+    const uint64_t discoverers = deltaPrune ? board.discoveredCheckCandidates() : 0;
+    int legalMoves             = 0;
 
     MovePicker mp(*tables, board, ttMove, ply, ss, true, inCheck);
     Move m;
@@ -128,6 +131,14 @@ int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
             continue;
         if (!inCheck && m.getFlags() >= FLAG_CAPTURE_MIN && !mp.seeAtLeast(QS_SEE_THRESHOLD))
             continue;
+        if (deltaPrune && !m.isPromotion()) {
+            const int victim   = m.isEnPassant() ? Pawn : board.getPieceAt(m.getTo());
+            const int futility = standPat + QS_DELTA_MARGIN + QS_DELTA_VALUES[victim];
+            if (futility <= alpha && board.isLegalFast(m, pinned, checkers) && !board.givesCheck(m, discoverers)) {
+                bestScore = std::max(bestScore, futility);
+                continue;
+            }
+        }
 
         if (!board.isLegalFast(m, pinned, checkers))
             continue;

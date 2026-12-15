@@ -44,9 +44,13 @@ constexpr int COUNTER_MOVE_SCORE      = 700000;
 constexpr int VICTIM_VALUE_MULTIPLIER = 10;
 constexpr int LMR_MAX_MOVES_CALC      = 63;
 constexpr int FLAG_CAPTURE_MIN        = 4;
-constexpr double OPTIMUM_TIME_RATIO   = 0.60;
-constexpr int TIME_STABILITY_DEPTH    = 7;
-constexpr int TIME_STABILITY_MIN      = 4;
+// Quiescence delta pruning, in eval units: piece values (the mean of the HCE middlegame
+// and endgame values) and the margin a capture must be able to reach alpha within.
+constexpr int QS_DELTA_VALUES[6]    = {257, 874, 874, 1335, 2560, 0};
+constexpr int QS_DELTA_MARGIN       = 500;
+constexpr double OPTIMUM_TIME_RATIO = 0.60;
+constexpr int TIME_STABILITY_DEPTH  = 7;
+constexpr int TIME_STABILITY_MIN    = 4;
 
 #ifdef SPSA_TUNING
 inline int ASPIRATION_MIN_DEPTH         = 5;
