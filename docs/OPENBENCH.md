@@ -53,6 +53,7 @@ start new tests; `--new` starts new tests anyway, and `delete <id>` removes one 
 | `start`, `shutdown` | Start or stop the server and worker in the background. Logs go to `../OpenBench/logs/`. |
 | `server`, `worker` | Run one of them in the current terminal instead. |
 | `import` | Reloads the engine configurations in `docs/openbench/` into the server after they change. |
+| `token` | Saves a GitHub token, for when GitHub's 60 requests an hour run out; `--remove` deletes it. See [Troubleshooting](#troubleshooting). |
 | `tune <branch> <set>` | Tunes a parameter set with SPSA and prints the values; see [Tuning parameters with SPSA](#tuning-parameters-with-spsa). |
 | `tune-watch <id>` | Waits for a tune to finish and prints its values. |
 | `apply <id>` | Commits the values of a finished tune on a new branch, ready for `sprt`. |
@@ -178,13 +179,18 @@ Current bench: **8267248**.
 - Use a password you use nowhere else. To change it, run
   `cd ../OpenBench && venv/bin/python3 manage.py changepassword <user>`, then `setup` again.
 - Nothing about the account is stored in this repository or sent to GitHub.
+- A GitHub token saved with `token` is asked for without being shown and stored only in
+  `../OpenBench/Config/` and `../OpenBench/Client/` (`credentials.volatile` and
+  `credentials.volatile-spsa`), readable by you alone; OpenBench's `.gitignore` excludes them.
+  It is sent only to GitHub. Give it access to "Public repositories (read-only)" and no
+  permissions, so it can read nothing that is not public anyway.
 
 ## Troubleshooting
 
 | Message | Cause and fix |
 |---|---|
 | `Bad Credentials` (in `../OpenBench/logs/worker.log`) | Wrong username or password, or the account is not enabled. Run `setup` again; it reports a wrong password and enables the account. |
-| `<branch> could not be found` | The branch is not pushed, or GitHub refused OpenBench's request. OpenBench looks branches up through GitHub's API, which allows 60 requests an hour per internet address without a token; a VPN or other shared address can use them up. `curl -s https://api.github.com/rate_limit` shows what is left. Wait for the reset or turn the VPN off. |
+| `<branch> could not be found` | The branch is not pushed, or GitHub refused OpenBench's request. OpenBench looks branches up through GitHub's API, which allows 60 requests an hour per internet address without a token; a VPN or other shared address can use them up. `curl -s https://api.github.com/rate_limit` shows what is left. Wait for the reset, turn the VPN off, or save a GitHub token with `token` (free; 5000 requests an hour): create a fine-grained token at GitHub → Settings → Developer settings with access to "Public repositories (read-only)" and no permissions, run `token` and paste it, then `shutdown` and `start`. OpenBench sends tokens only for private engines, so this marks Volatile private in your local OpenBench (not in `docs/openbench/`); a private engine cannot test forks, so `--repo` needs `token --remove` first. |
 | Bench mismatch (worker) | The number in the commit message is not what the code produces. Run `./Volatile bench` on that commit and fix the message. |
 | `cannot reach the server` | The server did not start; see `../OpenBench/logs/server.log`. |
 | `<branch> has no tune/spsa/Makefile` | The branch is older than tuning builds. Rebase it onto `main` and push it; `tune` prints the commands. |
