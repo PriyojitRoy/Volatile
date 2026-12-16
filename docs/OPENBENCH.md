@@ -33,15 +33,22 @@ and add noise. `worker -T <n>` overrides the setting for a worker run in the ter
 from the branches' commit messages, runs the STC test (10+0.1) and, if it passes, the LTC test
 (20+1). It shows the progress while it waits and prints the results in the form pull requests and
 commit messages use, then stops the server and worker again. Its exit code is 0 only when both
-stages passed. Ctrl+C stops watching but leaves the test running; `watch <id>` picks it up again,
-and `sprt <branch> --stc <id>` continues the whole run from that STC test, including LTC.
+stages passed. Ctrl+C stops watching but leaves the test running; `watch <id>` picks it up again.
+
+A run can be paused and continued later, even across a reboot. Run `shutdown` to pause: the games
+stop and the tests keep their results on the server (only the few games being played are lost).
+Running the same `sprt` command again later starts everything and continues where it stopped: it
+finds the tests an earlier run started for the same commits, time control and bounds, skips an STC
+stage that already passed, continues a stopped or unfinished test, and prints the combined
+results at the end. `stop <id>` pauses a single test the same way. New commits on either branch
+start new tests; `--new` starts new tests anyway, and `delete <id>` removes one for good.
 
 | Command | Does |
 |---|---|
-| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds in both stages, for changes that only must not lose; `--ltc-non-regression` or `--stc-non-regression` uses them in one stage only (see CONTRIBUTING.md, step 6); `--stc <id>` reuses an STC test that already ran or is running instead of starting a new one; `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
+| `sprt <branch> [base]` | STC, then LTC, against `main` or `base`. `--non-regression` uses the `[-5, 0]` bounds in both stages, for changes that only must not lose; `--ltc-non-regression` or `--stc-non-regression` uses them in one stage only (see CONTRIBUTING.md, step 6); `--stc <id>` reuses a given STC test; `--new` starts new tests instead of continuing those of an earlier run; `--keep-running` leaves the server and worker on; `--repo <url>` tests a branch on someone else's fork. |
 | `status [id]` | Lists recent tests with their state, games and LLR, or shows one test. |
 | `watch <id>` | Waits for a test to finish and prints its result. |
-| `stop <id>`, `resume <id>`, `delete <id>` | Pause, continue or remove a test. |
+| `stop <id>`, `resume <id>`, `delete <id>` | Pause, continue or remove a test; running `sprt` again also continues a stopped test. |
 | `test <branch> [--ltc]` | Creates a single test without waiting. `--non-regression` uses the `[-5, 0]` bounds; `--dry-run` shows the test without creating it. |
 | `start`, `shutdown` | Start or stop the server and worker in the background. Logs go to `../OpenBench/logs/`. |
 | `server`, `worker` | Run one of them in the current terminal instead. |

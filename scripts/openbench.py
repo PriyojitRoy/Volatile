@@ -146,7 +146,7 @@ def row(t):
             'penta': [t.LL, t.LD, t.DD, t.DW, t.WW], 'llr': t.currentllr,
             'llr_bounds': [t.lowerllr, t.upperllr], 'passed': t.passed, 'failed': t.failed,
             'finished': t.finished, 'deleted': t.deleted, 'approved': t.approved, 'error': t.error,
-            'tune': t.test_mode == 'SPSA', 'games': t.games}
+            'tune': t.test_mode == 'SPSA', 'games': t.games, 'dev_sha': t.dev.sha, 'base_sha': t.base.sha}
 def answer(value):
     print('@@' + json.dumps(value))
 '''
@@ -393,7 +393,8 @@ def find_bench(repo, branch):
     return bench if bench else fail('no "Bench:" line found in the history of %s' % branch)
 
 
-def test_payload(conf, branch, base, repo, presets_wanted):
+def test_payload(conf, branch, base, repo, presets_wanted, shas=None):
+    """The form that creates the test; fills shas with the commits of both sides when given."""
     with open(ENGINE_JSON) as fin:
         engine = json.load(fin)
     presets  = engine['test_presets']
@@ -418,6 +419,9 @@ def test_payload(conf, branch, base, repo, presets_wanted):
         data.update({side + '_engine': ENGINE_NAME, side + '_repo': side_repo,
                      side + '_branch': side_branch, side + '_network': '',
                      side + '_bench': str(find_bench(side_repo, side_branch))})
+        if shas is not None:
+            shas[side + '_sha'] = subprocess.run(['git', 'rev-parse', 'FETCH_HEAD'], cwd=REPO_ROOT, check=True,
+                                                 capture_output=True, text=True).stdout.strip()
     for key, value in settings.items():
         if key == 'base_branch':
             continue
@@ -452,6 +456,27 @@ def create_test(conf, data):
     if test_id == before:
         fail('the server accepted the test but it cannot be found')
     return test_id
+
+
+# Earlier SPRT tests of the same commits, newest first.
+PREVIOUS_CODE = r'''
+answer([row(t) for t in Test.objects.filter(author=P['user'], deleted=False, test_mode='SPRT', dev__name=P['dev'],
+                                            dev__sha=P['dev_sha'], base__sha=P['base_sha']).order_by('-id')])
+'''
+
+
+def find_previous(conf, data, shas):
+    """The test an earlier run started with the same commits, time control and bounds: the
+    newest that passed, or else the newest. None if there is none."""
+    numbers = lambda text: [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', str(text))]
+    tests = [t for t in db(conf, PREVIOUS_CODE, user=conf['username'], dev=data['dev_branch'], **shas)
+             if numbers(t['tc']) == numbers(data['dev_time_control'])
+             and t['bounds'] == numbers(data['test_bounds'])]
+    return next((t for t in tests if t['passed']), tests[0] if tests else None)
+
+
+def paused(t):
+    return t['finished'] and not (t['passed'] or t['failed'] or t['deleted'] or t['tune'])
 
 
 def describe(data, stage):
@@ -510,7 +535,7 @@ def result_block(t, stage):
     ])
 
 
-def wait_for(conf, test_id, stage):
+def wait_for(conf, test_id, stage, again=None):
     print('Waiting for test %d (%s/test/%d/). Ctrl+C stops watching; the test keeps running.'
           % (test_id, conf['server'].rstrip('/'), test_id))
     last = None
@@ -530,8 +555,8 @@ def wait_for(conf, test_id, stage):
                 print('\nThe worker is not running; start it with "start".', flush=True)
             time.sleep(POLL_SECONDS)
     except KeyboardInterrupt:
-        sys.exit('\nStopped watching. Test %d continues; "watch %d" picks it up again.'
-                 % (test_id, test_id))
+        sys.exit('\nStopped watching. Test %d continues; %s picks it up again.'
+                 % (test_id, again or '"watch %d"' % test_id))
 
 
 # ----------------------------------------------------------------------- commands
@@ -564,10 +589,21 @@ def cmd_sprt(args):
                 fail('test %d is %s at %s, not an STC test of %s' % (test_id, found['dev'], found['tc'], args.branch))
             print('STC: continuing test %d' % test_id)
         else:
-            data = test_payload(conf, args.branch, args.base, args.repo, presets)
+            shas = {}
+            data = test_payload(conf, args.branch, args.base, args.repo, presets, shas)
             print(describe(data, stage))
-            test_id = create_test(conf, data)
-        t = wait_for(conf, test_id, stage)
+            found = None if args.new else find_previous(conf, data, shas)
+            if found:
+                test_id = found['id']
+                print('%s: %s test %d (%s, %s)' % (stage, 'continuing' if not found['finished'] or paused(found)
+                                                   else 'reusing', test_id, state(found), progress(found)))
+            else:
+                test_id = create_test(conf, data)
+        if paused(get_test(conf, test_id)):
+            db(conf, ACTION_CODE, id=test_id, action='RESTART', user=conf['username'])
+        t = wait_for(conf, test_id, stage, again='the same "sprt" command')
+        if paused(t):
+            sys.exit('Test %d was stopped. Run the same "sprt" command again to continue it.' % test_id)
         results.append((t, stage))
         print(result_block(t, stage), '\n')
         if not t['passed']:
