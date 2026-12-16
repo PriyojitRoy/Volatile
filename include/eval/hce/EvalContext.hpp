@@ -40,6 +40,7 @@ namespace VEngine {
         uint64_t kingInner[2];
         uint64_t kingOuter[2];
         uint64_t pinned[2] = {0, 0};
+        uint64_t passed[2] = {0, 0};   // passed pawns, see passedPawns()
         // Gathered during mobility; indexed by the colour of the king being attacked.
         int kingAttackers[2] = {0, 0};
         int kingAttackUnits[2] = {0, 0};
