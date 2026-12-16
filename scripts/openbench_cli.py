@@ -23,7 +23,7 @@
 # SOFTWARE.
 
 """The command line of scripts/openbench.py: every command, its options, and its help text.
-The commands themselves live in openbench.py and openbench_spsa.py."""
+The commands themselves live in openbench.py, openbench_spsa.py and openbench_token.py."""
 
 import argparse
 import sys
@@ -54,6 +54,7 @@ server and worker:
   start | shutdown        run or stop both in the background (sprt and tune start them)
   server | worker         run one of them in this terminal instead
   import                  reload the engine configurations in docs/openbench/
+  token                   save a GitHub token, if GitHub's 60 requests an hour run out
 
 examples:
   python3 scripts/openbench.py setup
@@ -115,6 +116,15 @@ COMMANDS = {
                ['worker', 'worker -T 6']),
     'import': ('Reload the engine configurations in docs/openbench/ into the server, after they\n'
                'change.', ['import']),
+    'token': ('Save a GitHub token for OpenBench, or remove it. Without one, GitHub answers 60\n'
+              'requests an hour per IP address, and creating a test fails with "<branch> could not\n'
+              'be found" once they run out; with one, 5000. Use a fine-grained token with access to\n'
+              '"Public repositories (read-only)" and no permissions. It is asked for without being\n'
+              'shown, checked with GitHub, and saved readable only by you in ../OpenBench/Config\n'
+              'and ../OpenBench/Client. OpenBench only sends tokens for private engines, so this\n'
+              'marks Volatile private in your local OpenBench; testing a fork with --repo then\n'
+              'needs "token --remove".',
+              ['token', 'token --remove']),
 }
 
 
@@ -162,6 +172,8 @@ def add_arguments(name, p):
         p.add_argument('--unfinished', action='store_true', help='apply the values of a tune still running')
     if name == 'server':
         p.add_argument('address', nargs='?', help='host:port to listen on (default: from the settings file)')
+    if name == 'token':
+        p.add_argument('--remove', action='store_true', help='delete the saved token and make Volatile public again')
     if name == 'worker':
         p.add_argument('-T', '--threads', help='threads for games (default: from the settings file)')
 

@@ -29,7 +29,8 @@
     python3 scripts/openbench.py sprt <branch>         STC, then LTC if it passes; prints the results
     python3 scripts/openbench.py tune <branch> <set>   SPSA tuning, in openbench_spsa.py
 
-Run with -h for all commands; openbench_cli.py defines them and their help. Settings live in
+Run with -h for all commands; openbench_cli.py defines them and their help, and
+openbench_token.py holds the optional GitHub token. Settings live in
 ~/.config/volatile/openbench.conf, written by `setup`, readable only by you. Only the standard
 library is used. See docs/OPENBENCH.md.
 """
@@ -51,6 +52,7 @@ import urllib.request
 
 import openbench_cli
 import openbench_spsa
+import openbench_token
 from bench_history import bench_in_history
 
 REPO_ROOT   = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -208,6 +210,7 @@ def cmd_setup(args):
 
     manage(conf, 'migrate')
     manage(conf, 'import_engines', ENGINE_DIR)
+    openbench_token.sync(conf)   # keeps Volatile private if a GitHub token is saved
     # The database holds the account's password hash.
     os.chmod(os.path.join(conf['dir'], 'db.sqlite3'), 0o600)
 
@@ -673,8 +676,7 @@ def main():
         'stop': test_action('STOP', 'is paused'),
         'resume': test_action('RESTART', 'will continue'), 'delete': test_action('DELETE', 'is deleted'),
         'start': cmd_start, 'shutdown': cmd_shutdown, 'server': cmd_server, 'worker': cmd_worker,
-        'import': lambda args: manage(ready_conf(account=False), 'import_engines', ENGINE_DIR),
-        **openbench_spsa.bind(sys.modules[__name__]),
+        **openbench_spsa.bind(sys.modules[__name__]), **openbench_token.bind(sys.modules[__name__]),
     }
     commands[args.command](args)
 
