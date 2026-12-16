@@ -74,9 +74,12 @@ COMMANDS = {
     'sprt': ('Run the STC SPRT (10+0.1) of a pushed branch against main and, if it passes, the LTC\n'
              'SPRT (20+1). Starts the server and a worker, shows the progress, prints the results\n'
              'to paste into the commit message and pull request, and stops everything again.\n'
-             'Exits with 0 only if both stages passed. Ctrl+C stops watching; the test continues.',
+             'Exits with 0 only if both stages passed. Ctrl+C stops watching; the test continues.\n'
+             'To pause, run "shutdown" (or "stop <id>"); running the same command again later\n'
+             'continues the tests of the same commits where they stopped, instead of new ones.',
              ['sprt my-branch', 'sprt my-branch --ltc-non-regression',
-              'sprt my-branch --stc 7        continue from STC test 7, e.g. after Ctrl+C',
+              'sprt my-branch               again after "shutdown": continues where it stopped',
+              'sprt my-branch --new         start over with new tests',
               'sprt their-branch --repo https://github.com/someone/Volatile']),
     'test': ('Create a single SPRT test of a pushed branch, without waiting for it. Uses the STC\n'
              'preset unless told otherwise.',
@@ -132,6 +135,8 @@ def add_arguments(name, p):
                            help='use the [-5, 0] bounds in the %s stage only' % stage.upper())
         p.add_argument('--stc', type=int, metavar='ID',
                        help='continue from STC test ID instead of starting a new one')
+        p.add_argument('--new', action='store_true',
+                       help='start new tests even if an earlier run of the same commits left some')
     if name == 'test':
         p.add_argument('--ltc', action='store_true', help='use the LTC preset (20+1)')
         p.add_argument('--non-regression', action='store_true', help='use the [-5, 0] bounds')
