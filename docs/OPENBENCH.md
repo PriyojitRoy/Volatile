@@ -83,7 +83,8 @@ worker (`shutdown`) before local matches such as `run_sprt`, since both want eve
    and *Squash and merge* folds them into one and loses their messages.
 
 A change that keeps the bench, such as a refactor, a speed-up or documentation, needs no SPRT,
-unless it touches time management or the threaded search (see [The bench number](#the-bench-number)).
+unless it touches time management or the threaded search (see [The bench number](#the-bench-number));
+a maintainer can waive that with the `no-functional-change` label (see the pull request checks below).
 
 ### Example: from an idea to a pull request
 
@@ -136,6 +137,12 @@ description.
    threaded search, the engine plays differently, and the description must contain two accepted
    SPRT results ("H1 accepted"): the block from `sprt`, or the two final
    blocks of the local `run_sprt`. Editing the description runs the check again.
+4. A maintainer can label a pull request `no-functional-change` when it touches time management
+   or the threaded search without changing play, such as a refactor or a new log message. With
+   the bench unchanged, the label waives the SPRT; a changed bench still needs one. Only people
+   with triage or write access can add labels, and adding or removing one runs the check again.
+   The repository needs the label once: `gh label create no-functional-change --description
+   "Touches time or thread code without changing play; waives the SPRT check" --color c5def5`.
 
 To make the check compulsory, the repository owner turns on branch protection once, under
 *Settings → Rules → Rulesets → New branch ruleset*: target the default branch, enable *Restrict
