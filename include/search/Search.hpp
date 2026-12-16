@@ -46,6 +46,7 @@ namespace VEngine {
 void updateLMRTable();
     struct SearchIteration {
         int depth;
+        int selDepth;   // deepest ply reached, quiescence included
         int score;
         int elapsed;
         uint64_t nodes;
@@ -108,6 +109,8 @@ void updateLMRTable();
         Move rootIterBest;
         int rootIterScore = 0;
         int rootDepth = 0;
+        // Deepest ply any node of the current iteration reached (UCI "seldepth").
+        int selDepth = 0;
         // Null move is disabled below this ply while a null-move verification search runs.
         int nmpMinPly = 0;
 

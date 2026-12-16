@@ -44,6 +44,7 @@
 #ifdef USE_NNUE
 #include "eval/nnue/Network.hpp"
 #else
+#include "eval/hce/EvalTrace.hpp"
 #include "eval/hce/Evaluate.hpp"
 #endif
 
@@ -53,8 +54,8 @@ namespace VEngine {
 
     UCIHandler::UCIHandler() : isRunning(true) {
         searcher.onIteration = [](const SearchIteration& result) {
-            const auto& [depth, score, elapsed, nodesSearched, bestMove, pv] = result;
-            std::cout << "info depth " << depth;
+            const auto& [depth, selDepth, score, elapsed, nodesSearched, bestMove, pv] = result;
+            std::cout << "info depth " << depth << " seldepth " << std::max(depth, selDepth);
 
             if (std::abs(score) > SCORE_MATE_BOUND) {
                 int mateIn = (MATE_SCORE - std::abs(score) + 1) / 2;
@@ -301,14 +302,18 @@ namespace VEngine {
 
         commands["eval"] = {
             "eval", 
-            "Show static evaluation of current position", 
+            "Show the static evaluation; HCE builds break it into a table of terms",
             [this](std::istringstream&) {
 #ifdef USE_NNUE
                 int staticEval = Network::evaluate(board);
 #else
+                EvalTrace::print(board, std::cout);
                 int staticEval = Evaluate::evaluate(board);
 #endif
                 std::cout << "info string Static Evaluation: " << staticEval << " cp" << std::endl;
+                if (board.getHalfMoveClock() > 0)
+                    std::cout << "info string The search uses " << Search::staticEvaluate(board)
+                              << " cp after fifty-move damping" << std::endl;
             }
         };
 

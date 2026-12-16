@@ -223,10 +223,11 @@ namespace VEngine {
                 pv.assign(table.moves[0], table.moves[0] + table.length[0]);
             else
                 pv.push_back(move);
-            onIteration({depth, score, elapsed, totalNodes(), move, pv});
+            onIteration({depth, selDepth, score, elapsed, totalNodes(), move, pv});
         };
 
         for (int depth = 1; depth <= maxDepth; depth++) {
+            selDepth = 0;
             int score = aspirationSearch(board, depth, prevScore, ss);
 
             if (stopSearch) {

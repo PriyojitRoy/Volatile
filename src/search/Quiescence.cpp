@@ -47,6 +47,7 @@ namespace VEngine {
         if (ply >= MAX_PLY - 1) return EvalBackend::evaluate(board);
         if (ply > 0 && (board.isSearchRepetition(ply) || board.getHalfMoveClock() >= 100)) return 0;
         nodesSearched++;
+        if (ply > selDepth) selDepth = ply;
         if (maxNodesLimit > 0 && nodesSearched >= maxNodesLimit)
             stopSearch = true;
         if (!isPondering && ((nodesSearched & NODE_POLLING_MASK) == 0)) {
