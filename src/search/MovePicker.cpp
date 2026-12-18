@@ -331,7 +331,7 @@ Move MovePicker::nextMove() {
             break;
 
         case MovePickerStage::GEN_QUIETS:
-            if (!qSearch) {
+            if (!qSearch && !skipQuietMoves) {
                 if (!inCheck) {
                     moves.reset();
                     MoveGen::generateQuiets(board, moves);
@@ -343,7 +343,7 @@ Move MovePicker::nextMove() {
             break;
 
         case MovePickerStage::QUIETS:
-            if (!qSearch) {
+            if (!qSearch && !skipQuietMoves) {
                 while (currentIndex < moves.size()) {
                     Move m = selectBest(currentIndex);
                     currentIndex++;

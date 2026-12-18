@@ -476,8 +476,10 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
 
             const int lmpThreshold =
                 (improving ? LMP_BASE_IMPROVING : LMP_BASE_NON_IMPROVING) + (depth * LMP_DEPTH_MULTIPLIER);
-            if (depth <= LMP_MIN_DEPTH && legalMoves > lmpThreshold && !killer && histScore < LMP_MIN_HISTORY)
+            if (depth <= LMP_MIN_DEPTH && legalMoves > lmpThreshold && !killer && histScore < LMP_MIN_HISTORY) {
+                mp.skipQuiets(); // the later quiets are sorted lower and would follow
                 continue;
+            }
 
             if (depth <= FUTILITY_MIN_DEPTH && std::abs(alpha) < SCORE_MATE_BOUND) {
                 const bool isAdvancedPawn = ss->movedPieceIndex == Pawn && (m.getTo() >= 48 || m.getTo() <= 15);
