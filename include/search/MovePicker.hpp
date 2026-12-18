@@ -52,6 +52,9 @@ namespace VEngine {
         Move nextMove();
         int seeScore();
         bool seeAtLeast(int threshold);
+        // Called once late-move pruning starts: the remaining quiet moves would be pruned too,
+        // so they are neither generated nor sorted, and the bad captures follow at once.
+        void skipQuiets() { skipQuietMoves = true; }
 
     private:
         HistoryTables& tables;
@@ -63,6 +66,7 @@ namespace VEngine {
         Stack* ss;
         bool qSearch;
         bool inCheck;
+        bool skipQuietMoves = false;
 
         MoveList moves;
         int scores[256];
