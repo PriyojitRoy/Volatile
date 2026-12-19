@@ -534,7 +534,7 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
             bestScore = score;
             bestMove  = m;
             if (score > alpha) {
-                if (ply == 0 && depth == rootDepth && !excludedSearch) {
+                if (ply == 0 && !excludedSearch) {
                     rootIterBest  = m;
                     rootIterScore = score;
                 }
