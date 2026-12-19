@@ -96,6 +96,8 @@ void updateLMRTable();
         int quiescence(Board& board, int alpha, int beta, int ply, Stack* ss);
         // Static eval damped toward 0 as the 50-move counter grows (100% fresh, 50% at the limit).
         static int staticEvaluate(const Board& board);
+        // The fifty-move damping staticEvaluate applies, for a raw eval obtained elsewhere.
+        static int fiftyMoveDamped(int rawEval, const Board& board);
 
         uint64_t nodesSearched;
         // Copy of nodesSearched refreshed at every time poll, so the main thread can sum

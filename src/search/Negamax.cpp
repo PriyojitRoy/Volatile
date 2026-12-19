@@ -167,9 +167,13 @@ namespace VEngine {
              & ~(board.getPieces(Pawn, Both) | board.getPieces(King, Both));
     }
 
-    int Search::staticEvaluate(const Board& board) {
+    int Search::fiftyMoveDamped(int rawEval, const Board& board) {
         const int halfMoves = std::min(board.getHalfMoveClock(), 100);
-        return EvalBackend::evaluate(board) * (200 - halfMoves) / 200;
+        return rawEval * (200 - halfMoves) / 200;
+    }
+
+    int Search::staticEvaluate(const Board& board) {
+        return fiftyMoveDamped(EvalBackend::evaluate(board), board);
     }
 
     std::optional<int> Search::nullMovePrune(Board& board, int depth, int beta, int eval, int ply,
@@ -306,12 +310,16 @@ namespace VEngine {
 
         CorrectionHistory correction(*tables, board);
 
-        // Keep static evals below the decisive range so they are never mistaken for
-        // mate or tablebase scores (which the TT stores relative to the node).
-        const int staticEval = std::clamp(staticEvaluate(board) + correction.value(),
-                                          -SCORE_DECISIVE + 1, SCORE_DECISIVE - 1);
-
         const bool inCheck = board.isCheck();
+
+        // The raw eval comes from the TT when an earlier visit stored it; in check it is not used.
+        // Static evals stay below the decisive range so they are never mistaken for mate or
+        // tablebase scores (which the TT stores relative to the node).
+        const int rawEval = inCheck ? TT_NO_EVAL
+                          : ttHit && ttEntry.eval != TT_NO_EVAL ? ttEntry.eval : EvalBackend::evaluate(board);
+        const int staticEval = inCheck ? 0
+                             : std::clamp(fiftyMoveDamped(rawEval, board) + correction.value(),
+                                          -SCORE_DECISIVE + 1, SCORE_DECISIVE - 1);
 
         // In check the static eval is meaningless, so later plies must not compare against it.
         ss->staticEval = inCheck ? EVAL_NONE : staticEval;
@@ -507,7 +515,7 @@ namespace VEngine {
             correction.update(bestScore - staticEval, depth);
 
         if (!excludedSearch)
-            tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag);
+            tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval);
 
         return bestScore;
     }

@@ -32,14 +32,20 @@ namespace VEngine {
 
     enum TTNodeFlag { TT_EXACT, TT_LOWERBOUND, TT_UPPERBOUND };
 
+    // The raw static eval of a position, before fifty-move damping and correction, is kept so
+    // that a later visit does not evaluate again; TT_NO_EVAL marks entries without one.
+    constexpr int TT_NO_EVAL = -32768;
+
     struct alignas(16) TTEntry {
         uint64_t key;
         Move move;
         int16_t value;
-        int16_t depth;
-        uint8_t flag;
-        uint8_t age;
+        int16_t eval;
+        uint8_t depth;
+        uint8_t flag : 2;
+        uint8_t age : 6;     // TranspositionTable::generation, which counts searches modulo 64
     };
+    static_assert(sizeof(TTEntry) == 16, "four TT entries must fill one cache line");
 
     // Scores at or beyond this bound are distance-dependent (mate and tablebase results)
     // and are stored relative to the node rather than the root.
@@ -77,7 +83,7 @@ namespace VEngine {
         void newSearch();
         void resize(unsigned long mb);
         bool probe(uint64_t key, TTEntry& entry);
-        void store(uint64_t key, Move move, int value, int depth, TTNodeFlag flag);
+        void store(uint64_t key, Move move, int value, int depth, TTNodeFlag flag, int eval = TT_NO_EVAL);
 
     private:
         struct alignas(64) Cluster {

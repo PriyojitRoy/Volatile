@@ -66,7 +66,9 @@ namespace VEngine {
         TTEntry entry{};
         Move ttMove;
         Move bestMove;
-        if (cacheable && tt.probe(key, entry)) {
+        int rawEval = TT_NO_EVAL;   // stays unset in check
+        const bool ttHit = cacheable && tt.probe(key, entry);
+        if (ttHit) {
             ttMove = entry.move;
             int value = entry.value;
             value = scoreFromTT(value, ply);
@@ -76,7 +78,7 @@ namespace VEngine {
 
         auto finish = [&](int value, TTNodeFlag flag) {
             if (cacheable && !stopSearch && (entry.key != key || entry.depth <= 0)) {
-                tt.store(key, bestMove, scoreToTT(value, ply), 0, flag);
+                tt.store(key, bestMove, scoreToTT(value, ply), 0, flag, rawEval);
             }
             return value;
         };
@@ -85,11 +87,12 @@ namespace VEngine {
         int bestScore = -INF;
 
         if (!inCheck) {
-            int rawEval = staticEvaluate(board);
+            rawEval = ttHit && entry.eval != TT_NO_EVAL ? entry.eval : EvalBackend::evaluate(board);
 
             CorrectionHistory correction(*tables, board);
 
-            standPat = std::clamp(rawEval + correction.value(), -SCORE_DECISIVE + 1, SCORE_DECISIVE - 1);
+            standPat = std::clamp(fiftyMoveDamped(rawEval, board) + correction.value(),
+                                  -SCORE_DECISIVE + 1, SCORE_DECISIVE - 1);
             bestScore = standPat;
 
             if (standPat >= beta) return finish(standPat, TT_LOWERBOUND);
