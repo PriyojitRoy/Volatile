@@ -252,8 +252,10 @@ std::optional<int> Search::probCut(Board& board, int depth, int beta, int ply, S
         board.unmakeMove(capture);
         if (stopSearch)
             return 0;
-        if (score >= probBeta)
+        if (score >= probBeta) {
+            tt.store(board.getZorbitKey(), capture, scoreToTT(score, ply), depth - PROBCUT_REDUCTION, TT_LOWERBOUND);
             return score;
+        }
     }
     return std::nullopt;
 }
@@ -398,7 +400,11 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
             return *score;
     }
 
-    if (canPrune && depth >= PROBCUT_MIN_DEPTH && depth > PROBCUT_REDUCTION && std::abs(beta) < SCORE_MATE_BOUND) {
+    // ProbCut is skipped when a TT entry nearly as deep as its search already says it would fail.
+    const bool ttRulesOutProbCut = ttHit && ttEntry.depth >= depth - PROBCUT_REDUCTION &&
+                                   ttValue < beta + PROBCUT_BASE_MARGIN + depth * PROBCUT_DEPTH_MULTIPLIER;
+    if (canPrune && depth >= PROBCUT_MIN_DEPTH && depth > PROBCUT_REDUCTION && std::abs(beta) < SCORE_MATE_BOUND &&
+        !ttRulesOutProbCut) {
         if (auto score = probCut(board, depth, beta, ply, ss, hashMove, cutNode))
             return *score;
     }
