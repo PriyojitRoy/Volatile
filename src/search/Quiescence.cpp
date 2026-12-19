@@ -110,9 +110,15 @@ namespace VEngine {
         uint64_t pinned = board.getKingBlockers()[board.getSideToMove()] & board.getOccupancy()[board.getSideToMove()];
         uint64_t checkers = board.getCheckersBB();
 
+        int quietEvasions = 0;
         while ((m = mp.nextMove()).getData() != 0) {
             if (m.getData() == ss->excludedMove.getData()) continue;
-            if (!inCheck && m.getFlags() < FLAG_CAPTURE_MIN) continue;
+            const bool isQuiet = m.getFlags() < FLAG_CAPTURE_MIN;
+            if (!inCheck && isQuiet) continue;
+            // In check, once an evasion has shown the position is not lost, a few quiet evasions
+            // are enough: the rest are ordered last for a reason and rarely change the score.
+            if (inCheck && isQuiet && quietEvasions >= QS_MAX_QUIET_EVASIONS && bestScore > -SCORE_MATE_BOUND)
+                continue;
             if (!inCheck && m.getFlags() >= FLAG_CAPTURE_MIN && !mp.seeAtLeast(QS_SEE_THRESHOLD)) continue;
 
             if (!board.isLegalFast(m, pinned, checkers)) continue;
@@ -120,6 +126,7 @@ namespace VEngine {
             ss->movedPieceIndex = board.getPieceAt(m.getFrom());
             board.makeMove(m, st);
             legalMoves++;
+            quietEvasions += inCheck && isQuiet;
             ss->currentMove = m;
 
             int score = -quiescence(board, -beta, -alpha, ply + 1, ss + 1);
