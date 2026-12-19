@@ -80,16 +80,24 @@ namespace VEngine {
         int alpha = std::max(-INF, prevScore - delta);
         int beta = std::min(INF, prevScore + delta);
         int failCount = 0;
+        int failHighs = 0;   // consecutive fail-highs; each re-search goes one ply shallower
         while (true) {
-            const int score = negamax(board, depth, alpha, beta, 0, ss, true);
+            const int score = negamax(board, std::max(1, depth - failHighs), alpha, beta, 0, ss, true);
             if (stopSearch) return score;
 
+            // Widen from the score that fell outside the window, not from the old bound. After a
+            // fail-low, beta moves down to the middle of the old window, which a fail-low shows
+            // was too optimistic; after a fail-high the re-search can be shallower, since a move
+            // that beat beta is likely to do so again.
             if (score <= alpha) {
                 failCount++;
-                alpha = std::max(-INF, alpha - delta);
+                beta = (alpha + beta) / 2;
+                alpha = std::max(-INF, score - delta);
+                failHighs = 0;
             } else if (score >= beta) {
                 failCount++;
-                beta = std::min(INF, beta + delta);
+                beta = std::min(INF, score + delta);
+                failHighs = std::min(failHighs + 1, ASPIRATION_FH_MAX_REDUCTION);
             } else {
                 return score;
             }

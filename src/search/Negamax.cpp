@@ -485,7 +485,7 @@ namespace VEngine {
                 bestScore = score;
                 bestMove = m;
                 if (score > alpha) {
-                    if (ply == 0 && depth == rootDepth && !excludedSearch) { rootIterBest = m; rootIterScore = score; }
+                    if (ply == 0 && !excludedSearch) { rootIterBest = m; rootIterScore = score; }
                     if (isPV && !excludedSearch) updatePV(*pvTable, ply, m);
                     alpha = score;
                     if (alpha >= beta) {
