@@ -365,8 +365,9 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
     // In check the static eval is meaningless, so later plies must not compare against it.
     ss->staticEval = inCheck ? EVAL_NONE : staticEval;
 
-    // Plies 0-1 read the stack sentinels, which hold EVAL_NONE (unknown).
-    const int prevStaticEval = (ss - 2)->staticEval;
+    // When the side to move was in check two plies ago, compare with four plies ago instead.
+    // Near the root these read the stack sentinels, which hold EVAL_NONE (unknown).
+    const int prevStaticEval = (ss - 2)->staticEval != EVAL_NONE ? (ss - 2)->staticEval : (ss - 4)->staticEval;
     const bool improving     = !inCheck && (prevStaticEval == EVAL_NONE || staticEval >= prevStaticEval);
 
     // A TT bound on the right side of the static eval is a better estimate than the eval.

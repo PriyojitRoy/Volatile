@@ -76,7 +76,7 @@ void runEvaluationRegressions() {
     Search search;
     search.isPondering = true;
     Stack stack[MAX_PLY + 10]{};
-    Stack* ss = stack + 2;
+    Stack* ss = stack + STACK_OFFSET;
 
 #ifndef USE_NNUE
     b.parseFen("7k/7r/8/4P3/3K4/8/8/R7 w - - 0 1");
