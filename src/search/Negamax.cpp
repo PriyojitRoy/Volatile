@@ -426,8 +426,11 @@ namespace VEngine {
             if (legalMoves > 0 && !inCheck && !isPV && isQuiet && !board.givesCheck(m, discoverers)) {
                 const bool killer = isKiller(*tables, ply, m);
 
-                if (depth <= HISTORY_PRUNING_MAX_DEPTH && !killer
-                    && histScore < -(HISTORY_PRUNING_BASE + depth * HISTORY_PRUNING_MULTIPLIER) * depth)
+                // History pruning is gated on the depth the move would get after LMR, as late moves
+                // are searched shallowly anyway. Gating on the raw depth cut most quiets at depth 1-2,
+                // where nearly all entries are negative (one bonus per cutoff, a malus for each other quiet).
+                const int lmrDepth = std::max(0, depth - 1 - int(LMRTable[depth][std::min(legalMoves + 1, LMR_MAX_MOVES_CALC)]));
+                if (lmrDepth <= HISTORY_PRUNING_MAX_DEPTH && !killer && histScore < -HISTORY_PRUNING_MARGIN * depth)
                     continue;
 
                 const int lmpThreshold = (improving ? LMP_BASE_IMPROVING : LMP_BASE_NON_IMPROVING) + (depth * LMP_DEPTH_MULTIPLIER);

@@ -159,11 +159,10 @@ namespace VEngine {
                 std::cout << "option name FUTILITY_BASE_MARGIN type spin default " << FUTILITY_BASE_MARGIN << " min 17 max 350" << std::endl;
                 std::cout << "option name FUTILITY_DEPTH_MARGIN type spin default " << FUTILITY_DEPTH_MARGIN << " min 20 max 400" << std::endl;
                 std::cout << "option name SEE_PRUNING_MULTIPLIER type spin default " << SEE_PRUNING_MULTIPLIER << " min 30 max 300" << std::endl;
-                std::cout << "option name HISTORY_PRUNING_BASE type spin default " << HISTORY_PRUNING_BASE << " min 100 max 1000" << std::endl;
-                std::cout << "option name HISTORY_PRUNING_MULTIPLIER type spin default " << HISTORY_PRUNING_MULTIPLIER << " min -10 max 30" << std::endl;
+                std::cout << "option name HISTORY_PRUNING_MARGIN type spin default " << HISTORY_PRUNING_MARGIN << " min 100 max 6000" << std::endl;
                 std::cout << "option name LMR_FAIL_HIGH_MIN type spin default " << LMR_FAIL_HIGH_MIN << " min 1 max 8" << std::endl;
                 std::cout << "option name CAPTURE_HISTORY_DIVISOR type spin default " << CAPTURE_HISTORY_DIVISOR << " min 4 max 64" << std::endl;
-                std::cout << "option name HISTORY_PRUNING_MAX_DEPTH type spin default " << HISTORY_PRUNING_MAX_DEPTH << " min 1 max 12" << std::endl;
+                std::cout << "option name HISTORY_PRUNING_MAX_DEPTH type spin default " << HISTORY_PRUNING_MAX_DEPTH << " min 0 max 12" << std::endl;
                 std::cout << "option name LMR_PV_REDUCT type spin default " << LMR_PV_REDUCT << " min -3 max 0" << std::endl;
                 std::cout << "option name LMR_NON_IMPROVING_REDUCT type spin default " << LMR_NON_IMPROVING_REDUCT << " min 0 max 3" << std::endl;
                 std::cout << "option name LMR_FAIL_HIGH_REDUCT type spin default " << LMR_FAIL_HIGH_REDUCT << " min 0 max 3" << std::endl;
