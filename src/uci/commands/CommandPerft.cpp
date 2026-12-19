@@ -64,7 +64,7 @@ namespace VEngine {
             if (depth == 0) return 1;
             
             Stack stack[MAX_PLY + 10] = {};
-            Stack* ss = stack + 2;
+            Stack* ss = stack + STACK_OFFSET;
 
             TTEntry ttEntry;
             Move ttMove;

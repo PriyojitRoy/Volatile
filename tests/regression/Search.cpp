@@ -45,7 +45,7 @@ void runSearchRegressions(int argc, char** argv) {
     Search search;
     search.isPondering = true;
     Stack stack[MAX_PLY + 10]{};
-    Stack* ss = stack + 2;
+    Stack* ss = stack + STACK_OFFSET;
 
     b.parseFen("7k/P7/8/8/8/8/8/7K w - - 0 1");
     check(see(b, Move(48, 56, PromotionQueen)) == 800, "SEE quiet queen promotion");

@@ -43,6 +43,9 @@ namespace VEngine {
         int capturedPieceIndex = 0;
     };
 
+    // Plies below the root that search code may read through ss - n; those entries stay empty.
+    constexpr int STACK_OFFSET = 4;
+
 void updateLMRTable();
     struct SearchIteration {
         int depth;

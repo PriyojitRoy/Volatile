@@ -41,7 +41,7 @@ void runMoveGenerationRegressions() {
     Search search;
     search.isPondering = true;
     Stack stack[MAX_PLY + 10]{};
-    Stack* ss = stack + 2;
+    Stack* ss = stack + STACK_OFFSET;
 
     b.parseFen(StartFen);
     check(perft(b, 4) == 197281, "start position perft 4");
