@@ -148,6 +148,7 @@ template <class Sink> inline void generateAttacksAndMobility(EvalContext& ctx, S
                                        });
                 }
 
+                ctx.attacked2[c] |= ctx.allAttacks[c] & pieceAttacks;
                 ctx.attacks[c][p] |= pieceAttacks;
                 ctx.allAttacks[c] |= pieceAttacks;
 

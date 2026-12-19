@@ -45,6 +45,7 @@ struct EvalContext {
     int kingAttackers[2]     = {0, 0};
     int kingAttackUnits[2]   = {0, 0};
     uint64_t kingPressure[2] = {0, 0};
+    uint64_t attacked2[2]    = {0, 0}; // squares attacked by at least two pieces of a colour
 };
 } // namespace VEngine
 #endif // VENGINE_EVAL_HCE_EVALCONTEXT_H
