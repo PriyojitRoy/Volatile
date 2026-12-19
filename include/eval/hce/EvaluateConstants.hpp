@@ -107,6 +107,8 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t weak_unopposed_pawn;   // isolated or backward pawn with no enemy pawn ahead on its file
+    extern const int32_t weak_lever;   // pawn attacked by two enemy pawns and defended by none
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H
