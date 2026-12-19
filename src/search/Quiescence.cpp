@@ -88,7 +88,7 @@ int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
 
     auto finish = [&](int value, TTNodeFlag flag) {
         if (cacheable && !stopSearch && (entry.key != key || entry.depth <= 0)) {
-            tt.store(key, bestMove, scoreToTT(value, ply), 0, flag, rawEval);
+            tt.store(key, bestMove, scoreToTT(value, ply), 0, flag, rawEval, ttHit && entry.pv);
         }
         return value;
     };

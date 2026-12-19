@@ -43,7 +43,8 @@ struct alignas(16) TTEntry {
     int16_t eval;
     uint8_t depth;
     uint8_t flag : 2;
-    uint8_t age : 6; // TranspositionTable::generation, which counts searches modulo 64
+    uint8_t pv : 1;  // the position was on a principal variation when stored
+    uint8_t age : 5; // TranspositionTable::generation, which counts searches modulo 32
 };
 static_assert(sizeof(TTEntry) == 16, "four TT entries must fill one cache line");
 
@@ -83,7 +84,7 @@ public:
     void newSearch();
     void resize(unsigned long mb);
     bool probe(uint64_t key, TTEntry& entry);
-    void store(uint64_t key, Move move, int value, int depth, TTNodeFlag flag, int eval = TT_NO_EVAL);
+    void store(uint64_t key, Move move, int value, int depth, TTNodeFlag flag, int eval = TT_NO_EVAL, bool pv = false);
 
 private:
     struct alignas(64) Cluster {

@@ -134,7 +134,7 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
 
 struct LmrContext {
     int depth, legalMoves, ply, histScore;
-    bool isQuiet, isBadCapture, isPV, improving, cutNode;
+    bool isQuiet, isBadCapture, isPV, improving, cutNode, ttPv;
 };
 
 static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, const LmrContext& c) {
@@ -144,6 +144,8 @@ static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, co
         reduction -= c.histScore / LMR_HISTORY_DIVISOR;
     if (c.isPV)
         reduction += LMR_PV_REDUCT;
+    if (c.ttPv)
+        reduction -= LMR_TTPV_REDUCT;
     if (!c.improving)
         reduction += LMR_NON_IMPROVING_REDUCT;
     if (c.cutNode)
@@ -308,7 +310,9 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
     TTEntry ttEntry{};
     Move hashMove;
     const bool ttHit = tt.probe(board.getZorbitKey(), ttEntry);
-    int ttValue      = ttEntry.value;
+    // A position that has been on a principal variation stays important even in a null-window search.
+    const bool ttPv = isPV || (ttHit && ttEntry.pv);
+    int ttValue     = ttEntry.value;
 
     if (ttHit) {
         hashMove = ttEntry.move;
@@ -512,7 +516,7 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
                 (isQuiet || isBadCapture))
                 reduction = lateMoveReduction(
                     *tables, ss, m,
-                    {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode});
+                    {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode, ttPv});
 
             score = -negamax(board, newDepth - reduction, -alpha - 1, -alpha, ply + 1, ss + 1, false, true);
             if (score > alpha && reduction > 0)
@@ -568,7 +572,7 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
         correction.update(bestScore - staticEval, depth);
 
     if (!excludedSearch)
-        tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval);
+        tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval, ttPv);
 
     return bestScore;
 }
