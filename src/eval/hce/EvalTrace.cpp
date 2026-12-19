@@ -99,6 +99,8 @@ namespace VEngine {
                 term("Imbalance", "Knight by pawns", knight_pawn_scaling),
                 term("Imbalance", "Bishop by pawns", bishop_pawn_scaling),
                 term("Imbalance", "Rook by pawns", rook_pawn_scaling),
+                term("Imbalance", "Own piece pairs", imbalance_ours),
+                term("Imbalance", "Against enemy pieces", imbalance_theirs),
                 term("Endgame", "King to own pawns", king_pawn_distance),
                 term("Endgame", "Tarrasch rook", endgame_tarrasch_bonus),
                 term("Endgame", "Bad bishop", endgame_bad_bishop_penalty),

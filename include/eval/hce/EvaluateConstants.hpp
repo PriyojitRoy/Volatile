@@ -107,6 +107,8 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t imbalance_ours[4][4];   // own piece-count pairs (N, B, R, Q): [i][j] scores count_i * count_j, j <= i
+    extern const int32_t imbalance_theirs[4][4];   // own count_i times enemy count_j (N, B, R, Q), j < i
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H
