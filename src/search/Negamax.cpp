@@ -514,8 +514,11 @@ namespace VEngine {
             && !(flag == TT_UPPERBOUND && bestScore >= staticEval))
             correction.update(bestScore - staticEval, depth);
 
+        // After a fail-low no move beat alpha, so the "best" one only has the highest upper bound;
+        // storing no move keeps the move an earlier search of this position found.
         if (!excludedSearch)
-            tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval);
+            tt.store(board.getZorbitKey(), flag == TT_UPPERBOUND ? Move() : bestMove,
+                     scoreToTT(bestScore, ply), depth, flag, rawEval);
 
         return bestScore;
     }

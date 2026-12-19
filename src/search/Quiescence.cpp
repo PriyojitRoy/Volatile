@@ -78,7 +78,7 @@ namespace VEngine {
 
         auto finish = [&](int value, TTNodeFlag flag) {
             if (cacheable && !stopSearch && (entry.key != key || entry.depth <= 0)) {
-                tt.store(key, bestMove, scoreToTT(value, ply), 0, flag, rawEval);
+                tt.store(key, flag == TT_UPPERBOUND ? Move() : bestMove, scoreToTT(value, ply), 0, flag, rawEval);
             }
             return value;
         };
