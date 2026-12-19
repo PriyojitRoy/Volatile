@@ -208,6 +208,27 @@ template <class Sink> inline void evaluateImbalance(EvalContext& ctx, Sink& sink
         sink(bishop_pawn_scaling, c, -pawnDelta * bishops);
         sink(rook_pawn_scaling, c, -pawnDelta * rooks);
     }
+
+    // Interactions between piece counts, such as two rooks or a queen and rook doing the same
+    // job. Only one entry per pair is scored: ours[i][j] with j <= i and theirs[i][j] with
+    // j < i (theirs[j][i] would only repeat theirs[i][j] with the sign flipped).
+    int count[2][4];
+    for (int c = White; c <= Black; c++)
+        for (int i = 0; i < 4; i++)
+            count[c][i] = Bitboard::countBits(ctx.pieces[c][Knight + i]);
+    for (int c = White; c <= Black; c++) {
+        const int them = 1 - c;
+        for (int i = 0; i < 4; i++) {
+            if (!count[c][i])
+                continue;
+            for (int j = 0; j <= i; j++)
+                if (count[c][j])
+                    sink(imbalance_ours[i][j], c, count[c][i] * count[c][j]);
+            for (int j = 0; j < i; j++)
+                if (count[them][j])
+                    sink(imbalance_theirs[i][j], c, count[c][i] * count[them][j]);
+        }
+    }
 }
 
 template <class Sink> inline void evaluatePiecePlacement(EvalContext& ctx, Sink& sink) {

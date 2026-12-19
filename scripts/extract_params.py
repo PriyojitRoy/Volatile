@@ -164,6 +164,12 @@ def extract():
     lines.append(f"endgame_flank_majority_bonus {mg} {eg}")
     mg, eg = get_single('endgame_king_penetration_bonus')
     lines.append(f"endgame_king_penetration_bonus {mg} {eg}")
+    match = re.search(r'const\s+int32_t\s+imbalance_ours\[\d+\]\[\d+\]\s*=\s*\{(.+?)\};', content, re.DOTALL)
+    for i, (mg, eg) in enumerate(S_PATTERN.findall(match.group(1))):
+        lines.append(f"imbalance_ours_{i//4}_{i%4} {mg} {eg}")
+    match = re.search(r'const\s+int32_t\s+imbalance_theirs\[\d+\]\[\d+\]\s*=\s*\{(.+?)\};', content, re.DOTALL)
+    for i, (mg, eg) in enumerate(S_PATTERN.findall(match.group(1))):
+        lines.append(f"imbalance_theirs_{i//4}_{i%4} {mg} {eg}")
 
     # 18. Piece Values (MG and EG are separate arrays, must be zipped)
     mg_match = re.search(r'const\s+int32_t\s+PieceValueMG\[6\]\s*=\s*\{(.+?)\};', content, re.DOTALL)
