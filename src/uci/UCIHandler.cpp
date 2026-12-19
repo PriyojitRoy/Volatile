@@ -135,6 +135,8 @@ void UCIHandler::registerCommands() {
                       << std::endl;
             std::cout << "option name SEE_PRUNING_MAX_DEPTH type spin default " << SEE_PRUNING_MAX_DEPTH
                       << " min 1 max 8" << std::endl;
+            std::cout << "option name QUIET_SEE_MAX_DEPTH type spin default " << QUIET_SEE_MAX_DEPTH << " min 0 max 16"
+                      << std::endl;
             std::cout << "option name GREAT_HISTORY_SCORE type spin default " << GREAT_HISTORY_SCORE
                       << " min 800 max 8000" << std::endl;
             std::cout << "option name HISTORY_MAX_BONUS type spin default " << HISTORY_MAX_BONUS
@@ -205,6 +207,8 @@ void UCIHandler::registerCommands() {
                       << " min 20 max 400" << std::endl;
             std::cout << "option name SEE_PRUNING_MULTIPLIER type spin default " << SEE_PRUNING_MULTIPLIER
                       << " min 30 max 300" << std::endl;
+            std::cout << "option name QUIET_SEE_MULTIPLIER type spin default " << QUIET_SEE_MULTIPLIER
+                      << " min 1 max 100" << std::endl;
             std::cout << "option name HISTORY_PRUNING_BASE type spin default " << HISTORY_PRUNING_BASE
                       << " min 100 max 1000" << std::endl;
             std::cout << "option name HISTORY_PRUNING_MULTIPLIER type spin default " << HISTORY_PRUNING_MULTIPLIER
