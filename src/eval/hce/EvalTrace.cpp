@@ -69,6 +69,7 @@ const std::vector<Term>& terms() {
         term("Passed pawns", "Unstoppable", unstoppable_passer),
         term("Knights", "Outpost", knight_outpost),
         term("Knights", "Trapped", trapped_knight_penalty),
+        term("Knights", "Reachable outpost", knight_reachable_outpost),
         term("Bishops", "Pair", bishop_pair),
         term("Bishops", "Outpost", bishop_outpost),
         term("Bishops", "Trapped", trapped_bishop_penalty),
