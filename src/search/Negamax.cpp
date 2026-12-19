@@ -387,6 +387,12 @@ namespace VEngine {
                 return seScore;
             } else if (ttValue >= beta) {
                 seExtension = -2;
+            } else if (cutNode) {
+                // Not singular, and a cut node is expected to fail high on some move anyway.
+                seExtension = -SE_CUTNODE_REDUCT;
+            } else if (ttValue <= seScore) {
+                // Another move scores as well as the TT move's stored value.
+                seExtension = -SE_NOT_BETTER_REDUCT;
             }
         }
 
