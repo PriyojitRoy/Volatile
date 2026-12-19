@@ -107,6 +107,7 @@ extern const int32_t endgame_tarrasch_bonus;
 extern const int32_t endgame_bad_bishop_penalty;
 extern const int32_t endgame_flank_majority_bonus;
 extern const int32_t endgame_king_penetration_bonus;
+extern const int32_t king_protector[2]; // per square between our king and our knight [0] or bishop [1]
 } // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

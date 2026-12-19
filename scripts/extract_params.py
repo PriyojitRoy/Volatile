@@ -164,6 +164,7 @@ def extract():
     lines.append(f"endgame_flank_majority_bonus {mg} {eg}")
     mg, eg = get_single('endgame_king_penetration_bonus')
     lines.append(f"endgame_king_penetration_bonus {mg} {eg}")
+    add_array('king_protector', 2)
 
     # 18. Piece Values (MG and EG are separate arrays, must be zipped)
     mg_match = re.search(r'const\s+int32_t\s+PieceValueMG\[6\]\s*=\s*\{(.+?)\};', content, re.DOTALL)
