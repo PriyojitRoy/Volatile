@@ -169,10 +169,8 @@ void executeSetOption(UCIHandler& handler, std::istringstream& ss) {
         FUTILITY_DEPTH_MARGIN = std::stoi(value);
     } else if (name == "SEE_PRUNING_MULTIPLIER") {
         SEE_PRUNING_MULTIPLIER = std::stoi(value);
-    } else if (name == "HISTORY_PRUNING_BASE") {
-        HISTORY_PRUNING_BASE = std::stoi(value);
-    } else if (name == "HISTORY_PRUNING_MULTIPLIER") {
-        HISTORY_PRUNING_MULTIPLIER = std::stoi(value);
+    } else if (name == "HISTORY_PRUNING_MARGIN") {
+        HISTORY_PRUNING_MARGIN = std::stoi(value);
     } else if (name == "LMR_FAIL_HIGH_MIN") {
         LMR_FAIL_HIGH_MIN = std::stoi(value);
     } else if (name == "CAPTURE_HISTORY_DIVISOR") {
