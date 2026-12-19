@@ -107,6 +107,7 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t weak_queen;   // queen with an enemy rook or bishop behind exactly one piece on its line
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

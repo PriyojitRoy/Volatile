@@ -171,6 +171,7 @@ namespace VEngine {
         evaluateImbalance(ctx, sink);
         evaluateThreatMaps(ctx, sink);
         evaluateAdvancedThreats(ctx, sink);
+        evaluateWeakQueen(ctx, sink);
         evaluateKingSafety(ctx, sink);
     }
 
