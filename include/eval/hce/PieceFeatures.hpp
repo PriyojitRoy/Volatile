@@ -148,6 +148,7 @@ template <class Sink> inline void generateAttacksAndMobility(EvalContext& ctx, S
                                        });
                 }
 
+                ctx.attacked2[c] |= ctx.allAttacks[c] & pieceAttacks;
                 ctx.attacks[c][p] |= pieceAttacks;
                 ctx.allAttacks[c] |= pieceAttacks;
 
@@ -180,6 +181,7 @@ template <class Sink> inline void visitPieceFeatures(EvalContext& ctx, Sink& sin
     evaluateImbalance(ctx, sink);
     evaluateThreatMaps(ctx, sink);
     evaluateAdvancedThreats(ctx, sink);
+    evaluateQueenThreats(ctx, sink);
     evaluateKingSafety(ctx, sink);
 }
 

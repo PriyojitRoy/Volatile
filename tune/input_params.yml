@@ -979,6 +979,8 @@ endgame_tarrasch_bonus -12 109
 endgame_bad_bishop_penalty 3 6
 endgame_flank_majority_bonus -9 12
 endgame_king_penetration_bonus -102 80
+knight_on_queen 24 16
+slider_on_queen 90 27
 piece_value_0 208 307
 piece_value_1 534 1214
 piece_value_2 527 1222

@@ -101,6 +101,28 @@ template <class Sink> inline void evaluateAdvancedThreats(EvalContext& ctx, Sink
     }
 }
 
+// Squares from which our knights, or our bishops and rooks backed by a second attacker, could
+// attack a lone enemy queen next move without being taken by a pawn or outnumbered there.
+// Such threats count double when the other side has no queen.
+template <class Sink> inline void evaluateQueenThreats(EvalContext& ctx, Sink& sink) {
+    for (int c = White; c <= Black; c++) {
+        const int them = 1 - c;
+        if (Bitboard::countBits(ctx.pieces[them][Queen]) != 1)
+            continue;
+        const int queen                  = Bitboard::getLsb(ctx.pieces[them][Queen]);
+        const int weight                 = ctx.pieces[c][Queen] ? 1 : 2;
+        const uint64_t stronglyProtected = ctx.pawnAttacks[them] | (ctx.attacked2[them] & ~ctx.attacked2[c]);
+        const uint64_t safe              = ctx.mobilityArea[c] & ~ctx.pieces[c][Pawn] & ~stronglyProtected;
+
+        if (const uint64_t knight = ctx.attacks[c][Knight] & Bitboard::getKnightAttacks(queen) & safe)
+            sink(knight_on_queen, c, weight * Bitboard::countBits(knight));
+        const uint64_t sliders = (ctx.attacks[c][Bishop] & Bitboard::getBishopAttacks(queen, ctx.occ)) |
+                                 (ctx.attacks[c][Rook] & Bitboard::getRookAttacks(queen, ctx.occ));
+        if (const uint64_t slider = sliders & safe & ctx.attacked2[c])
+            sink(slider_on_queen, c, weight * Bitboard::countBits(slider));
+    }
+}
+
 } // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_THREATFEATURES_H

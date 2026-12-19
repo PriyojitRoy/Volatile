@@ -94,6 +94,8 @@ const std::vector<Term>& terms() {
         term("Threats", "Hanging pieces", hanging_piece_penalty),
         term("Threats", "Hanging, side to move", hanging_side_to_move),
         term("Threats", "Safe pawn push threat", safe_pawn_push_threat),
+        term("Threats", "Knight can hit queen", knight_on_queen),
+        term("Threats", "Slider can hit queen", slider_on_queen),
         term("Space", "Space", space_weight),
         term("Imbalance", "Knight by pawns", knight_pawn_scaling),
         term("Imbalance", "Bishop by pawns", bishop_pawn_scaling),
