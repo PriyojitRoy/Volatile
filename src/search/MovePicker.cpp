@@ -177,6 +177,10 @@ namespace VEngine {
             Move ownPrev = (ss - 2)->currentMove;
             if (ownPrev.getData() != 0)
                 score += tables.contHistory2[board.getSideToMove()][(ss - 2)->movedPieceIndex][ownPrev.getTo()][board.getPieceAt(m.getFrom())][m.getTo()];
+            const Move ownPrev2 = (ss - 4)->currentMove;
+            if (ownPrev2.getData() != 0)
+                score += tables.contHistory4[board.getSideToMove()][(ss - 4)->movedPieceIndex][ownPrev2.getTo()]
+                                            [board.getPieceAt(m.getFrom())][m.getTo()] * CONT_HIST4_WEIGHT_PCT / 100;
             Move prevM = (ss - 1)->currentMove;
             if (prevM.getData() != 0) {
                 int prevPiece = (ss - 1)->movedPieceIndex;
