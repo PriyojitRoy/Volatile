@@ -557,6 +557,11 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
     if (legalMoves == 0)
         return excludedSearch ? alpha : (inCheck ? (-MATE_SCORE + ply) : 0);
 
+    // A null-window fail-high proves only that the score is at least beta; the margin above it
+    // is unreliable. Blend it toward beta, less at higher depth, so parents do not over-trust it.
+    if (!isPV && bestScore > beta && std::abs(bestScore) < SCORE_DECISIVE && std::abs(beta) < SCORE_DECISIVE)
+        bestScore = (bestScore * depth + beta) / (depth + 1);
+
     const TTNodeFlag flag =
         (bestScore >= beta) ? TT_LOWERBOUND : (bestScore > originalAlpha ? TT_EXACT : TT_UPPERBOUND);
 
