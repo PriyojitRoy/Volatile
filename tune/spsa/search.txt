@@ -23,3 +23,4 @@ LMR_HISTORY_DIVISOR,      1584,  8000
 PROBCUT_BASE_MARGIN,       100,   400
 c1,                        0.5,   2.0   # LMR table: reduction = c1 + log(depth) log(moves) / c2
 c2,                        1.0,   4.0
+CONT_HIST4_WEIGHT_PCT,       25,   200

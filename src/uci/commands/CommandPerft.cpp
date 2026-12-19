@@ -64,7 +64,7 @@ static uint64_t runMPerftHelper(Search& searcher, Board& board, int depth, int p
         return 1;
 
     Stack stack[MAX_PLY + 10] = {};
-    Stack* ss                 = stack + 2;
+    Stack* ss                 = stack + STACK_OFFSET;
 
     TTEntry ttEntry;
     Move ttMove;

@@ -68,7 +68,7 @@ static bool isKiller(const HistoryTables& t, int ply, Move m) {
     return t.killers[ply][0] == m || t.killers[ply][1] == m;
 }
 
-// Butterfly history plus both continuation histories, as used for quiet-move pruning and LMR.
+// Butterfly history plus the continuation histories, as used for quiet-move pruning and LMR.
 static int quietHistoryScore(const HistoryTables& t, int stm, Move m, const Stack* ss) {
     int score       = t.history[stm][m.getFrom()][m.getTo()];
     const Move prev = (ss - 1)->currentMove;
@@ -77,6 +77,10 @@ static int quietHistoryScore(const HistoryTables& t, int stm, Move m, const Stac
     const Move ownPrev = (ss - 2)->currentMove;
     if (ownPrev.getData() != 0)
         score += t.contHistory2[stm][(ss - 2)->movedPieceIndex][ownPrev.getTo()][ss->movedPieceIndex][m.getTo()];
+    const Move ownPrev2 = (ss - 4)->currentMove;
+    if (ownPrev2.getData() != 0)
+        score += t.contHistory4[stm][(ss - 4)->movedPieceIndex][ownPrev2.getTo()][ss->movedPieceIndex][m.getTo()] *
+                 CONT_HIST4_WEIGHT_PCT / 100;
     return score;
 }
 
@@ -88,6 +92,9 @@ static void updateContinuations(HistoryTables& t, int stm, const Stack* ss, int 
     const Move ownPrev = (ss - 2)->currentMove;
     if (ownPrev.getData() != 0)
         updateHistory(t.contHistory2[stm][(ss - 2)->movedPieceIndex][ownPrev.getTo()][piece][m.getTo()], bonus);
+    const Move ownPrev2 = (ss - 4)->currentMove;
+    if (ownPrev2.getData() != 0)
+        updateHistory(t.contHistory4[stm][(ss - 4)->movedPieceIndex][ownPrev2.getTo()][piece][m.getTo()], bonus);
 }
 
 // Beta cutoff by `best`: reward it and penalise the moves of the same kind searched before it.

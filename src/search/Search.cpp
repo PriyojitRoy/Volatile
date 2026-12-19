@@ -62,6 +62,7 @@ void Search::prepareSearchTables() {
     std::memset(tables->captureHistory, 0, sizeof(tables->captureHistory));
     std::memset(tables->contHistory, 0, sizeof(tables->contHistory));
     std::memset(tables->contHistory2, 0, sizeof(tables->contHistory2));
+    std::memset(tables->contHistory4, 0, sizeof(tables->contHistory4));
     std::memset(tables->pawnCorrHist, 0, sizeof(tables->pawnCorrHist));
     std::memset(tables->nonPawnCorrHist, 0, sizeof(tables->nonPawnCorrHist));
     std::memset(tables->minorCorrHist, 0, sizeof(tables->minorCorrHist));
@@ -109,7 +110,7 @@ int Search::aspirationSearch(Board& board, int depth, int prevScore, Stack* ss) 
 // Odd helpers start one ply deeper so the threads do not search the same depths in lockstep.
 void Search::helperSearch(Board board, int maxDepth, int helperIndex) {
     std::fill(std::begin(stack), std::end(stack), Stack{});
-    Stack* ss = stack + 2;
+    Stack* ss = stack + STACK_OFFSET;
     std::memset(tables->killers, 0, sizeof(tables->killers));
     int prevScore = 0;
     for (int depth = 1 + (helperIndex & 1); depth <= maxDepth && !stopSearch; ++depth) {
@@ -203,7 +204,7 @@ Move Search::getBestMove(Board& board, int optimumTime, int maximumTime, int max
     TimeManager timeManager{optimumTime, maximumTime, optimumTime};
 
     std::fill(std::begin(stack), std::end(stack), Stack{});
-    Stack* ss = stack + 2;
+    Stack* ss = stack + STACK_OFFSET;
 
     Move bestMove;
     if (countRootMoves(board, *this, ss, bestMove) == 1)
