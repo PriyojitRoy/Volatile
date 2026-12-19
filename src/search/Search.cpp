@@ -65,6 +65,7 @@ namespace VEngine {
         std::memset(tables->nonPawnCorrHist, 0, sizeof(tables->nonPawnCorrHist));
         std::memset(tables->minorCorrHist, 0, sizeof(tables->minorCorrHist));
         std::memset(tables->majorCorrHist, 0, sizeof(tables->majorCorrHist));
+        std::memset(tables->contCorrHist, 0, sizeof(tables->contCorrHist));
     }
 
     int Search::aspirationSearch(Board& board, int depth, int prevScore, Stack* ss) {

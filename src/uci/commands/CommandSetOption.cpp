@@ -262,6 +262,9 @@ namespace VEngine {
             else if (name == "LMR_BAD_CAPTURE_REDUCT") {
                 LMR_BAD_CAPTURE_REDUCT = std::stoi(value);
             }
+            else if (name == "CORR_WEIGHT_CONT") {
+                CORR_WEIGHT_CONT = std::stoi(value);
+            }
             else if (name == "TM_FALLING_EVAL_SCALE") {
                 TM_FALLING_EVAL_SCALE = std::stod(value);
             }

@@ -89,7 +89,7 @@ namespace VEngine {
         if (!inCheck) {
             rawEval = ttHit && entry.eval != TT_NO_EVAL ? entry.eval : EvalBackend::evaluate(board);
 
-            CorrectionHistory correction(*tables, board);
+            CorrectionHistory correction(*tables, board, ss);
 
             standPat = std::clamp(fiftyMoveDamped(rawEval, board) + correction.value(),
                                   -SCORE_DECISIVE + 1, SCORE_DECISIVE - 1);
