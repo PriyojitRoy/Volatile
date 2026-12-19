@@ -120,6 +120,9 @@ int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
     Move m;
     uint64_t pinned   = board.getKingBlockers()[board.getSideToMove()] & board.getOccupancy()[board.getSideToMove()];
     uint64_t checkers = board.getCheckersBB();
+    // Captures that do not win material cannot lift a position this far below alpha.
+    const int futilityBase     = inCheck ? -INF : standPat + QS_FUTILITY_MARGIN;
+    const uint64_t discoverers = inCheck ? 0 : board.discoveredCheckCandidates();
 
     while ((m = mp.nextMove()).getData() != 0) {
         if (m.getData() == ss->excludedMove.getData())
@@ -131,6 +134,11 @@ int Search::quiescence(Board& board, int alpha, int beta, int ply, Stack* ss) {
 
         if (!board.isLegalFast(m, pinned, checkers))
             continue;
+        if (!inCheck && futilityBase <= alpha && !m.isPromotion() && !board.givesCheck(m, discoverers) &&
+            !mp.seeAtLeast(1)) {
+            bestScore = std::max(bestScore, futilityBase);
+            continue;
+        }
         GameState st;
         ss->movedPieceIndex = board.getPieceAt(m.getFrom());
         board.makeMove(m, st);
