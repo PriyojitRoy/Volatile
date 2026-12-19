@@ -107,6 +107,9 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t rook_on_queen_file;   // rook on a file with a queen of either colour
+    extern const int32_t bishop_xray_pawns;   // per enemy pawn on the bishop's diagonals, ignoring pieces in between
+    extern const int32_t queen_infiltration;   // queen in the enemy half on a square enemy pawns can never attack
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

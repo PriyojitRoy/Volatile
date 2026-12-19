@@ -239,7 +239,23 @@ namespace VEngine {
                 const uint64_t sameColour = (LIGHT & (1ULL << sq)) ? LIGHT : ~LIGHT;
                 if (const uint64_t rammed = blockedPawns & sameColour)
                     sink(bishop_rammed_pawns, c, Bitboard::countBits(rammed));
+                if (const uint64_t xray = Bitboard::getBishopAttacks(sq, 0) & ctx.pieces[them][Pawn])
+                    sink(bishop_xray_pawns, c, Bitboard::countBits(xray));
             }
+
+            const uint64_t queens = ctx.pieces[White][Queen] | ctx.pieces[Black][Queen];
+            int rooksOnQueenFile = 0;
+            for (uint64_t rooks = ctx.pieces[c][Rook]; rooks; rooks &= rooks - 1)
+                rooksOnQueenFile += (queens & (0x0101010101010101ULL << (Bitboard::getLsb(rooks) % 8))) != 0;
+            if (rooksOnQueenFile) sink(rook_on_queen_file, c, rooksOnQueenFile);
+
+            // A queen deep in the enemy camp, on a square no enemy pawn can ever attack.
+            uint64_t enemySpan = ctx.pawnAttacks[them];
+            if (them == White) { enemySpan |= enemySpan << 8; enemySpan |= enemySpan << 16; enemySpan |= enemySpan << 32; }
+            else               { enemySpan |= enemySpan >> 8; enemySpan |= enemySpan >> 16; enemySpan |= enemySpan >> 32; }
+            const uint64_t enemyHalf = c == White ? 0xFFFFFFFF00000000ULL : 0x00000000FFFFFFFFULL;
+            if (const uint64_t infiltrated = ctx.pieces[c][Queen] & enemyHalf & ~enemySpan)
+                sink(queen_infiltration, c, Bitboard::countBits(infiltrated));
         }
     }
 

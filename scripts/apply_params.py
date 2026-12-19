@@ -188,6 +188,9 @@ def apply_params():
     cpp.append(f"    const int32_t endgame_king_penetration_bonus = {params.get('endgame_king_penetration_bonus', 'S(0, 35)')};")
 
 
+    cpp.append(f"    const int32_t rook_on_queen_file = {params.get('rook_on_queen_file', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t bishop_xray_pawns = {params.get('bishop_xray_pawns', 'S(0, 0)')};")
+    cpp.append(f"    const int32_t queen_infiltration = {params.get('queen_infiltration', 'S(0, 0)')};")
     cpp.append(f"    const int32_t tempo = {params.get('tempo', 'S(0, 0)')};\n")
 
     cpp.append("    const int attack_weights[6] = { 0, 2, 2, 3, 5, 0 };")
