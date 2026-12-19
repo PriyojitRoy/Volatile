@@ -138,6 +138,7 @@ namespace VEngine {
                             });
                     }
 
+                    ctx.attacked2[c] |= ctx.allAttacks[c] & pieceAttacks;
                     ctx.attacks[c][p] |= pieceAttacks;
                     ctx.allAttacks[c] |= pieceAttacks;
 
@@ -171,6 +172,7 @@ namespace VEngine {
         evaluateImbalance(ctx, sink);
         evaluateThreatMaps(ctx, sink);
         evaluateAdvancedThreats(ctx, sink);
+        evaluateQueenThreats(ctx, sink);
         evaluateKingSafety(ctx, sink);
     }
 

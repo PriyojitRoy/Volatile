@@ -107,6 +107,8 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t knight_on_queen;   // safe square from which a knight attacks the lone enemy queen next move
+    extern const int32_t slider_on_queen;   // safe, doubly attacked square from which a bishop or rook attacks the lone enemy queen
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H
