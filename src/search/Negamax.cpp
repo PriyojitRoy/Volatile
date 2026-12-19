@@ -127,13 +127,15 @@ namespace VEngine {
 
     struct LmrContext {
         int depth, legalMoves, ply, histScore;
-        bool isQuiet, isBadCapture, isPV, improving, cutNode;
+        bool isQuiet, isBadCapture, isPV, improving, cutNode, ttCapture;
     };
 
     static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, const LmrContext& c) {
         int reduction = (int)LMRTable[c.depth][std::min(c.legalMoves, LMR_MAX_MOVES_CALC)];
 
         if (c.isQuiet) reduction -= c.histScore / LMR_HISTORY_DIVISOR;
+        // A capture as the TT move marks a tactical node where quiet moves rarely matter.
+        if (c.isQuiet && c.ttCapture) reduction += LMR_TT_CAPTURE_REDUCT;
         if (c.isPV) reduction += LMR_PV_REDUCT;
         if (!c.improving) reduction += LMR_NON_IMPROVING_REDUCT;
         if (c.cutNode) reduction += LMR_CUTNODE_REDUCT;
@@ -400,6 +402,7 @@ namespace VEngine {
         int captureCount = 0;
 
         MovePicker mp(*tables, board, hashMove, ply, ss, false, inCheck);
+        const bool ttCapture = hashMove.getData() != 0 && hashMove.isCapture();
         const uint64_t pinned = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
         const uint64_t checkers = board.getCheckersBB();
         const uint64_t discoverers = board.discoveredCheckCandidates();
@@ -464,7 +467,7 @@ namespace VEngine {
                 if (depth >= LMR_MIN_DEPTH_REDUCT && !inCheck && !givesCheck
                     && legalMoves > LMR_MIN_LEGAL_MOVES && (isQuiet || isBadCapture))
                     reduction = lateMoveReduction(*tables, ss, m,
-                        {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode});
+                        {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode, ttCapture});
 
                 score = -negamax(board, newDepth - reduction, -alpha - 1, -alpha, ply + 1, ss + 1, false, true);
                 if (score > alpha && reduction > 0)
