@@ -348,7 +348,7 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
     if (depth <= 0)
         return quiescence(board, alpha, beta, ply, ss);
 
-    CorrectionHistory correction(*tables, board);
+    CorrectionHistory correction(*tables, board, ss);
 
     const bool inCheck = board.isCheck();
 

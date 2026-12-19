@@ -46,6 +46,7 @@ struct HistoryTables {
     int nonPawnCorrHist[2][16384];
     int minorCorrHist[2][16384];
     int majorCorrHist[2][16384];
+    int contCorrHist[2][6][64][6][64]; // keyed by the moves two plies and one ply back
 
     int& captureEntry(const Board& board, Move move) {
         const int attacker = board.getPieceAt(move.getFrom());

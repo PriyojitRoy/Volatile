@@ -28,6 +28,7 @@
 #include "common.h"
 #include "core/Board.hpp"
 #include "search/HistoryTables.hpp"
+#include "search/Search.hpp"
 #include "search/SearchConstants.hpp"
 
 namespace VEngine {
@@ -36,30 +37,44 @@ class CorrectionHistory {
     constexpr static int Precision        = 256;
     constexpr static int LearningDivisor  = 64;
     constexpr static int MaxLearningDepth = 16;
+    constexpr static int Tables           = 5;
 
-    int& pawn;
-    int& nonPawn;
-    int& minor;
-    int& major;
+    int* entries[Tables];
+    int weights[Tables];
+    int unused = 0; // stands in for the continuation entry when a previous move is missing
 
 public:
-    CorrectionHistory(HistoryTables& tables, const Board& board)
-        : pawn(tables.pawnCorrHist[board.getSideToMove()][board.getPawnKey() & 16383]),
-          nonPawn(tables.nonPawnCorrHist[board.getSideToMove()][(board.getMinorKey() ^ board.getMajorKey()) & 16383]),
-          minor(tables.minorCorrHist[board.getSideToMove()][board.getMinorKey() & 16383]),
-          major(tables.majorCorrHist[board.getSideToMove()][board.getMajorKey() & 16383]) {}
+    // `ss` is the node's stack entry: the continuation table is keyed by the last two moves.
+    CorrectionHistory(HistoryTables& tables, const Board& board, const Stack* ss) {
+        const int stm = board.getSideToMove();
+        entries[0]    = &tables.pawnCorrHist[stm][board.getPawnKey() & 16383];
+        entries[1]    = &tables.nonPawnCorrHist[stm][(board.getMinorKey() ^ board.getMajorKey()) & 16383];
+        entries[2]    = &tables.minorCorrHist[stm][board.getMinorKey() & 16383];
+        entries[3]    = &tables.majorCorrHist[stm][board.getMajorKey() & 16383];
+        weights[0]    = CORR_WEIGHT_PAWN;
+        weights[1]    = CORR_WEIGHT_NONPAWN;
+        weights[2]    = CORR_WEIGHT_MINOR;
+        weights[3]    = CORR_WEIGHT_MAJOR;
+
+        const Move prev = (ss - 1)->currentMove, prev2 = (ss - 2)->currentMove;
+        const bool known = prev.getData() != 0 && prev2.getData() != 0;
+        entries[4]       = known ? &tables.contCorrHist[stm][(ss - 2)->movedPieceIndex][prev2.getTo()]
+                                                 [(ss - 1)->movedPieceIndex][prev.getTo()]
+                                 : &unused;
+        weights[4]       = known ? CORR_WEIGHT_CONT : 0;
+    }
+
+    CorrectionHistory(const CorrectionHistory&)            = delete;
+    CorrectionHistory& operator=(const CorrectionHistory&) = delete;
 
     int value() const {
-        const int64_t sum = int64_t(CORR_WEIGHT_PAWN) * pawn + int64_t(CORR_WEIGHT_NONPAWN) * nonPawn +
-                            int64_t(CORR_WEIGHT_MINOR) * minor + int64_t(CORR_WEIGHT_MAJOR) * major;
-
+        int64_t sum = 0;
+        for (int i = 0; i < Tables; ++i)
+            sum += int64_t(weights[i]) * *entries[i];
         return int(sum / (int64_t(std::max(1, CORR_EVAL_DIVISOR)) * Precision));
     }
 
     void update(int residual, int depth) {
-        const int weights[] = {CORR_WEIGHT_PAWN, CORR_WEIGHT_NONPAWN, CORR_WEIGHT_MINOR, CORR_WEIGHT_MAJOR};
-        int* entries[]      = {&pawn, &nonPawn, &minor, &major};
-
         int64_t weightSquares = 0;
         for (int weight : weights)
             weightSquares += int64_t(weight) * weight;
@@ -72,7 +87,7 @@ public:
         const int64_t denominator = LearningDivisor * weightSquares;
         const int64_t limit       = int64_t(CORR_HISTORY_DIVISOR) * Precision;
 
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < Tables; ++i) {
             int64_t delta = step * weights[i] / denominator;
             // Gravity: decay toward zero so noisy residuals stay bounded
             // instead of random-walking to the clamp.
