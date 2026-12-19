@@ -440,6 +440,11 @@ namespace VEngine {
                     if (!exempt && eval + FUTILITY_BASE_MARGIN + depth * FUTILITY_DEPTH_MARGIN <= alpha)
                         continue;
                 }
+
+                // A quiet move that loses material in the exchange on its square, by more than a
+                // margin that grows with depth, is not worth a search (SEE values: a pawn is 100).
+                if (depth <= QUIET_SEE_MAX_DEPTH && !mp.seeAtLeast(-QUIET_SEE_MULTIPLIER * depth * depth))
+                    continue;
             }
 
             GameState st;

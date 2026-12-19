@@ -113,6 +113,9 @@ namespace VEngine {
             else if (name == "SEE_PRUNING_MAX_DEPTH") {
                 SEE_PRUNING_MAX_DEPTH = std::stoi(value);
             }
+            else if (name == "QUIET_SEE_MAX_DEPTH") {
+                QUIET_SEE_MAX_DEPTH = std::stoi(value);
+            }
             else if (name == "GREAT_HISTORY_SCORE") {
                 GREAT_HISTORY_SCORE = std::stoi(value);
             }
@@ -222,6 +225,9 @@ namespace VEngine {
             }
             else if (name == "SEE_PRUNING_MULTIPLIER") {
                 SEE_PRUNING_MULTIPLIER = std::stoi(value);
+            }
+            else if (name == "QUIET_SEE_MULTIPLIER") {
+                QUIET_SEE_MULTIPLIER = std::stoi(value);
             }
             else if (name == "HISTORY_PRUNING_BASE") {
                 HISTORY_PRUNING_BASE = std::stoi(value);
