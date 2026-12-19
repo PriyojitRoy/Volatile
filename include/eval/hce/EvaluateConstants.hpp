@@ -107,6 +107,7 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t minor_behind_pawn;   // knight or bishop on our first four ranks with a pawn directly in front
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

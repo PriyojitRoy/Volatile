@@ -226,6 +226,12 @@ namespace VEngine {
                 if ((ctx.pieces[them][King] & eighth) || (ctx.pieces[them][Pawn] & seventh))
                     sink(rook_on_seventh, c, Bitboard::countBits(rooks));
 
+            // Knights and bishops on our first four ranks shielded by a pawn directly in front.
+            const uint64_t ownHalf = c == White ? 0x00000000FFFFFFFFULL : 0xFFFFFFFF00000000ULL;
+            const uint64_t shielded = c == White ? allPawns >> 8 : allPawns << 8;
+            if (const uint64_t minors = (ctx.pieces[c][Knight] | ctx.pieces[c][Bishop]) & ownHalf & shielded)
+                sink(minor_behind_pawn, c, Bitboard::countBits(minors));
+
             const uint64_t blockedPawns = c == White
                 ? ctx.pieces[c][Pawn] & (ctx.pieces[them][Pawn] >> 8)
                 : ctx.pieces[c][Pawn] & (ctx.pieces[them][Pawn] << 8);
