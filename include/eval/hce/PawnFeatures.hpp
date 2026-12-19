@@ -32,7 +32,7 @@
 
 namespace VEngine {
 
-enum class PawnFeature { Doubled, Passed, Isolated, Phalanx, Backward, Candidate };
+enum class PawnFeature { Doubled, Passed, Isolated, Phalanx, Backward, Candidate, Supported };
 
 template<class Sink>
 inline void visitPawnFeatures(const uint64_t (&pawns)[2], Sink&& sink) {
@@ -79,6 +79,11 @@ inline void visitPawnFeatures(const uint64_t (&pawns)[2], Sink&& sink) {
             if (file != 0 && (pawns[color] & (1ULL << (square - 1))))
                 sink(PawnFeature::Phalanx, color == White ? rank : 7 - rank, color);
 
+            // One feature per own pawn defending this one.
+            for (uint64_t defenders = Bitboard::getPawnAttacks(square, 1 - color) & pawns[color]; defenders;
+                 defenders &= defenders - 1)
+                sink(PawnFeature::Supported, color == White ? rank : 7 - rank, color);
+
             // Backward: not isolated, no neighbour level with or behind it, and the stop square
             // is attacked by an enemy pawn, so it cannot advance safely or be supported.
             const uint64_t levelOrBehind = color == White
@@ -102,6 +107,7 @@ inline void visitPawnScores(const uint64_t (&pawns)[2], Sink& sink) {
             case PawnFeature::Phalanx: sink(phalanx_pawns[index], color, 1); break;
             case PawnFeature::Backward: sink(backward_pawns[index], color, 1); break;
             case PawnFeature::Candidate: sink(candidate_passers[index], color, 1); break;
+            case PawnFeature::Supported: sink(supported_pawns[index], color, 1); break;
         }
     });
 }

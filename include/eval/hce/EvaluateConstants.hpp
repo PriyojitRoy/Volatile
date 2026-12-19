@@ -107,6 +107,7 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t supported_pawns[8];   // per own pawn defending a pawn, by the defended pawn's relative rank
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

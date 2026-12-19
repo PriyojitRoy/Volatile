@@ -979,6 +979,14 @@ endgame_tarrasch_bonus -12 109
 endgame_bad_bishop_penalty 3 6
 endgame_flank_majority_bonus -9 12
 endgame_king_penetration_bonus -102 80
+supported_pawns_0 0 0
+supported_pawns_1 0 0
+supported_pawns_2 12 8
+supported_pawns_3 15 10
+supported_pawns_4 22 18
+supported_pawns_5 35 35
+supported_pawns_6 55 70
+supported_pawns_7 0 0
 piece_value_0 208 307
 piece_value_1 534 1214
 piece_value_2 527 1222

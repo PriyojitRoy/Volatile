@@ -59,6 +59,7 @@ namespace VEngine {
                 term("Pawns", "Isolated", isolated_pawns),
                 term("Pawns", "Phalanx", phalanx_pawns),
                 term("Pawns", "Backward", backward_pawns),
+                term("Pawns", "Supported", supported_pawns),
                 term("Passed pawns", "Passed (by square)", passed_pawns),
                 term("Passed pawns", "Blocked", blocked_passed_pawn_penalty),
                 term("Passed pawns", "Own king distance", passed_own_king_distance),
