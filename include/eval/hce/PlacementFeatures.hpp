@@ -63,6 +63,18 @@ namespace VEngine {
                 }
             }
 
+            // Outpost squares: defended by our pawn, and no enemy pawn can ever attack them (none on
+            // an adjacent file in front). A knight that can step onto an empty one is nearly as good.
+            uint64_t enemySpan = ctx.pawnAttacks[them];
+            if (them == White) { enemySpan |= enemySpan << 8; enemySpan |= enemySpan << 16; enemySpan |= enemySpan << 32; }
+            else               { enemySpan |= enemySpan >> 8; enemySpan |= enemySpan >> 16; enemySpan |= enemySpan >> 32; }
+            const uint64_t outposts = OUTPOST_RANKS[c] & ctx.pawnAttacks[c] & ~enemySpan & ~ctx.board.getOccupancy()[c];
+            int reachable = 0;
+            for (uint64_t knights = ctx.pieces[c][Knight] & ~(OUTPOST_RANKS[c] & ctx.pawnAttacks[c]); knights;
+                 knights &= knights - 1)
+                reachable += (Bitboard::getKnightAttacks(Bitboard::getLsb(knights)) & outposts) != 0;
+            if (reachable) sink(knight_reachable_outpost, c, reachable);
+
             uint64_t bishopOutposts = ctx.pieces[c][Bishop] & OUTPOST_RANKS[c] & ctx.pawnAttacks[c];
             if (bishopOutposts) {
                 int cnt = Bitboard::countBits(bishopOutposts);

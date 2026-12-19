@@ -188,6 +188,7 @@ def apply_params():
     cpp.append(f"    const int32_t endgame_king_penetration_bonus = {params.get('endgame_king_penetration_bonus', 'S(0, 35)')};")
 
 
+    cpp.append(f"    const int32_t knight_reachable_outpost = {params.get('knight_reachable_outpost', 'S(0, 0)')};")
     cpp.append(f"    const int32_t tempo = {params.get('tempo', 'S(0, 0)')};\n")
 
     cpp.append("    const int attack_weights[6] = { 0, 2, 2, 3, 5, 0 };")
