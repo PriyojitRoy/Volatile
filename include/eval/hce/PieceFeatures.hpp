@@ -138,6 +138,7 @@ namespace VEngine {
                             });
                     }
 
+                    ctx.attacked2[c] |= ctx.allAttacks[c] & pieceAttacks;
                     ctx.attacks[c][p] |= pieceAttacks;
                     ctx.allAttacks[c] |= pieceAttacks;
 

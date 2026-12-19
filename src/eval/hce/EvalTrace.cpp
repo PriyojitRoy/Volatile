@@ -90,6 +90,8 @@ namespace VEngine {
                 term("King safety", "Safe checks", king_safe_checks),
                 term("King safety", "Weak ring squares", king_weak_squares),
                 term("King safety", "Minor defenders", king_minor_defenders),
+                term("King safety", "Flank attacks", king_flank_attacks),
+                term("King safety", "Pawnless flank", king_pawnless_flank),
                 term("Threats", "Threats", threats),
                 term("Threats", "Minor threatens major", minor_threatens_major),
                 term("Threats", "Hanging pieces", hanging_piece_penalty),

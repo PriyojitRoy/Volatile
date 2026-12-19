@@ -74,6 +74,19 @@ namespace VEngine {
 
             if (const uint64_t minors = (ctx.pieces[c][Knight] | ctx.pieces[c][Bishop]) & kingZone)
                 sink(king_minor_defenders, c, Bitboard::countBits(minors));
+
+            // The king's flank: files a-d, c-f or e-h depending on the king's file. Enemy attacks
+            // there inside our camp (our first five ranks) show where an attack is building.
+            constexpr uint64_t QUEEN_SIDE = 0x0F0F0F0F0F0F0F0FULL, CENTRE = 0x3C3C3C3C3C3C3C3CULL,
+                               KING_SIDE = 0xF0F0F0F0F0F0F0F0ULL;
+            const int kingFile = ksq % 8;
+            const uint64_t flank = kingFile <= 2 ? QUEEN_SIDE : kingFile <= 4 ? CENTRE : KING_SIDE;
+            const uint64_t camp = c == White ? 0x000000FFFFFFFFFFULL : 0xFFFFFFFFFF000000ULL;
+            const uint64_t flankAttacks = ctx.allAttacks[them] & flank & camp;
+            if (flankAttacks)
+                sink(king_flank_attacks, c, Bitboard::countBits(flankAttacks)
+                                          + Bitboard::countBits(flankAttacks & ctx.attacked2[them]));
+            if (!((ctx.pieces[White][Pawn] | ctx.pieces[Black][Pawn]) & flank)) sink(king_pawnless_flank, c, 1);
         }
     }
 
