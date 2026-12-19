@@ -118,6 +118,9 @@ inline int LMR_KILLER_REDUCT            = -1;
 inline int LMR_BAD_CAPTURE_HIST_REDUCT  = 2;
 inline int LMR_GOOD_CAPTURE_HIST_REDUCT = -2;
 inline int LMR_BAD_CAPTURE_REDUCT       = 1;
+inline int EVAL_HIST_MULT               = 10;
+inline int EVAL_HIST_LIMIT              = 1600;
+inline int EVAL_HIST_OFFSET             = 600;
 #else
 constexpr int ASPIRATION_MIN_DEPTH         = 5;
 constexpr int ASPIRATION_BASE              = 34;
@@ -188,6 +191,9 @@ constexpr int LMR_KILLER_REDUCT            = -1;
 constexpr int LMR_BAD_CAPTURE_HIST_REDUCT  = 2;
 constexpr int LMR_GOOD_CAPTURE_HIST_REDUCT = -2;
 constexpr int LMR_BAD_CAPTURE_REDUCT       = 1;
+constexpr int EVAL_HIST_MULT               = 10;
+constexpr int EVAL_HIST_LIMIT              = 1600;
+constexpr int EVAL_HIST_OFFSET             = 600;
 #endif
 
 } // namespace VEngine

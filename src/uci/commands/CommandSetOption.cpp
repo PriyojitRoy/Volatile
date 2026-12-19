@@ -195,6 +195,12 @@ void executeSetOption(UCIHandler& handler, std::istringstream& ss) {
         LMR_GOOD_CAPTURE_HIST_REDUCT = std::stoi(value);
     } else if (name == "LMR_BAD_CAPTURE_REDUCT") {
         LMR_BAD_CAPTURE_REDUCT = std::stoi(value);
+    } else if (name == "EVAL_HIST_MULT") {
+        EVAL_HIST_MULT = std::stoi(value);
+    } else if (name == "EVAL_HIST_LIMIT") {
+        EVAL_HIST_LIMIT = std::stoi(value);
+    } else if (name == "EVAL_HIST_OFFSET") {
+        EVAL_HIST_OFFSET = std::stoi(value);
     } else if (name == "TM_FALLING_EVAL_SCALE") {
         TM_FALLING_EVAL_SCALE = std::stod(value);
     } else if (name == "TM_FALLING_EVAL_MIN") {
