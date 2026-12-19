@@ -567,6 +567,18 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
         !(flag == TT_LOWERBOUND && bestScore <= staticEval) && !(flag == TT_UPPERBOUND && bestScore >= staticEval))
         correction.update(bestScore - staticEval, depth);
 
+    // Every move failed low, so the opponent's quiet move that led here was a good one:
+    // credit it as if it had caused a cutoff in the parent node.
+    if (flag == TT_UPPERBOUND && ply > 0 && !excludedSearch) {
+        const Move prev = (ss - 1)->currentMove;
+        if (prev.getData() != 0 && prev.getFlags() < FLAG_CAPTURE_MIN) {
+            const int cappedDepth = std::min(depth, HISTORY_BONUS_MAX_DEPTH);
+            const int bonus       = cappedDepth * cappedDepth * HISTORY_BONUS_MULT * PRIOR_QUIET_BONUS_PCT / 100;
+            updateHistory(tables->history[1 - stm][prev.getFrom()][prev.getTo()], bonus);
+            updateContinuations(*tables, 1 - stm, ss - 1, (ss - 1)->movedPieceIndex, prev, bonus);
+        }
+    }
+
     if (!excludedSearch)
         tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval);
 
