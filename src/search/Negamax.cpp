@@ -280,8 +280,20 @@ namespace VEngine {
             ttValue = scoreFromTT(ttValue, ply);
 
             if (ttEntry.depth >= depth && ply > 0 && !isPV && !excludedSearch) {
+                // A TT fail-high is a cutoff by the stored move, so a quiet one gets the same
+                // history, killer and counter-move update as a searched cutoff move would.
+                if (ttEntry.flag != TT_UPPERBOUND && ttValue >= beta) {
+                    const int from = hashMove.getFrom();
+                    if (hashMove.getData() != 0 && hashMove.getFlags() < FLAG_CAPTURE_MIN
+                        && board.getPieceAt(from) != None
+                        && (board.getOccupancy()[board.getSideToMove()] >> from & 1)
+                        && board.getPieceAt(hashMove.getTo()) == None) {
+                        ss->movedPieceIndex = board.getPieceAt(from);
+                        updateCutoffHistories(*tables, board, ss, ply, depth, hashMove, nullptr, 0, nullptr, 0);
+                    }
+                    return ttValue;
+                }
                 if (ttEntry.flag == TT_EXACT) return ttValue;
-                if (ttEntry.flag == TT_LOWERBOUND) alpha = std::max(alpha, ttValue);
                 if (ttEntry.flag == TT_UPPERBOUND) beta = std::min(beta, ttValue);
                 if (alpha >= beta) return ttValue;
             }
