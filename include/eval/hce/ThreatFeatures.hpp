@@ -101,6 +101,24 @@ template <class Sink> inline void evaluateAdvancedThreats(EvalContext& ctx, Sink
     }
 }
 
+// A queen with an enemy rook or bishop behind exactly one piece on its line: the queen is
+// pinned, or one move of that piece uncovers an attack on it.
+template <class Sink> inline void evaluateWeakQueen(EvalContext& ctx, Sink& sink) {
+    for (int c = White; c <= Black; c++) {
+        const int them = 1 - c;
+        for (uint64_t queens = ctx.pieces[c][Queen]; queens; queens &= queens - 1) {
+            const int queen  = Bitboard::getLsb(queens);
+            uint64_t sliders = (Bitboard::getRookAttacks(queen, 0) & ctx.pieces[them][Rook]) |
+                               (Bitboard::getBishopAttacks(queen, 0) & ctx.pieces[them][Bishop]);
+            bool weak = false;
+            for (; sliders && !weak; sliders &= sliders - 1)
+                weak = Bitboard::countBits(Bitboard::betweenBB[queen][Bitboard::getLsb(sliders)] & ctx.occ) == 1;
+            if (weak)
+                sink(weak_queen, c, 1);
+        }
+    }
+}
+
 } // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_THREATFEATURES_H

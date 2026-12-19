@@ -180,6 +180,7 @@ template <class Sink> inline void visitPieceFeatures(EvalContext& ctx, Sink& sin
     evaluateImbalance(ctx, sink);
     evaluateThreatMaps(ctx, sink);
     evaluateAdvancedThreats(ctx, sink);
+    evaluateWeakQueen(ctx, sink);
     evaluateKingSafety(ctx, sink);
 }
 
