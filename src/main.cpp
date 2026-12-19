@@ -27,6 +27,7 @@
 #include "core/Board.hpp"
 #include "tools/Bench.hpp"
 #include "tools/Datagen.hpp"
+#include "tools/SelfPlay.hpp"
 #include "uci/UCIHandler.hpp"
 
 int main(int argc, char* argv[]) {
@@ -41,6 +42,12 @@ int main(int argc, char* argv[]) {
         if (command == "bench") {
             const int depth = argc > 2 ? std::stoi(argv[2]) : VEngine::Bench::DEFAULT_DEPTH;
             VEngine::Bench::run(depth, std::cout);
+            return 0;
+        }
+        else if (command == "selfplay") {
+            VEngine::SelfPlay::Options options;
+            if (!VEngine::SelfPlay::parse(argc - 2, argv + 2, options, std::cerr)) return 1;
+            VEngine::SelfPlay::run(options, std::cout);
             return 0;
         }
         else if (command == "datagen") {

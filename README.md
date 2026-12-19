@@ -81,13 +81,14 @@ Evaluation weights are fitted to labelled positions with the external [texel-tun
 
 ```sh
 python3 scripts/texel.py run                         # Texel: evaluation weights
+python3 scripts/texel.py selfplay                    # Texel data from Volatile's own games
 python3 scripts/openbench.py tune <branch> time      # SPSA: time management (or: search)
 python3 scripts/openbench.py apply <id>              # commit a finished SPSA tune
 ```
 
 Every script explains its commands and options with `-h`. The training data is not in the repository because of its size: put the Ethereal training positions (`Ethereal_10M_part*.epd` and `quiet-labeled.epd`) in `uho/Texel-tuning/`. [CONTRIBUTING.md](CONTRIBUTING.md) (step 7) and [docs/OPENBENCH.md](docs/OPENBENCH.md#tuning-parameters-with-spsa) describe both in detail.
 
-For self-play data generation, the engine accepts `Volatile datagen <openings.epd> <output.bin> <games>`. The Python utilities use [requirements.txt](requirements.txt) and [requirements-sys.txt](requirements-sys.txt). The repository also provides [setup.sh](setup.sh) and [setup.bat](setup.bat) for setting up the development environment.
+`texel.py selfplay` generates Texel training positions from Volatile's own games (`Volatile selfplay`), optionally labelled with Stockfish as well; `Volatile datagen <openings.epd> <output.bin> <games>` records Stockfish games in a binary format for future NNUE training. The Python utilities use [requirements.txt](requirements.txt) and [requirements-sys.txt](requirements-sys.txt). The repository also provides [setup.sh](setup.sh) and [setup.bat](setup.bat) for setting up the development environment.
 
 ## License and credits
 
