@@ -89,6 +89,8 @@ const std::vector<Term>& terms() {
         term("King safety", "Safe checks", king_safe_checks),
         term("King safety", "Weak ring squares", king_weak_squares),
         term("King safety", "Minor defenders", king_minor_defenders),
+        term("King safety", "Rook on ring file", rook_on_king_ring),
+        term("King safety", "Bishop on ring diagonal", bishop_on_king_ring),
         term("Threats", "Threats", threats),
         term("Threats", "Minor threatens major", minor_threatens_major),
         term("Threats", "Hanging pieces", hanging_piece_penalty),

@@ -208,6 +208,8 @@ const int32_t endgame_bad_bishop_penalty     = S(3, 6);
 const int32_t endgame_flank_majority_bonus   = S(-9, 12);
 const int32_t endgame_king_penetration_bonus = S(-102, 80);
 const int32_t tempo                          = S(42, 76);
+const int32_t bishop_on_king_ring            = S(36, 0);
+const int32_t rook_on_king_ring              = S(24, 0);
 
 const int attack_weights[6]     = {0, 2, 2, 3, 5, 0};
 const int32_t safety_table[100] = {

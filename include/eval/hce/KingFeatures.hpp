@@ -122,6 +122,29 @@ template <class Sink> inline void evaluateKingShelter(EvalContext& ctx, Sink& si
     }
 }
 
+// Rooks on a file through the enemy king's ring, and bishops whose diagonals reach it past
+// everything but pawns, that do not attack the ring yet: lines an attack can open.
+template <class Sink> inline void evaluateKingRingXrays(EvalContext& ctx, Sink& sink) {
+    const uint64_t allPawns = ctx.pieces[White][Pawn] | ctx.pieces[Black][Pawn];
+    for (int c = White; c <= Black; c++) {
+        const uint64_t ring = ctx.kingInner[1 - c];
+        int rooks = 0, bishops = 0;
+        for (uint64_t b = ctx.pieces[c][Rook]; b; b &= b - 1) {
+            const int sq = Bitboard::getLsb(b);
+            rooks += (ring & (0x0101010101010101ULL << (sq % 8))) && !(Bitboard::getRookAttacks(sq, ctx.occ) & ring);
+        }
+        for (uint64_t b = ctx.pieces[c][Bishop]; b; b &= b - 1) {
+            const int sq = Bitboard::getLsb(b);
+            bishops +=
+                (Bitboard::getBishopAttacks(sq, allPawns) & ring) && !(Bitboard::getBishopAttacks(sq, ctx.occ) & ring);
+        }
+        if (rooks)
+            sink(rook_on_king_ring, c, rooks);
+        if (bishops)
+            sink(bishop_on_king_ring, c, bishops);
+    }
+}
+
 } // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_KINGFEATURES_H

@@ -181,6 +181,7 @@ template <class Sink> inline void visitPieceFeatures(EvalContext& ctx, Sink& sin
     evaluateThreatMaps(ctx, sink);
     evaluateAdvancedThreats(ctx, sink);
     evaluateKingSafety(ctx, sink);
+    evaluateKingRingXrays(ctx, sink);
 }
 
 } // namespace VEngine
