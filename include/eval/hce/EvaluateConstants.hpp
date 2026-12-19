@@ -107,6 +107,8 @@ namespace VEngine {
     extern const int32_t endgame_bad_bishop_penalty;
     extern const int32_t endgame_flank_majority_bonus;
     extern const int32_t endgame_king_penetration_bonus;
+    extern const int32_t rook_on_king_ring;   // rook whose file crosses the enemy king's ring, not attacking it yet
+    extern const int32_t bishop_on_king_ring;   // bishop seeing the enemy king's ring through pieces other than pawns, not attacking it yet
 }
 
 #endif // VENGINE_EVAL_HCE_CONSTANTS_H

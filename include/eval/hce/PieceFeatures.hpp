@@ -172,6 +172,7 @@ namespace VEngine {
         evaluateThreatMaps(ctx, sink);
         evaluateAdvancedThreats(ctx, sink);
         evaluateKingSafety(ctx, sink);
+        evaluateKingRingXrays(ctx, sink);
     }
 
 }
