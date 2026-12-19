@@ -96,6 +96,9 @@ template <class Sink> inline void visitParameterLayout(Sink& sink) {
     visitPackedParameters(endgame_bad_bishop_penalty, sink);
     visitPackedParameters(endgame_flank_majority_bonus, sink);
     visitPackedParameters(endgame_king_penetration_bonus, sink);
+    visitPackedParameters(rook_on_queen_file, sink);
+    visitPackedParameters(bishop_xray_pawns, sink);
+    visitPackedParameters(queen_infiltration, sink);
 
     for (int piece = Pawn; piece <= King; ++piece)
         sink.material(piece, PieceValueMG[piece], PieceValueEG[piece]);

@@ -979,6 +979,9 @@ endgame_tarrasch_bonus -12 109
 endgame_bad_bishop_penalty 3 6
 endgame_flank_majority_bonus -9 12
 endgame_king_penetration_bonus -102 80
+rook_on_queen_file 9 16
+bishop_xray_pawns -6 -8
+queen_infiltration -3 21
 piece_value_0 208 307
 piece_value_1 534 1214
 piece_value_2 527 1222
