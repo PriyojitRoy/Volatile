@@ -324,6 +324,16 @@ namespace VEngine {
         // In check the static eval is meaningless, so later plies must not compare against it.
         ss->staticEval = inCheck ? EVAL_NONE : staticEval;
 
+        // The opponent's quiet move changed the static eval by -(prev + current) for them: a move
+        // that improved their position earns history, one that worsened it loses some.
+        const Move prevMove = (ss - 1)->currentMove;
+        if (!inCheck && !excludedSearch && prevMove.getData() != 0 && prevMove.getFlags() < FLAG_CAPTURE_MIN
+            && (ss - 1)->staticEval != EVAL_NONE) {
+            const int bonus = std::clamp(-EVAL_HIST_MULT * ((ss - 1)->staticEval + staticEval),
+                                         -EVAL_HIST_LIMIT, EVAL_HIST_LIMIT) + EVAL_HIST_OFFSET;
+            updateHistory(tables->history[1 - board.getSideToMove()][prevMove.getFrom()][prevMove.getTo()], bonus);
+        }
+
         // Plies 0-1 read the stack sentinels, which hold EVAL_NONE (unknown).
         const int prevStaticEval = (ss - 2)->staticEval;
         const bool improving = !inCheck && (prevStaticEval == EVAL_NONE || staticEval >= prevStaticEval);
