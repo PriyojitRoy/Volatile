@@ -134,7 +134,7 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
 
 struct LmrContext {
     int depth, legalMoves, ply, histScore;
-    bool isQuiet, isBadCapture, isPV, improving, cutNode;
+    bool isQuiet, isBadCapture, isPV, improving, cutNode, ttCapture;
 };
 
 static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, const LmrContext& c) {
@@ -142,6 +142,9 @@ static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, co
 
     if (c.isQuiet)
         reduction -= c.histScore / LMR_HISTORY_DIVISOR;
+    // A capture as the TT move marks a tactical node where quiet moves rarely matter.
+    if (c.isQuiet && c.ttCapture)
+        reduction += LMR_TT_CAPTURE_REDUCT;
     if (c.isPV)
         reduction += LMR_PV_REDUCT;
     if (!c.improving)
@@ -442,6 +445,7 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
     int captureCount = 0;
 
     MovePicker mp(*tables, board, hashMove, ply, ss, false, inCheck);
+    const bool ttCapture       = hashMove.getData() != 0 && hashMove.isCapture();
     const uint64_t pinned      = board.getKingBlockers()[stm] & board.getOccupancy()[stm];
     const uint64_t checkers    = board.getCheckersBB();
     const uint64_t discoverers = board.discoveredCheckCandidates();
@@ -512,7 +516,7 @@ int Search::negamax(Board& board, int depth, int alpha, int beta, int ply, Stack
                 (isQuiet || isBadCapture))
                 reduction = lateMoveReduction(
                     *tables, ss, m,
-                    {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode});
+                    {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode, ttCapture});
 
             score = -negamax(board, newDepth - reduction, -alpha - 1, -alpha, ply + 1, ss + 1, false, true);
             if (score > alpha && reduction > 0)
