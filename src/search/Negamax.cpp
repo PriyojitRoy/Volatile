@@ -127,7 +127,7 @@ namespace VEngine {
 
     struct LmrContext {
         int depth, legalMoves, ply, histScore;
-        bool isQuiet, isBadCapture, isPV, improving, cutNode;
+        bool isQuiet, isBadCapture, isPV, improving, cutNode, ttPv;
     };
 
     static int lateMoveReduction(const HistoryTables& t, const Stack* ss, Move m, const LmrContext& c) {
@@ -135,6 +135,7 @@ namespace VEngine {
 
         if (c.isQuiet) reduction -= c.histScore / LMR_HISTORY_DIVISOR;
         if (c.isPV) reduction += LMR_PV_REDUCT;
+        if (c.ttPv) reduction -= LMR_TTPV_REDUCT;
         if (!c.improving) reduction += LMR_NON_IMPROVING_REDUCT;
         if (c.cutNode) reduction += LMR_CUTNODE_REDUCT;
         if (t.failHighCount[c.ply + 1] >= LMR_FAIL_HIGH_MIN) reduction += LMR_FAIL_HIGH_REDUCT;
@@ -273,6 +274,8 @@ namespace VEngine {
         TTEntry ttEntry{};
         Move hashMove;
         const bool ttHit = tt.probe(board.getZorbitKey(), ttEntry);
+        // A position that has been on a principal variation stays important even in a null-window search.
+        const bool ttPv = isPV || (ttHit && ttEntry.pv);
         int ttValue = ttEntry.value;
 
         if (ttHit) {
@@ -464,7 +467,7 @@ namespace VEngine {
                 if (depth >= LMR_MIN_DEPTH_REDUCT && !inCheck && !givesCheck
                     && legalMoves > LMR_MIN_LEGAL_MOVES && (isQuiet || isBadCapture))
                     reduction = lateMoveReduction(*tables, ss, m,
-                        {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode});
+                        {depth, legalMoves, ply, histScore, isQuiet, isBadCapture, isPV, improving, cutNode, ttPv});
 
                 score = -negamax(board, newDepth - reduction, -alpha - 1, -alpha, ply + 1, ss + 1, false, true);
                 if (score > alpha && reduction > 0)
@@ -515,7 +518,7 @@ namespace VEngine {
             correction.update(bestScore - staticEval, depth);
 
         if (!excludedSearch)
-            tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval);
+            tt.store(board.getZorbitKey(), bestMove, scoreToTT(bestScore, ply), depth, flag, rawEval, ttPv);
 
         return bestScore;
     }

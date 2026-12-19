@@ -47,7 +47,7 @@ namespace VEngine {
     }
 
     void TranspositionTable::newSearch() {
-        generation = (generation + 1) & 63;
+        generation = (generation + 1) & 31;
     }
 
     void TranspositionTable::clear() {
@@ -71,7 +71,7 @@ namespace VEngine {
         return false;
     }
 
-    void TranspositionTable::store(uint64_t key, Move move, int value, int depth, TTNodeFlag flag, int eval) {
+    void TranspositionTable::store(uint64_t key, Move move, int value, int depth, TTNodeFlag flag, int eval, bool pv) {
         Cluster& cluster = table[bucketIndex(key)];
 
         // Prefer the entry for this key, then an empty slot, then the least valuable entry:
@@ -87,7 +87,7 @@ namespace VEngine {
                     slot = &candidate;
                     break;
                 }
-                const int ageDiff = (generation - candidate.age) & 63;
+                const int ageDiff = (generation - candidate.age) & 31;
                 const int worth = candidate.depth - 8 * ageDiff;
                 if (worth < worst) { worst = worth; slot = &candidate; }
             }
@@ -101,6 +101,7 @@ namespace VEngine {
         slot->value = int16_t(value);
         slot->depth = uint8_t(std::clamp(depth, 0, 255));
         slot->flag = uint8_t(flag);
+        slot->pv = pv;
         slot->age = generation;
     }
 }
