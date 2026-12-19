@@ -510,18 +510,9 @@ void MoveGen::generateQuiets(const Board& board, MoveList& moveList) {
     uint64_t pawns = board.getPieces(Pawn, us);
     int up         = (us == White) ? 8 : -8;
 
-    // Single pushes (non-promotions)
+    // Single pushes. Promotions are generated with the captures, so quiets leave them out.
     uint64_t singlePush = (us == White) ? (pawns << 8) : (pawns >> 8);
     singlePush &= empty;
-    uint64_t promPushes = singlePush & ((us == White) ? 0xFF00000000000000ULL : 0x00000000000000FFULL);
-    while (promPushes) {
-        int to = Bitboard::getLsb(promPushes);
-        moveList.add(Move(to - up, to, PromotionQueen));
-        moveList.add(Move(to - up, to, PromotionRook));
-        moveList.add(Move(to - up, to, PromotionBishop));
-        moveList.add(Move(to - up, to, PromotionKnight));
-        Bitboard::popLsb(promPushes);
-    }
 
     uint64_t normalPushes = singlePush & ~((us == White) ? 0xFF00000000000000ULL : 0x00000000000000FFULL);
     while (normalPushes) {
