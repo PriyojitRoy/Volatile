@@ -101,8 +101,6 @@ void executeSetOption(UCIHandler& handler, std::istringstream& ss) {
         HISTORY_MAX_BONUS = std::stoi(value);
     } else if (name == "HISTORY_BONUS_MULT") {
         HISTORY_BONUS_MULT = std::stoi(value);
-    } else if (name == "HISTORY_BONUS_MAX_DEPTH") {
-        HISTORY_BONUS_MAX_DEPTH = std::stoi(value);
     } else if (name == "HISTORY_AGE_DIVISOR") {
         HISTORY_AGE_DIVISOR = std::stoi(value);
     } else if (name == "LMR_MIN_DEPTH_REDUCT") {
@@ -195,6 +193,16 @@ void executeSetOption(UCIHandler& handler, std::istringstream& ss) {
         LMR_GOOD_CAPTURE_HIST_REDUCT = std::stoi(value);
     } else if (name == "LMR_BAD_CAPTURE_REDUCT") {
         LMR_BAD_CAPTURE_REDUCT = std::stoi(value);
+    } else if (name == "HISTORY_BONUS_OFFSET") {
+        HISTORY_BONUS_OFFSET = std::stoi(value);
+    } else if (name == "HISTORY_BONUS_MAX") {
+        HISTORY_BONUS_MAX = std::stoi(value);
+    } else if (name == "HISTORY_MALUS_MULT") {
+        HISTORY_MALUS_MULT = std::stoi(value);
+    } else if (name == "HISTORY_MALUS_OFFSET") {
+        HISTORY_MALUS_OFFSET = std::stoi(value);
+    } else if (name == "HISTORY_MALUS_MAX") {
+        HISTORY_MALUS_MAX = std::stoi(value);
     } else if (name == "TM_FALLING_EVAL_SCALE") {
         TM_FALLING_EVAL_SCALE = std::stod(value);
     } else if (name == "TM_FALLING_EVAL_MIN") {

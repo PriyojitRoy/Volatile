@@ -139,10 +139,8 @@ void UCIHandler::registerCommands() {
                       << " min 800 max 8000" << std::endl;
             std::cout << "option name HISTORY_MAX_BONUS type spin default " << HISTORY_MAX_BONUS
                       << " min 3276 max 32768" << std::endl;
-            std::cout << "option name HISTORY_BONUS_MULT type spin default " << HISTORY_BONUS_MULT << " min 1 max 64"
+            std::cout << "option name HISTORY_BONUS_MULT type spin default " << HISTORY_BONUS_MULT << " min 20 max 500"
                       << std::endl;
-            std::cout << "option name HISTORY_BONUS_MAX_DEPTH type spin default " << HISTORY_BONUS_MAX_DEPTH
-                      << " min 4 max 32" << std::endl;
             std::cout << "option name HISTORY_AGE_DIVISOR type spin default " << HISTORY_AGE_DIVISOR << " min 1 max 16"
                       << std::endl;
             std::cout << "option name LMR_MIN_DEPTH_REDUCT type spin default " << LMR_MIN_DEPTH_REDUCT << " min 1 max 4"
@@ -231,6 +229,16 @@ void UCIHandler::registerCommands() {
                       << " min -3 max 0" << std::endl;
             std::cout << "option name LMR_BAD_CAPTURE_REDUCT type spin default " << LMR_BAD_CAPTURE_REDUCT
                       << " min 0 max 3" << std::endl;
+            std::cout << "option name HISTORY_BONUS_OFFSET type spin default " << HISTORY_BONUS_OFFSET
+                      << " min -500 max 1000" << std::endl;
+            std::cout << "option name HISTORY_BONUS_MAX type spin default " << HISTORY_BONUS_MAX << " min 200 max 4000"
+                      << std::endl;
+            std::cout << "option name HISTORY_MALUS_MULT type spin default " << HISTORY_MALUS_MULT << " min 20 max 500"
+                      << std::endl;
+            std::cout << "option name HISTORY_MALUS_OFFSET type spin default " << HISTORY_MALUS_OFFSET
+                      << " min -500 max 1000" << std::endl;
+            std::cout << "option name HISTORY_MALUS_MAX type spin default " << HISTORY_MALUS_MAX << " min 200 max 4000"
+                      << std::endl;
 
             std::cout << "option name TM_CRISIS_MULT type string default " << TM_CRISIS_MULT << std::endl;
             std::cout << "option name TM_STABLE_MOVE_THRESHOLD type string default " << TM_STABLE_MOVE_THRESHOLD

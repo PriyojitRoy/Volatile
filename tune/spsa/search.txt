@@ -23,3 +23,9 @@ LMR_HISTORY_DIVISOR,      1584,  8000
 PROBCUT_BASE_MARGIN,       100,   400
 c1,                        0.5,   2.0   # LMR table: reduction = c1 + log(depth) log(moves) / c2
 c2,                        1.0,   4.0
+HISTORY_BONUS_MULT,          80,   300
+HISTORY_MALUS_MAX,          800,  3000
+HISTORY_MALUS_OFFSET,         0,   400
+HISTORY_MALUS_MULT,          80,   300
+HISTORY_BONUS_MAX,          800,  3000
+HISTORY_BONUS_OFFSET,         0,   400

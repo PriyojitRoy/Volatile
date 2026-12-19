@@ -59,6 +59,15 @@ void updateLMRTable() {
 
 [[maybe_unused]] static const bool lmrTableReady = (updateLMRTable(), true);
 
+// History rewards and penalties grow linearly with depth, up to a cap.
+static int historyBonus(int depth) {
+    return std::clamp(HISTORY_BONUS_MULT * depth - HISTORY_BONUS_OFFSET, 0, HISTORY_BONUS_MAX);
+}
+
+static int historyMalus(int depth) {
+    return std::clamp(HISTORY_MALUS_MULT * depth - HISTORY_MALUS_OFFSET, 0, HISTORY_MALUS_MAX);
+}
+
 // History gravity: the bonus shrinks as the entry approaches +-HISTORY_MAX_BONUS.
 static void updateHistory(int& entry, int bonus) {
     entry += bonus - entry * std::abs(bonus) / HISTORY_MAX_BONUS;
@@ -95,9 +104,9 @@ static void updateContinuations(HistoryTables& t, int stm, const Stack* ss, int 
 // the same square share continuation entries, so the order changes the result.
 static void updateCutoffHistories(HistoryTables& t, const Board& board, const Stack* ss, int ply, int depth, Move best,
                                   const Move* quiets, int quietCount, const uint16_t* captures, int captureCount) {
-    const int cappedDepth = std::min(depth, HISTORY_BONUS_MAX_DEPTH);
-    const int bonus       = cappedDepth * cappedDepth * HISTORY_BONUS_MULT;
-    const int stm         = board.getSideToMove();
+    const int bonus = historyBonus(depth);
+    const int malus = historyMalus(depth);
+    const int stm   = board.getSideToMove();
 
     if (best.getFlags() < FLAG_CAPTURE_MIN) {
         t.killers[ply][1] = t.killers[ply][0];
@@ -110,8 +119,8 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
             const Move quiet = quiets[i];
             if (quiet.getData() == best.getData())
                 continue;
-            updateHistory(t.history[stm][quiet.getFrom()][quiet.getTo()], -bonus);
-            updateContinuations(t, stm, ss, board.getPieceAt(quiet.getFrom()), quiet, -bonus);
+            updateHistory(t.history[stm][quiet.getFrom()][quiet.getTo()], -malus);
+            updateContinuations(t, stm, ss, board.getPieceAt(quiet.getFrom()), quiet, -malus);
         }
 
         if (ply > 0 && t.plyMoves[ply - 1].getData() != 0) {
@@ -128,7 +137,7 @@ static void updateCutoffHistories(HistoryTables& t, const Board& board, const St
     for (int i = 0; i < captureCount; ++i) {
         int& entry = t.captureEntry(board, Move(captures[i]));
         if (&entry != cutoffCapture)
-            updateHistory(entry, -bonus);
+            updateHistory(entry, -malus);
     }
 }
 

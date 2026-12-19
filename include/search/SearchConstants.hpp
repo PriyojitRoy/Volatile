@@ -71,8 +71,7 @@ inline int QS_SEE_THRESHOLD             = 0;
 inline int SEE_PRUNING_MAX_DEPTH        = 6;
 inline int GREAT_HISTORY_SCORE          = 1737;
 inline int HISTORY_MAX_BONUS            = 12277;
-inline int HISTORY_BONUS_MULT           = 24;
-inline int HISTORY_BONUS_MAX_DEPTH      = 9;
+inline int HISTORY_BONUS_MULT           = 170;
 inline int HISTORY_AGE_DIVISOR          = 2;
 inline int LMR_MIN_DEPTH_REDUCT         = 1;
 inline int LMR_MIN_LEGAL_MOVES          = 2;
@@ -118,6 +117,11 @@ inline int LMR_KILLER_REDUCT            = -1;
 inline int LMR_BAD_CAPTURE_HIST_REDUCT  = 2;
 inline int LMR_GOOD_CAPTURE_HIST_REDUCT = -2;
 inline int LMR_BAD_CAPTURE_REDUCT       = 1;
+inline int HISTORY_BONUS_OFFSET         = 100;
+inline int HISTORY_BONUS_MAX            = 1700;
+inline int HISTORY_MALUS_MULT           = 170;
+inline int HISTORY_MALUS_OFFSET         = 100;
+inline int HISTORY_MALUS_MAX            = 1700;
 #else
 constexpr int ASPIRATION_MIN_DEPTH         = 5;
 constexpr int ASPIRATION_BASE              = 34;
@@ -141,8 +145,7 @@ constexpr int QS_SEE_THRESHOLD             = 0;
 constexpr int SEE_PRUNING_MAX_DEPTH        = 6;
 constexpr int GREAT_HISTORY_SCORE          = 1737;
 constexpr int HISTORY_MAX_BONUS            = 12277;
-constexpr int HISTORY_BONUS_MULT           = 24;
-constexpr int HISTORY_BONUS_MAX_DEPTH      = 9;
+constexpr int HISTORY_BONUS_MULT           = 170;
 constexpr int HISTORY_AGE_DIVISOR          = 2;
 constexpr int LMR_MIN_DEPTH_REDUCT         = 1;
 constexpr int LMR_MIN_LEGAL_MOVES          = 2;
@@ -188,6 +191,11 @@ constexpr int LMR_KILLER_REDUCT            = -1;
 constexpr int LMR_BAD_CAPTURE_HIST_REDUCT  = 2;
 constexpr int LMR_GOOD_CAPTURE_HIST_REDUCT = -2;
 constexpr int LMR_BAD_CAPTURE_REDUCT       = 1;
+constexpr int HISTORY_BONUS_OFFSET         = 100;
+constexpr int HISTORY_BONUS_MAX            = 1700;
+constexpr int HISTORY_MALUS_MULT           = 170;
+constexpr int HISTORY_MALUS_OFFSET         = 100;
+constexpr int HISTORY_MALUS_MAX            = 1700;
 #endif
 
 } // namespace VEngine
