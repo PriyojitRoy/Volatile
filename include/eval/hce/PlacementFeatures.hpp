@@ -226,6 +226,16 @@ namespace VEngine {
                 if ((ctx.pieces[them][King] & eighth) || (ctx.pieces[them][Pawn] & seventh))
                     sink(rook_on_seventh, c, Bitboard::countBits(rooks));
 
+            // Knights and bishops far from their own king leave it with fewer defenders.
+            for (int piece = Knight; piece <= Bishop; piece++) {
+                int distance = 0;
+                for (uint64_t minors = ctx.pieces[c][piece]; minors; minors &= minors - 1) {
+                    const int sq = Bitboard::getLsb(minors);
+                    distance += std::max(std::abs(sq % 8 - ctx.kingSq[c] % 8), std::abs(sq / 8 - ctx.kingSq[c] / 8));
+                }
+                if (distance) sink(king_protector[piece - Knight], c, distance);
+            }
+
             const uint64_t blockedPawns = c == White
                 ? ctx.pieces[c][Pawn] & (ctx.pieces[them][Pawn] >> 8)
                 : ctx.pieces[c][Pawn] & (ctx.pieces[them][Pawn] << 8);
