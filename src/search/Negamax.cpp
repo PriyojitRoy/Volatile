@@ -437,10 +437,11 @@ namespace VEngine {
                 if (depth <= LMP_MIN_DEPTH && legalMoves > lmpThreshold && !killer && histScore < LMP_MIN_HISTORY)
                     continue;
 
-                if (depth <= FUTILITY_MIN_DEPTH && std::abs(alpha) < SCORE_MATE_BOUND) {
+                // Futility uses the post-LMR depth too: a late move would be searched that shallowly.
+                if (lmrDepth <= FUTILITY_MIN_DEPTH && std::abs(alpha) < SCORE_MATE_BOUND) {
                     const bool isAdvancedPawn = ss->movedPieceIndex == Pawn && (m.getTo() >= 48 || m.getTo() <= 15);
                     const bool exempt = isHash || killer || isAdvancedPawn || histScore > GREAT_HISTORY_SCORE;
-                    if (!exempt && eval + FUTILITY_BASE_MARGIN + depth * FUTILITY_DEPTH_MARGIN <= alpha)
+                    if (!exempt && eval + FUTILITY_BASE_MARGIN + lmrDepth * FUTILITY_DEPTH_MARGIN <= alpha)
                         continue;
                 }
             }
