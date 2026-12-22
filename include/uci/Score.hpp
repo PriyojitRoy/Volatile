@@ -30,22 +30,23 @@
 
 namespace VEngine {
 
-    // Eval units per 100 centipawns in UCI output. The HCE works in units about 3.66 times a
-    // Stockfish centipawn (fitted against Stockfish 16 on 5301 quiet positions, where 100 cp
-    // is close to a 50% chance of winning), so scores are divided down before they are shown.
-    // Search and time management keep using the internal units.
+// Eval units per 100 centipawns in UCI output. The HCE works in units about 3.66 times a
+// Stockfish centipawn (fitted against Stockfish 16 on 5301 quiet positions, where 100 cp
+// is close to a 50% chance of winning), so scores are divided down before they are shown.
+// Search and time management keep using the internal units.
 #ifdef USE_NNUE
-    constexpr int NORMALIZE_TO_PAWN = 100;
+constexpr int NORMALIZE_TO_PAWN = 100;
 #else
-    constexpr int NORMALIZE_TO_PAWN = 366;
+constexpr int NORMALIZE_TO_PAWN = 366;
 #endif
 
-    // An internal score as UCI centipawns. Tablebase results keep their value so they stay
-    // recognisable; mate scores are reported as "score mate" before this is called.
-    inline int toCentipawns(int score) {
-        if (std::abs(score) >= SCORE_DECISIVE) return score;
-        return static_cast<int>(std::lround(score * 100.0 / NORMALIZE_TO_PAWN));
-    }
+// An internal score as UCI centipawns. Tablebase results keep their value so they stay
+// recognisable; mate scores are reported as "score mate" before this is called.
+inline int toCentipawns(int score) {
+    if (std::abs(score) >= SCORE_DECISIVE)
+        return score;
+    return static_cast<int>(std::lround(score * 100.0 / NORMALIZE_TO_PAWN));
 }
+} // namespace VEngine
 
 #endif // VENGINE_UCI_SCORE_H
