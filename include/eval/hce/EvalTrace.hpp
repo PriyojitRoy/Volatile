@@ -30,12 +30,12 @@
 
 namespace VEngine {
 
-    // Breaks the static evaluation of a position into its terms, grouped like
-    // Stockfish's classical "eval" table. It runs the same feature visitors as
-    // Evaluate::evaluate, so the terms always add up to the real evaluation.
-    namespace EvalTrace {
-        void print(const Board& board, std::ostream& out);
-    }
+// Breaks the static evaluation of a position into its terms, grouped like
+// Stockfish's classical "eval" table. It runs the same feature visitors as
+// Evaluate::evaluate, so the terms always add up to the real evaluation.
+namespace EvalTrace {
+void print(const Board& board, std::ostream& out);
 }
+} // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_EVALTRACE_H

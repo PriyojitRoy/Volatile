@@ -27,20 +27,21 @@
 #include "common.h"
 #include "VolatileEval.h"
 
-namespace VEngine { class Board; }
+namespace VEngine {
+class Board;
+}
 
 namespace Volatile {
-    struct RuntimeEndgame {
-        int phase;
-        int scale;
-        bool drawn;
-    };
-    
-    const VEngine::Board& runtimeBoard(const std::string& fen);
-    RuntimeEndgame runtimeEndgame(const VEngine::Board& board);
-    RuntimeEndgame runtimeEndgame(const std::string& fen);
-    parameters_t deployedParameters();
-    tune_t linearScore(const coefficients_t& coefficients, const parameters_t& parameters,
-                       int phase, tune_t endgameScale);
-}
+struct RuntimeEndgame {
+    int phase;
+    int scale;
+    bool drawn;
+};
+
+const VEngine::Board& runtimeBoard(const std::string& fen);
+RuntimeEndgame runtimeEndgame(const VEngine::Board& board);
+RuntimeEndgame runtimeEndgame(const std::string& fen);
+parameters_t deployedParameters();
+tune_t linearScore(const coefficients_t& coefficients, const parameters_t& parameters, int phase, tune_t endgameScale);
+} // namespace Volatile
 #endif

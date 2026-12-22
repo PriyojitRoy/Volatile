@@ -29,27 +29,27 @@
 
 namespace VEngine::SelfPlay {
 
-    // Self-play games for Texel tuning. Volatile plays itself at a fixed node budget per
-    // move and writes quiet positions from each game as "<fen> [<result>]" lines, with the
-    // result from White's view (1.0, 0.5, 0.0), the format the Texel tuner reads.
-    struct Options {
-        std::string output;          // EPD file the positions are appended to
-        std::string book;            // optional EPD/FEN book; empty = the start position
-        int games = 1000;
-        int threads = 1;
-        int nodes = 5000;            // per move, jittered by +-10% so games do not repeat
-        int randomPlies = 8;         // random moves played after the book line
-        int maxOpeningScore = 400;   // discard openings the first search scores beyond this
-        int samplesPerGame = 10;     // quiet positions kept per game (picked at random)
-        uint64_t seed = 0;           // 0 = random
-    };
+// Self-play games for Texel tuning. Volatile plays itself at a fixed node budget per
+// move and writes quiet positions from each game as "<fen> [<result>]" lines, with the
+// result from White's view (1.0, 0.5, 0.0), the format the Texel tuner reads.
+struct Options {
+    std::string output; // EPD file the positions are appended to
+    std::string book;   // optional EPD/FEN book; empty = the start position
+    int games           = 1000;
+    int threads         = 1;
+    int nodes           = 5000; // per move, jittered by +-10% so games do not repeat
+    int randomPlies     = 8;    // random moves played after the book line
+    int maxOpeningScore = 400;  // discard openings the first search scores beyond this
+    int samplesPerGame  = 10;   // quiet positions kept per game (picked at random)
+    uint64_t seed       = 0;    // 0 = random
+};
 
-    // Plays the games and returns the number of positions written.
-    uint64_t run(const Options& options, std::ostream& log);
+// Plays the games and returns the number of positions written.
+uint64_t run(const Options& options, std::ostream& log);
 
-    // Parses "key=value" arguments (output=, book=, games=, threads=, nodes=, random=,
-    // maxopening=, samples=, seed=). Returns false and explains why on a bad argument.
-    bool parse(int argc, char* argv[], Options& options, std::ostream& err);
-}
+// Parses "key=value" arguments (output=, book=, games=, threads=, nodes=, random=,
+// maxopening=, samples=, seed=). Returns false and explains why on a bad argument.
+bool parse(int argc, char* argv[], Options& options, std::ostream& err);
+} // namespace VEngine::SelfPlay
 
 #endif // VENGINE_TOOLS_SELFPLAY_H

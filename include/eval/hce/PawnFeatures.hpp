@@ -34,28 +34,26 @@ namespace VEngine {
 
 enum class PawnFeature { Doubled, Passed, Isolated, Phalanx, Backward, Candidate };
 
-template<class Sink>
-inline void visitPawnFeatures(const uint64_t (&pawns)[2], Sink&& sink) {
+template <class Sink> inline void visitPawnFeatures(const uint64_t (&pawns)[2], Sink&& sink) {
     for (int color = White; color <= Black; ++color) {
-        uint64_t remaining = pawns[color];
+        uint64_t remaining              = pawns[color];
         const uint64_t enemyPawnAttacks = Bitboard::getPawnAttacksBB(pawns[1 - color], 1 - color);
 
         while (remaining) {
             const int square = Bitboard::getLsb(remaining);
             Bitboard::popLsb(remaining);
 
-            const int rank = square / 8;
-            const int file = square % 8;
-            const int tableSquare = color == White ? square ^ 56 : square;
+            const int rank          = square / 8;
+            const int file          = square % 8;
+            const int tableSquare   = color == White ? square ^ 56 : square;
             const uint64_t fileMask = 0x0101010101010101ULL << file;
-            const uint64_t adjacent = ((fileMask << 1) & ~0x0101010101010101ULL)
-                                    | ((fileMask >> 1) & ~0x8080808080808080ULL);
-            const uint64_t forward = color == White
-                ? (rank == 7 ? 0ULL : ~((1ULL << (8 * (rank + 1))) - 1))
-                : (1ULL << (8 * rank)) - 1;
+            const uint64_t adjacent =
+                ((fileMask << 1) & ~0x0101010101010101ULL) | ((fileMask >> 1) & ~0x8080808080808080ULL);
+            const uint64_t forward =
+                color == White ? (rank == 7 ? 0ULL : ~((1ULL << (8 * (rank + 1))) - 1)) : (1ULL << (8 * rank)) - 1;
 
             if (pawns[color] & fileMask & forward)
-                sink(PawnFeature::Doubled, file, color);   // same file index for both colours
+                sink(PawnFeature::Doubled, file, color); // same file index for both colours
 
             const bool passed = !(pawns[1 - color] & (fileMask | adjacent) & forward);
             if (passed)
@@ -64,10 +62,9 @@ inline void visitPawnFeatures(const uint64_t (&pawns)[2], Sink&& sink) {
             // Candidate passer: open file ahead, and at least as many own helpers (adjacent files,
             // level or behind) as enemy sentries (adjacent files, ahead).
             if (!passed && !(pawns[1 - color] & fileMask & forward)) {
-                const uint64_t levelOrBehindMask = color == White
-                    ? (1ULL << (8 * (rank + 1))) - 1
-                    : ~((1ULL << (8 * rank)) - 1);
-                const int helpers = Bitboard::countBits(pawns[color] & adjacent & levelOrBehindMask);
+                const uint64_t levelOrBehindMask =
+                    color == White ? (1ULL << (8 * (rank + 1))) - 1 : ~((1ULL << (8 * rank)) - 1);
+                const int helpers  = Bitboard::countBits(pawns[color] & adjacent & levelOrBehindMask);
                 const int sentries = Bitboard::countBits(pawns[1 - color] & adjacent & forward);
                 if (helpers >= sentries)
                     sink(PawnFeature::Candidate, color == White ? rank : 7 - rank, color);
@@ -81,31 +78,29 @@ inline void visitPawnFeatures(const uint64_t (&pawns)[2], Sink&& sink) {
 
             // Backward: not isolated, no neighbour level with or behind it, and the stop square
             // is attacked by an enemy pawn, so it cannot advance safely or be supported.
-            const uint64_t levelOrBehind = color == White
-                ? (1ULL << (8 * (rank + 1))) - 1
-                : ~((1ULL << (8 * rank)) - 1);
+            const uint64_t levelOrBehind =
+                color == White ? (1ULL << (8 * (rank + 1))) - 1 : ~((1ULL << (8 * rank)) - 1);
             const int stop = color == White ? square + 8 : square - 8;
-            if ((pawns[color] & adjacent) && !(pawns[color] & adjacent & levelOrBehind)
-                && stop >= 0 && stop < 64 && (enemyPawnAttacks & (1ULL << stop)))
+            if ((pawns[color] & adjacent) && !(pawns[color] & adjacent & levelOrBehind) && stop >= 0 && stop < 64 &&
+                (enemyPawnAttacks & (1ULL << stop)))
                 sink(PawnFeature::Backward, (pawns[1 - color] & fileMask & forward) ? 0 : 1, color);
         }
     }
 }
 
-template<class Sink>
-inline void visitPawnScores(const uint64_t (&pawns)[2], Sink& sink) {
+template <class Sink> inline void visitPawnScores(const uint64_t (&pawns)[2], Sink& sink) {
     visitPawnFeatures(pawns, [&](PawnFeature feature, int index, int color) {
         switch (feature) {
-            case PawnFeature::Doubled: sink(doubled_pawn_penalty[index], color, 1); break;
-            case PawnFeature::Passed: sink(passed_pawns[index], color, 1); break;
-            case PawnFeature::Isolated: sink(isolated_pawns[index], color, 1); break;
-            case PawnFeature::Phalanx: sink(phalanx_pawns[index], color, 1); break;
-            case PawnFeature::Backward: sink(backward_pawns[index], color, 1); break;
-            case PawnFeature::Candidate: sink(candidate_passers[index], color, 1); break;
+        case PawnFeature::Doubled: sink(doubled_pawn_penalty[index], color, 1); break;
+        case PawnFeature::Passed: sink(passed_pawns[index], color, 1); break;
+        case PawnFeature::Isolated: sink(isolated_pawns[index], color, 1); break;
+        case PawnFeature::Phalanx: sink(phalanx_pawns[index], color, 1); break;
+        case PawnFeature::Backward: sink(backward_pawns[index], color, 1); break;
+        case PawnFeature::Candidate: sink(candidate_passers[index], color, 1); break;
         }
     });
 }
 
-}
+} // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_PAWNFEATURES_H

@@ -36,69 +36,71 @@
 // that generateAttacksAndMobility fills.
 namespace VEngine {
 
-    template<class Sink>
-    inline void evaluateThreatMaps(EvalContext& ctx, Sink& sink) {
-        for (int c = White; c <= Black; c++) {
-            int them = 1 - c;
-            uint64_t minorAttacks = ctx.attacks[them][Knight] | ctx.attacks[them][Bishop];
-            uint64_t majors = ctx.pieces[c][Rook] | ctx.pieces[c][Queen];
-            if (uint64_t b = minorAttacks & majors) {
+template <class Sink> inline void evaluateThreatMaps(EvalContext& ctx, Sink& sink) {
+    for (int c = White; c <= Black; c++) {
+        int them              = 1 - c;
+        uint64_t minorAttacks = ctx.attacks[them][Knight] | ctx.attacks[them][Bishop];
+        uint64_t majors       = ctx.pieces[c][Rook] | ctx.pieces[c][Queen];
+        if (uint64_t b = minorAttacks & majors) {
+            int cnt = Bitboard::countBits(b);
+            sink(minor_threatens_major, c, -(cnt));
+        }
+        uint64_t hanging = ctx.allAttacks[them] & ~ctx.allAttacks[c];
+        for (int p = Pawn; p <= Queen; p++) {
+            if (uint64_t b = hanging & ctx.pieces[c][p]) {
                 int cnt = Bitboard::countBits(b);
-                sink(minor_threatens_major, c, -(cnt));
-            }
-            uint64_t hanging = ctx.allAttacks[them] & ~ctx.allAttacks[c];
-            for (int p = Pawn; p <= Queen; p++) {
-                if (uint64_t b = hanging & ctx.pieces[c][p]) {
-                    int cnt = Bitboard::countBits(b);
-                    sink(hanging_piece_penalty[p], c, -(cnt));
-                    if (c == ctx.board.getSideToMove()) sink(hanging_side_to_move[p], c, cnt);
-                }
+                sink(hanging_piece_penalty[p], c, -(cnt));
+                if (c == ctx.board.getSideToMove())
+                    sink(hanging_side_to_move[p], c, cnt);
             }
         }
     }
-
-    template<class Sink>
-    inline void evaluateAdvancedThreats(EvalContext& ctx, Sink& sink) {
-        for (int c = White; c <= Black; c++) {
-            int them = 1 - c;
-
-            uint64_t myPawns = ctx.pieces[c][Pawn];
-            uint64_t sliders = ctx.pieces[c][Rook] | ctx.pieces[c][Queen];
-            while (sliders) {
-                int sq = Bitboard::getLsb(sliders);
-                sliders &= sliders - 1;
-                uint64_t fileMask = 0x0101010101010101ULL << (sq % 8);
-
-                uint64_t forwardMask = (c == White) ? (sq / 8 == 7 ? 0ULL : ~((1ULL << (8 * (sq / 8 + 1))) - 1)) : (1ULL << (8 * (sq / 8))) - 1;
-                uint64_t pawnsAhead = myPawns & fileMask & forwardMask;
-
-                if (pawnsAhead) {
-                    int pawnSq = (c == White) ? Bitboard::getLsb(pawnsAhead) : 63 - __builtin_clzll(pawnsAhead);
-                    uint64_t enemyPawns = ctx.pieces[them][Pawn];
-                    uint64_t adjFiles = ((fileMask << 1) & ~0x0101010101010101ULL) | ((fileMask >> 1) & ~0x8080808080808080ULL);
-                    uint64_t forwardPawnMask = (c == White) ? ~((1ULL << (8 * (pawnSq / 8 + 1))) - 1) : (1ULL << (8 * (pawnSq / 8))) - 1;
-                    if ((enemyPawns & (fileMask | adjFiles) & forwardPawnMask) == 0) {
-                        sink(slider_behind_pawn, c, 1);
-                    }
-                }
-            }
-
-            uint64_t pushedPawns = (c == White) ? (myPawns << 8) : (myPawns >> 8);
-            pushedPawns &= ~ctx.occ;
-            uint64_t safePushes = pushedPawns & ~ctx.allAttacks[them];
-
-            if (safePushes) {
-                uint64_t pushAttacks = VEngine::Bitboard::getPawnAttacksBB(safePushes, c);
-
-                uint64_t enemyMinors = ctx.pieces[them][Knight] | ctx.pieces[them][Bishop];
-                if (pushAttacks & enemyMinors) {
-                    int threatCount = Bitboard::countBits(pushAttacks & enemyMinors);
-                    sink(safe_pawn_push_threat, c, threatCount);
-                }
-            }
-        }
-    }
-
 }
+
+template <class Sink> inline void evaluateAdvancedThreats(EvalContext& ctx, Sink& sink) {
+    for (int c = White; c <= Black; c++) {
+        int them = 1 - c;
+
+        uint64_t myPawns = ctx.pieces[c][Pawn];
+        uint64_t sliders = ctx.pieces[c][Rook] | ctx.pieces[c][Queen];
+        while (sliders) {
+            int sq = Bitboard::getLsb(sliders);
+            sliders &= sliders - 1;
+            uint64_t fileMask = 0x0101010101010101ULL << (sq % 8);
+
+            uint64_t forwardMask = (c == White) ? (sq / 8 == 7 ? 0ULL : ~((1ULL << (8 * (sq / 8 + 1))) - 1))
+                                                : (1ULL << (8 * (sq / 8))) - 1;
+            uint64_t pawnsAhead  = myPawns & fileMask & forwardMask;
+
+            if (pawnsAhead) {
+                int pawnSq          = (c == White) ? Bitboard::getLsb(pawnsAhead) : 63 - __builtin_clzll(pawnsAhead);
+                uint64_t enemyPawns = ctx.pieces[them][Pawn];
+                uint64_t adjFiles =
+                    ((fileMask << 1) & ~0x0101010101010101ULL) | ((fileMask >> 1) & ~0x8080808080808080ULL);
+                uint64_t forwardPawnMask =
+                    (c == White) ? ~((1ULL << (8 * (pawnSq / 8 + 1))) - 1) : (1ULL << (8 * (pawnSq / 8))) - 1;
+                if ((enemyPawns & (fileMask | adjFiles) & forwardPawnMask) == 0) {
+                    sink(slider_behind_pawn, c, 1);
+                }
+            }
+        }
+
+        uint64_t pushedPawns = (c == White) ? (myPawns << 8) : (myPawns >> 8);
+        pushedPawns &= ~ctx.occ;
+        uint64_t safePushes = pushedPawns & ~ctx.allAttacks[them];
+
+        if (safePushes) {
+            uint64_t pushAttacks = VEngine::Bitboard::getPawnAttacksBB(safePushes, c);
+
+            uint64_t enemyMinors = ctx.pieces[them][Knight] | ctx.pieces[them][Bishop];
+            if (pushAttacks & enemyMinors) {
+                int threatCount = Bitboard::countBits(pushAttacks & enemyMinors);
+                sink(safe_pawn_push_threat, c, threatCount);
+            }
+        }
+    }
+}
+
+} // namespace VEngine
 
 #endif // VENGINE_EVAL_HCE_THREATFEATURES_H
